@@ -34,7 +34,7 @@ Each person can still change the address and folder in the form; these only pre-
 
 ## Connecting to Nextcloud
 
-Browsers have a safety rule: a web page can only talk to another site's server if that server explicitly allows it (CORS). Nextcloud doesn't by default, so an Open Keep site at `notes.example.com` can't reach a Nextcloud at `cloud.example.com` on its own. The phone apps aren't affected; this only matters in the browser. There are two ways round it.
+Browsers have a safety rule: a web page can only talk to another site's server if that server explicitly allows it (CORS). Nextcloud doesn't by default, so an Open Keep site at `notes.example.com` can't reach a Nextcloud at `cloud.example.com` on its own. The phone and Windows apps aren't affected; this only matters in the browser. There are three ways round it.
 
 ### Option 1: let the container forward to Nextcloud (easiest)
 
@@ -52,9 +52,15 @@ Then in Open Keep: Settings → Open Sync Options → **Sync with WebDAV**.
 
 The container passes the username and password straight through to Nextcloud and doesn't store them. Nextcloud sees every login as coming from the container's address, so its protection against password guessing counts everyone's failed logins together.
 
-### Option 2: allow Open Keep in Nextcloud's reverse proxy (CORS)
+### Option 2: allow Open Keep with the WebAppPassword app (CORS)
 
-If you'd rather not forward, configure the reverse proxy in front of Nextcloud to allow your Open Keep address. For requests to `/remote.php/dav/`:
+If you'd rather not forward, and you're a Nextcloud admin, install [WebAppPassword](https://apps.nextcloud.com/apps/webapppassword) from Nextcloud's app store. In its settings, add your Open Keep address (for example `https://notes.example.com`, with no path) to the allowed origins for WebDAV/CalDAV.
+
+Then use Nextcloud's own WebDAV address in the connect form, with an app password as in option 1.
+
+### Option 3: allow Open Keep in Nextcloud's reverse proxy (CORS)
+
+Without the app, configure the reverse proxy in front of Nextcloud to allow your Open Keep address. For requests to `/remote.php/dav/`:
 - Allow the origin `https://notes.example.com`.
 - Allow the methods `GET, PUT, DELETE, MKCOL, OPTIONS`.
 - Allow the request headers `Authorization, Content-Type, If-Match, If-None-Match, If-Unmodified-Since`.

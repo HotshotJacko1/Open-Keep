@@ -111,12 +111,27 @@ const WebDavConnectForm: React.FC<WebDavConnectFormProps> = ({ onConnect, onCanc
       {showBrowserNote && (
         <div className="flex gap-2 rounded-md border border-border bg-background/60 p-3 text-xs text-muted-foreground">
           <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
-          <p>
-            In a browser, your server has to allow Open Keep to connect. Browsers block a website from
-            talking to another site's server unless that server allows it (CORS), and Nextcloud doesn't
-            by default. If connecting fails here, use the Android or iOS app, which don't have this
-            limit, or ask whoever runs your server to allow it.
-          </p>
+          <div className="min-w-0 space-y-2">
+            <p>
+              In a browser, your server has to allow Open Keep to connect. Browsers block a website from
+              talking to another site's server unless that server allows it (CORS), and Nextcloud doesn't
+              by default.
+            </p>
+            <p>
+              On Nextcloud, an admin can install the{" "}
+              <a
+                href="https://apps.nextcloud.com/apps/webapppassword"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-brand underline"
+              >
+                WebAppPassword
+              </a>{" "}
+              app and add <span className="break-words font-medium">{window.location.origin}</span> to its
+              allowed origins for WebDAV/CalDAV.
+            </p>
+            <p>The Android, iOS and Windows apps don't have this limit.</p>
+          </div>
         </div>
       )}
       <div className="flex flex-col gap-2 mt-1">
