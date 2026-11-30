@@ -74,6 +74,8 @@ interface InlineNoteCreatorProps {
   availableTags: string[];
   defaultTag?: string;
   onCreateTag?: (tag: string) => void;
+  /** Told when the form opens and closes (stable function, e.g. a state setter). */
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 const newEmptyItem = (): ChecklistItem => ({
@@ -104,8 +106,13 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
   availableTags,
   defaultTag,
   onCreateTag,
+  onExpandedChange,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  useEffect(() => {
+    onExpandedChange?.(isExpanded);
+    return () => onExpandedChange?.(false);
+  }, [isExpanded, onExpandedChange]);
   const [isListMode, setIsListMode] = useState(false);
 
   // Form State

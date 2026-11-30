@@ -86,6 +86,8 @@ const Index = () => {
   const [searchParams] = useSearchParams();
   const [selectedTag, setSelectedTag] = useState<string | null>(searchParams.get("tag"));
   const isMobile = useIsMobile();
+  // Keeps a draft in progress on screen if the window shrinks to mobile width.
+  const [isInlineCreatorExpanded, setIsInlineCreatorExpanded] = useState(false);
   const [sortMode, setSortMode] = useState<"recent" | "alphabetical">(
     () => (localStorage.getItem("sort-mode") === "alphabetical" ? "alphabetical" : "recent")
   );
@@ -1505,13 +1507,14 @@ const Index = () => {
           </div>
         )}
 
-        {!isMobile && !isLoading && selectedTag !== "bin" && selectedTag !== "archive" && !searchTerm && (
+        {(!isMobile || isInlineCreatorExpanded) && !isLoading && selectedTag !== "bin" && selectedTag !== "archive" && !searchTerm && (
           <Suspense fallback={null}>
             <InlineNoteCreator
               onSaveNote={handleSaveNote}
               availableTags={uniqueTags}
               defaultTag={selectedTag && selectedTag !== "bin" && selectedTag !== "archive" ? selectedTag : undefined}
               onCreateTag={handleCreateTag}
+              onExpandedChange={setIsInlineCreatorExpanded}
             />
           </Suspense>
         )}
@@ -1802,20 +1805,21 @@ const Index = () => {
           onNewListNote={handleNewListNote}
         />
 
-        {isMobile ? (
-          mainContent
-        ) : (
-          <div className="flex flex-1 min-w-0">
+        {/* One tree for both layouts: if mainContent moved when the window crosses
+            the mobile width, an open editor would remount with the text the note
+            was opened with and then autosave it over newer edits. */}
+        <div className={isMobile ? "contents" : "flex flex-1 min-w-0"}>
+          {!isMobile && (
             <DesktopSidebar
               collapsed={isSidebarCollapsed}
               uniqueTags={uniqueTags}
               onEditLabels={() => setIsEditLabelsOpen(true)}
             />
-            <div className="flex-1 min-w-0">
-              {mainContent}
-            </div>
+          )}
+          <div className={isMobile ? "contents" : "flex-1 min-w-0"}>
+            {mainContent}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );
