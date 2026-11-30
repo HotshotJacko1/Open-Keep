@@ -241,8 +241,9 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
     }
 
     private func parseCheckboxes(from content: String) -> [CheckboxItem] {
-        let lines = content.split(separator: "\n").map(String.init)
-        let regex = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s(.*)$", options: [])
+        // Must match WidgetDatabaseReader.toggleCheckbox so line indexes agree.
+        let lines = content.components(separatedBy: "\n")
+        let regex = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s?(.*)$", options: [])
 
         var result = [CheckboxItem]()
         for (idx, line) in lines.enumerated() {
@@ -295,7 +296,9 @@ struct ToggleCollectionCheckboxIntent: AppIntent {
         reader.toggleCheckbox(noteId: noteId, lineIndex: lineIndex)
         reader.close()
 
+        // The same note can also be on a Single Note widget.
         WidgetCenter.shared.reloadTimelines(ofKind: "com.jackbarkerapps.openkeep.notecollection")
+        WidgetCenter.shared.reloadTimelines(ofKind: "SingleNoteWidget")
         return .result()
     }
 }

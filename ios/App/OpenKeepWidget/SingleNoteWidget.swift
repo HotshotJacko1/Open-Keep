@@ -170,7 +170,7 @@ private func toggleChecklistLine(noteId: String, lineIndex: Int) -> Bool {
     guard lineIndex >= 0, lineIndex < lines.count else { return false }
 
     let line = lines[lineIndex]
-    let checkboxRe = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s(.*)$", options: [])
+    let checkboxRe = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s?(.*)$", options: [])
     let range = NSRange(location: 0, length: line.utf16.count)
 
     guard let match = checkboxRe.firstMatch(in: line, options: [], range: range) else {
@@ -271,8 +271,9 @@ struct ToggleCheckboxIntent: AppIntent {
     func perform() async throws -> some IntentResult {
         let success = toggleChecklistLine(noteId: noteId, lineIndex: lineIndex)
         if success {
-            // Refresh widget timelines
+            // The same note can also be on a Note Collection widget.
             WidgetCenter.shared.reloadTimelines(ofKind: "SingleNoteWidget")
+            WidgetCenter.shared.reloadTimelines(ofKind: "com.jackbarkerapps.openkeep.notecollection")
         }
         return .result()
     }
@@ -368,7 +369,7 @@ private enum NoteLineContent: Identifiable {
 }
 
 private func parseNoteLines(from content: String) -> [NoteLineContent] {
-    let checkboxRegex = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s(.*)$", options: [])
+    let checkboxRegex = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s?(.*)$", options: [])
     var result: [NoteLineContent] = []
 
     for (lineIndex, line) in content.components(separatedBy: "\n").enumerated() {

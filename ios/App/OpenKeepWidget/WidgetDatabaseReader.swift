@@ -111,25 +111,28 @@ class WidgetDatabaseReader {
         }
         sqlite3_finalize(stmt)
 
-        guard var lines = content?.split(separator: "\n").map(String.init) else { return }
+        // Not split(separator:), which drops blank lines and so would delete them from the
+        // saved note. Must match parseCheckboxes (NoteCollectionWidget) so line indexes agree.
+        guard var lines = content?.components(separatedBy: "\n") else { return }
         guard lineIndex >= 0 && lineIndex < lines.count else { return }
 
         let line = lines[lineIndex]
-        let checkboxRe = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s(.*)$", options: [])
+        let checkboxRe = try! NSRegularExpression(pattern: "^(\\s*)-\\s\\[([ xX])\\]\\s?(.*)$", options: [])
         let range = NSRange(location: 0, length: line.utf16.count)
 
-        if let match = checkboxRe.firstMatch(in: line, options: [], range: range) {
-            let indentRange = Range(match.range(at: 1), in: line)!
-            let checkedRange = Range(match.range(at: 2), in: line)!
-            let textRange = Range(match.range(at: 3), in: line)!
+        // Not a checklist item, so the widget was out of date: leave the note alone.
+        guard let match = checkboxRe.firstMatch(in: line, options: [], range: range) else { return }
 
-            let indent = String(line[indentRange])
-            let checked = String(line[checkedRange]).lowercased() == "x"
-            let text = String(line[textRange])
+        let indentRange = Range(match.range(at: 1), in: line)!
+        let checkedRange = Range(match.range(at: 2), in: line)!
+        let textRange = Range(match.range(at: 3), in: line)!
 
-            let newChecked = checked ? " " : "x"
-            lines[lineIndex] = "\(indent)- [\(newChecked)] \(text)"
-        }
+        let indent = String(line[indentRange])
+        let checked = String(line[checkedRange]).lowercased() == "x"
+        let text = String(line[textRange])
+
+        let newChecked = checked ? " " : "x"
+        lines[lineIndex] = "\(indent)- [\(newChecked)] \(text)"
 
         let newContent = lines.joined(separator: "\n")
         let now = Int64(Date().timeIntervalSince1970 * 1000)
