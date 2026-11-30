@@ -30,34 +30,27 @@ class NoteStoragePlugin : Plugin() {
     }
 
     /**
-     * Trigger all widget providers to refresh by sending ACTION_APPWIDGET_UPDATE broadcast.
+     * Redraws the widgets that show notes, with the notes as they are now.
      */
     private fun refreshWidgets() {
+        WidgetNotes.changed()
+        sendWidgetUpdate(NoteCollectionWidget::class.java)
+        sendWidgetUpdate(SingleNoteWidget::class.java)
+    }
+
+    /** Sends ACTION_APPWIDGET_UPDATE to a widget provider, if any of its widgets are placed. */
+    private fun sendWidgetUpdate(provider: Class<*>) {
         try {
             // Plugin context, not activity: the activity can be null while the app is
             // backgrounded, which used to skip the refresh silently.
             val context = this.context ?: return
-            val appWidgetManager = AppWidgetManager.getInstance(context)
-
-            // Refresh NoteCollectionWidget (Glance)
-            val noteCollectionComp = ComponentName(context, NoteCollectionWidget::class.java)
-            val noteCollectionIds = appWidgetManager.getAppWidgetIds(noteCollectionComp)
-            if (noteCollectionIds.isNotEmpty()) {
-                val intent = android.content.Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                intent.component = noteCollectionComp
-                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, noteCollectionIds)
-                context.sendBroadcast(intent)
-            }
-
-            // Refresh SingleNoteWidget (Glance)
-            val singleNoteComp = ComponentName(context, SingleNoteWidget::class.java)
-            val singleNoteIds = appWidgetManager.getAppWidgetIds(singleNoteComp)
-            if (singleNoteIds.isNotEmpty()) {
-                val intent = android.content.Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
-                intent.component = singleNoteComp
-                intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, singleNoteIds)
-                context.sendBroadcast(intent)
-            }
+            val component = ComponentName(context, provider)
+            val ids = AppWidgetManager.getInstance(context).getAppWidgetIds(component)
+            if (ids.isEmpty()) return
+            val intent = android.content.Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+            intent.component = component
+            intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
+            context.sendBroadcast(intent)
         } catch (e: Exception) {
             android.util.Log.e("NoteStorage", "Failed to refresh widgets", e)
         }
@@ -633,6 +626,25 @@ class NoteStoragePlugin : Plugin() {
     @PluginMethod
     fun refreshWidgets(call: PluginCall) {
         refreshWidgets()
+        call.resolve()
+    }
+
+    /**
+     * The Widget theme setting and the app's sort order (see WidgetOptions). Sent
+     * on every start, so the widgets are only redrawn when something changed.
+     */
+    @PluginMethod
+    fun setWidgetOptions(call: PluginCall) {
+        val options = WidgetOptions(
+            theme = call.getString("theme") ?: WidgetOptions.THEME_SYSTEM,
+            sort = call.getString("sort") ?: WidgetOptions.SORT_RECENT,
+        )
+        if (options != WidgetOptions.load(context)) {
+            options.save(context)
+            refreshWidgets()
+            // Not in refreshWidgets: the New Note widget shows no notes.
+            sendWidgetUpdate(NewNoteWidget::class.java)
+        }
         call.resolve()
     }
 

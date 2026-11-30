@@ -38,6 +38,9 @@ import {
   LINK_OPTIONS,
 } from "@/lib/editor-extensions";
 import NoteColorPicker from "@/components/NoteColorPicker";
+import UndoRedoButtons from "@/components/UndoRedoButtons";
+import { useChecklistHistory } from "@/hooks/use-checklist-history";
+import { clearEditorHistory } from "@/lib/editor-history";
 import ReminderSheet from "@/components/ReminderSheet";
 import NoteLabels from "@/components/NoteLabels";
 import { ChecklistEditor } from "@/components/ChecklistEditor";
@@ -132,6 +135,17 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
   // Non-item lines before the first item. Always empty here (nothing typed in
   // this creator produces them), but ChecklistEditor keeps them up to date.
   const leadingLinesRef = useRef<string[]>([]);
+  const checklistHistory = useChecklistHistory(items, leadingLinesRef, setItems);
+  const { history: itemHistory } = checklistHistory;
+  // Items loaded rather than edited: nothing to undo back to.
+  const loadItems = useCallback(
+    (next: ChecklistItem[], leading: string[]) => {
+      leadingLinesRef.current = leading;
+      setItems(next);
+      itemHistory.reset({ items: next, leading });
+    },
+    [itemHistory]
+  );
   const [showCompleted, setShowCompleted] = useState(true);
   // The item to focus when the list appears: set when opened with "New list".
   const [listFocusId, setListFocusId] = useState<string | undefined>(undefined);
@@ -285,7 +299,10 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
     // Reset state
     setTitle("");
     setBody("");
-    if (editor && !editor.isDestroyed) editor.commands.setContent("");
+    if (editor && !editor.isDestroyed) {
+      editor.commands.setContent("");
+      clearEditorHistory(editor);
+    }
     setShowFormatting(false);
     setIsPinned(false);
     setIsArchived(false);
@@ -294,8 +311,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
     setReminder(undefined);
     setRecurrence(undefined);
     setSelectedTags(defaultTag ? [defaultTag] : []);
-    setItems([newEmptyItem()]);
-    leadingLinesRef.current = [];
+    loadItems([newEmptyItem()], []);
     setListFocusId(undefined);
     setIsListMode(false);
     setIsExpanded(false);
@@ -427,8 +443,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
       const { items: parsed, leading } = parseChecklist(
         convertTextToList(htmlToPlainText(body))
       );
-      leadingLinesRef.current = leading;
-      setItems(parsed.map((i) => ({ ...i, id: safeRandomUUID() })));
+      loadItems(parsed.map((i) => ({ ...i, id: safeRandomUUID() })), leading);
       setListFocusId(undefined);
       setIsListMode(true);
       setShowFormatting(false);
@@ -440,7 +455,10 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
         )
       );
       setBody(html);
-      if (editor && !editor.isDestroyed) editor.commands.setContent(html);
+      if (editor && !editor.isDestroyed) {
+        editor.commands.setContent(html);
+        clearEditorHistory(editor);
+      }
       setIsListMode(false);
     }
   };
@@ -547,6 +565,8 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
           className="bg-transparent border-none outline-none focus:outline-none focus-visible:ring-0 text-text-primary dark:text-text-primary placeholder:text-muted-foreground text-base sm:text-lg font-semibold flex-1 min-w-0"
         />
 
+        <UndoRedoButtons editor={editor} isListMode={isListMode} list={checklistHistory} />
+
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -621,6 +641,8 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
             className="-mx-4"
             items={items}
             onItemsChange={setItems}
+            onUndo={checklistHistory.undo}
+            onRedo={checklistHistory.redo}
             leadingLinesRef={leadingLinesRef}
             showChecked={showCompleted}
             onShowCheckedChange={setShowCompleted}

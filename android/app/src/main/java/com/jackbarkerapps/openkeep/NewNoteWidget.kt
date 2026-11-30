@@ -9,8 +9,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -19,7 +17,6 @@ import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.unit.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -40,18 +37,18 @@ class NewNoteWidget : GlanceAppWidgetReceiver() {
 class NewNoteGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            WidgetContent(context)
+            WidgetContent(context, WidgetPalette(context, WidgetOptions.observe(context).theme))
         }
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
         provideContent {
-            WidgetContent(context)
+            WidgetContent(context, WidgetPalette(context, WidgetOptions.THEME_SYSTEM))
         }
     }
 
     @Composable
-    private fun WidgetContent(context: Context) {
+    private fun WidgetContent(context: Context, palette: WidgetPalette) {
         val textIntent = Intent(Intent.ACTION_VIEW).apply {
             data = Uri.parse("openkeep://new-text")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -68,7 +65,7 @@ class NewNoteGlanceWidget : GlanceAppWidget() {
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .background(ColorProvider(R.color.widget_background))
+                .background(palette.color(R.color.widget_background))
                 .cornerRadius(16.dp)
                 .padding(0.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -83,8 +80,9 @@ class NewNoteGlanceWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_widget_plus),
+                palette.Icon(
+                    drawable = R.drawable.ic_widget_plus,
+                    colorId = R.color.widget_icon,
                     contentDescription = "New text note",
                     modifier = GlanceModifier.size(32.dp)
                 )
@@ -92,7 +90,7 @@ class NewNoteGlanceWidget : GlanceAppWidget() {
                     text = "New Note",
                     style = TextStyle(
                         fontSize = 11.sp,
-                        color = ColorProvider(R.color.widget_label),
+                        color = palette.color(R.color.widget_label),
                         fontWeight = FontWeight.Medium
                     ),
                     modifier = GlanceModifier.padding(top = 4.dp)
@@ -104,7 +102,7 @@ class NewNoteGlanceWidget : GlanceAppWidget() {
                 modifier = GlanceModifier
                     .width(1.dp)
                     .fillMaxHeight()
-                    .background(ColorProvider(R.color.widget_divider))
+                    .background(palette.color(R.color.widget_divider))
             )
 
             // Right Button
@@ -117,8 +115,9 @@ class NewNoteGlanceWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_widget_checkbox),
+                palette.Icon(
+                    drawable = R.drawable.ic_widget_checkbox,
+                    colorId = R.color.widget_icon,
                     contentDescription = "New list note",
                     modifier = GlanceModifier.size(32.dp)
                 )
@@ -126,7 +125,7 @@ class NewNoteGlanceWidget : GlanceAppWidget() {
                     text = "New List",
                     style = TextStyle(
                         fontSize = 11.sp,
-                        color = ColorProvider(R.color.widget_label),
+                        color = palette.color(R.color.widget_label),
                         fontWeight = FontWeight.Medium
                     ),
                     modifier = GlanceModifier.padding(top = 4.dp)

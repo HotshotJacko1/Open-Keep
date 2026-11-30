@@ -596,6 +596,9 @@ interface ChecklistEditorProps {
     items: ChecklistItem[];
     /** Every change to the items goes through here. */
     onItemsChange: (next: ChecklistItemsUpdate) => void;
+    /** Undo and redo (see useChecklistHistory), for the keyboard shortcuts. */
+    onUndo: () => void;
+    onRedo: () => void;
     /**
      * Non-item lines stored before the first item (see parseChecklist). Lines
      * after an item travel on the item itself (`trailing`). Read and replaced
@@ -617,6 +620,8 @@ interface ChecklistEditorProps {
 export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
     items: checklistItems,
     onItemsChange: updateItems,
+    onUndo,
+    onRedo,
     leadingLinesRef,
     showChecked,
     onShowCheckedChange,
@@ -631,6 +636,39 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
     // slides it back up), instead of it vanishing and reappearing.
     const checklistRef = useRef<HTMLDivElement>(null);
     const captureChecklistLayout = useFlipNextChange(checklistRef);
+
+    // The browser's own undo only knows one textarea, and fights with rows that
+    // were split, merged or moved since. This takes over both ways of asking
+    // for it: the keyboard, and the system (iOS shake or three-finger swipe).
+    const undoRedoRef = useRef({ onUndo, onRedo });
+    useEffect(() => {
+        undoRedoRef.current = { onUndo, onRedo };
+    });
+    useEffect(() => {
+        const root = checklistRef.current;
+        if (!root || disabled) return;
+        const run = (event: Event, redo: boolean) => {
+            event.preventDefault();
+            if (redo) undoRedoRef.current.onRedo();
+            else undoRedoRef.current.onUndo();
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+            const key = event.key.toLowerCase();
+            if (key === "z") run(event, event.shiftKey);
+            else if (key === "y" && !event.shiftKey) run(event, true);
+        };
+        const handleBeforeInput = (event: InputEvent) => {
+            if (event.inputType === "historyUndo") run(event, false);
+            else if (event.inputType === "historyRedo") run(event, true);
+        };
+        root.addEventListener("keydown", handleKeyDown);
+        root.addEventListener("beforeinput", handleBeforeInput);
+        return () => {
+            root.removeEventListener("keydown", handleKeyDown);
+            root.removeEventListener("beforeinput", handleBeforeInput);
+        };
+    }, [disabled]);
 
     // DnD Sensors
     const sensors = useSensors(

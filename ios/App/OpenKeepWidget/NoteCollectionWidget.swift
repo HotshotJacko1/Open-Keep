@@ -178,7 +178,7 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
 
         let rawNotes = reader.fetchFilteredNotes()
         let allNotes = rawNotes.compactMap { parseNote($0) }
-        let notes = applyFilter(allNotes, configuration: configuration)
+        let notes = applySort(applyFilter(allNotes, configuration: configuration))
 
         return NoteCollectionEntry(
             date: Date(),
@@ -215,6 +215,19 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
                 return notes
             }
             return notes.filter { $0.tags.contains(labelName) }
+        }
+    }
+
+    /// The app's sort order. Notes arrive pinned first, then by last edit.
+    private func applySort(_ notes: [WidgetNote]) -> [WidgetNote] {
+        guard AppGroupHelper.sortsAlphabetically else { return notes }
+        return notes.sorted { a, b in
+            if a.isPinned != b.isPinned { return a.isPinned }
+            switch a.title.compare(b.title, options: [], range: nil, locale: Locale.current) {
+            case .orderedAscending: return true
+            case .orderedDescending: return false
+            case .orderedSame: return a.updatedAt > b.updatedAt
+            }
         }
     }
 

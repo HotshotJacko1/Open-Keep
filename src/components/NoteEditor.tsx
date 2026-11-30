@@ -42,6 +42,8 @@ import {
     ChecklistItem,
 } from "@/utils/markdown";
 import { ChecklistEditor } from "@/components/ChecklistEditor";
+import UndoRedoButtons from "@/components/UndoRedoButtons";
+import { useChecklistHistory } from "@/hooks/use-checklist-history";
 import { Capacitor } from "@capacitor/core";
 import { isDesktopApp } from "@/lib/platform";
 import { App as CapacitorApp } from "@capacitor/app";
@@ -60,6 +62,7 @@ import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import CharacterCount from '@tiptap/extension-character-count'
 import { CustomLink, HardBreakOnEnter, LINK_OPTIONS } from "@/lib/editor-extensions"
+import { clearEditorHistory, loadEditorContent } from "@/lib/editor-history"
 import { LinkHighlightedTextarea } from "@/components/LinkHighlightedTextarea"
 import { TITLE_MAX, BODY_MAX, IMAGES_PER_NOTE_MAX } from "../lib/note-limits"
 import { handleImagePaste, PASTE_DENIED_MESSAGE, type PastedImages } from "@/lib/clipboard-images"
@@ -143,6 +146,13 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     const updateItems = (next: ChecklistItem[] | ((prev: ChecklistItem[]) => ChecklistItem[])) => {
         itemsEditedRef.current = true;
         setChecklistItems(next);
+    };
+    const checklistHistory = useChecklistHistory(checklistItems, leadingLinesRef, updateItems);
+    // Items loaded rather than edited: nothing to undo back to.
+    const loadItems = (items: ChecklistItem[], leading: string[]) => {
+        leadingLinesRef.current = leading;
+        setChecklistItems(items);
+        checklistHistory.history.reset({ items, leading });
     };
     // The tag text as loaded, so an untouched tag list is compared and saved
     // exactly as stored (a tag containing a comma would otherwise be split).
@@ -304,7 +314,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                 // hidden editor is loaded as well). Opening must not change a note.
                 editorContentRef.current = initialNote.content;
                 if (editor && !editor.isDestroyed) {
-                    editor.commands.setContent(initialNote.content, { emitUpdate: false });
+                    loadEditorContent(editor, initialNote.content);
                     loadedEditorRef.current = editor;
                 }
 
@@ -316,8 +326,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                 setIsChecklistMode(isList);
                 if (isList) {
                     const { items, leading } = parseChecklist(initialNote.content);
-                    leadingLinesRef.current = leading;
-                    setChecklistItems(items.map(i => ({ ...i, id: safeRandomUUID() })));
+                    loadItems(items.map(i => ({ ...i, id: safeRandomUUID() })), leading);
                 } else {
                     leadingLinesRef.current = [];
                 }
@@ -339,8 +348,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                 setIsPinned(false);
                 setIsArchived(false);
                 setIsChecklistMode(false);
-                setChecklistItems([]);
-                leadingLinesRef.current = [];
+                loadItems([], []);
                 itemsEditedRef.current = false;
                 initialTagsTextRef.current = "";
                 setShowCheckedItems(true);
@@ -352,7 +360,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
                 editorContentRef.current = "";
                 if (editor && !editor.isDestroyed) {
-                    editor.commands.setContent('', { emitUpdate: false });
+                    loadEditorContent(editor, '');
                     loadedEditorRef.current = editor;
                 }
             }
@@ -407,7 +415,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     // Load the open note into a replacement editor (see loadedEditorRef).
     useEffect(() => {
         if (!isOpen || !editor || editor.isDestroyed || loadedEditorRef.current === editor) return;
-        editor.commands.setContent(editorContentRef.current, { emitUpdate: false });
+        loadEditorContent(editor, editorContentRef.current);
         loadedEditorRef.current = editor;
     }, [editor, isOpen]);
 
@@ -614,6 +622,9 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
             // Editor needs update
             if (editor && !editor.isDestroyed) {
                 editor.commands.setContent(htmlContent);
+                // Undo works within the mode you're in; it must not bring the
+                // list's raw markdown back as text.
+                clearEditorHistory(editor);
                 editor.commands.focus('end');
             }
         } else {
@@ -626,8 +637,8 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
             // Hydrate checklist items for UI
             const { items, leading } = parseChecklist(newContent);
-            leadingLinesRef.current = leading;
-            updateItems(items.map(i => ({ ...i, id: safeRandomUUID() })));
+            itemsEditedRef.current = true;
+            loadItems(items.map(i => ({ ...i, id: safeRandomUUID() })), leading);
         }
     };
 
@@ -958,6 +969,10 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                         </Tooltip>
 
                         <div className="flex gap-2">
+                            {!isDeleted && (
+                                <UndoRedoButtons editor={editor} isListMode={isChecklistMode} list={checklistHistory} />
+                            )}
+
                             <Tooltip>
                                 <TooltipTrigger asChild>
                                     <Button
@@ -1144,6 +1159,8 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                                 className="-mx-4"
                                 items={checklistItems}
                                 onItemsChange={updateItems}
+                                onUndo={checklistHistory.undo}
+                                onRedo={checklistHistory.redo}
                                 leadingLinesRef={leadingLinesRef}
                                 showChecked={showCheckedItems}
                                 onShowCheckedChange={setShowCheckedItems}

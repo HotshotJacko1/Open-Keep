@@ -34,4 +34,5 @@ export const desktopNoteStorage: NoteStoragePlugin = {
     clearAllData: () => call("ns_clear_all_data"),
     // Android's FLAG_SECURE; note-storage.ts only calls it on Android.
     setSecureWindow: async () => {},
+    setWidgetOptions: async () => {},
 };

@@ -38,6 +38,17 @@ struct AppGroupHelper {
         return sharedContainerURL?.appendingPathComponent(databaseFileName).path
     }
 
+    /// The app's Widget theme setting: "system", "light" or "dark". Written by
+    /// `NoteStoragePlugin.setWidgetOptions` in the app target, like the sort order.
+    static var widgetTheme: String {
+        sharedDefaults?.string(forKey: "widget_theme") ?? "system"
+    }
+
+    /// Whether the app sorts its notes A-Z rather than by last edit.
+    static var sortsAlphabetically: Bool {
+        sharedDefaults?.string(forKey: "widget_sort") == "alphabetical"
+    }
+
     /// Store the DB path so the widget extension can find it.
     static func setDatabasePath(_ path: String) {
         // Strip the shared container prefix to store a relative path

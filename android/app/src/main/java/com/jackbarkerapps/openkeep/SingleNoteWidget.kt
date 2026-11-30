@@ -14,8 +14,6 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -34,7 +32,6 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.unit.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -60,8 +57,8 @@ class SingleNoteWidget : GlanceAppWidgetReceiver() {
 
 class SingleNoteGlanceWidget : GlanceAppWidget() {
 
-    /** A note and the id it was loaded for, kept together so they always match. */
-    private data class LoadedNote(val noteId: String?, val note: NoteEntity?)
+    /** A note and what it was loaded for, kept together so they always match. */
+    private data class LoadedNote(val noteId: String?, val revision: Int, val note: NoteEntity?)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
@@ -69,17 +66,21 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
         // where the old blocking read (SQLCipher open + query under runBlocking)
         // caused a Background ANR (Sentry OPENKEEP-10).
         val initialNoteId = noteIdFor(context, appWidgetId, getAppWidgetState<Preferences>(context, id))
-        val initial = LoadedNote(initialNoteId, loadNote(context, initialNoteId))
+        val initialRevision = WidgetNotes.revision
+        val initial = LoadedNote(initialNoteId, initialRevision, loadNote(context, initialNoteId))
 
         provideContent {
             val noteId = noteIdFor(context, appWidgetId, androidx.glance.currentState<Preferences>())
-            // Re-pointed at another note while this session runs: load it in the
-            // background, keeping the previous note on screen until it arrives.
-            val loaded by produceState(initial, noteId) {
-                if (value.noteId != noteId) value = LoadedNote(noteId, loadNote(context, noteId))
+            val revision = WidgetNotes.observeRevision()
+            // Note changed, or the widget was re-pointed at another one, while this session
+            // runs: load it in the background, keeping the previous one on screen until it arrives.
+            val loaded by produceState(initial, noteId, revision) {
+                if (value.noteId != noteId || value.revision != revision) {
+                    value = LoadedNote(noteId, revision, loadNote(context, noteId))
+                }
             }
 
-            WidgetContent(context, loaded.note, loaded.noteId)
+            WidgetContent(context, WidgetPalette(context, WidgetOptions.observe(context).theme), loaded.note, loaded.noteId)
         }
     }
 
@@ -110,17 +111,17 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
             reminder = null, recurrence = null
         )
         provideContent {
-            WidgetContent(context, fakeNote, "preview")
+            WidgetContent(context, WidgetPalette(context, WidgetOptions.THEME_SYSTEM), fakeNote, "preview")
         }
     }
 
     @Composable
-    private fun WidgetContent(context: Context, note: NoteEntity?, noteId: String?) {
+    private fun WidgetContent(context: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
-                .background(ColorProvider(R.color.widget_background))
+                .background(palette.color(R.color.widget_background))
                 .cornerRadius(16.dp)
                 .padding(top = 24.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
@@ -136,11 +137,11 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                 ) {
                     Text(
                         text = if (noteId == null) "Not Configured" else "Note Unavailable",
-                        style = TextStyle(fontSize = 14.sp, color = ColorProvider(R.color.widget_heading), fontWeight = FontWeight.Bold)
+                        style = TextStyle(fontSize = 14.sp, color = palette.color(R.color.widget_heading), fontWeight = FontWeight.Bold)
                     )
                     Text(
                         text = "Tap to open Open Keep",
-                        style = TextStyle(fontSize = 12.sp, color = ColorProvider(R.color.widget_text_secondary))
+                        style = TextStyle(fontSize = 12.sp, color = palette.color(R.color.widget_text_secondary))
                     )
                 }
                 return@Column
@@ -155,7 +156,7 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
 
             Text(
                 text = title,
-                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = ColorProvider(R.color.widget_heading)),
+                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = palette.color(R.color.widget_heading)),
                 modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openNoteIntent)).padding(bottom = 8.dp)
             )
 
@@ -168,10 +169,10 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                     itemsIndexed(lines) { index, line ->
                         val item = ChecklistMarkdown.parse(line)
                         if (item != null) {
-                            ChecklistItem(text = item.text, isChecked = item.isChecked, noteId = noteId, lineIndex = index, indented = indented[index])
+                            ChecklistItem(palette = palette, text = item.text, isChecked = item.isChecked, noteId = noteId, lineIndex = index, indented = indented[index])
                         } else {
                             val plain = WidgetText.plainLine(line)
-                            if (plain.isNotEmpty()) BodyText(plain)
+                            if (plain.isNotEmpty()) BodyText(palette, plain)
                         }
                     }
                 }
@@ -179,30 +180,31 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                 // Text notes are stored as editor HTML - render the text, not the tags.
                 val paragraphs = WidgetText.plainLines(note.content)
                 LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
-                    items(paragraphs) { paragraph -> BodyText(paragraph) }
+                    items(paragraphs) { paragraph -> BodyText(palette, paragraph) }
                 }
             }
         }
     }
 
     @Composable
-    private fun BodyText(text: String) {
+    private fun BodyText(palette: WidgetPalette, text: String) {
         Text(
             text = text,
-            style = TextStyle(fontSize = 14.sp, color = ColorProvider(R.color.widget_text_list)),
+            style = TextStyle(fontSize = 14.sp, color = palette.color(R.color.widget_text_list)),
             modifier = GlanceModifier.padding(vertical = 2.dp)
         )
     }
 
     @Composable
-    private fun ChecklistItem(text: String, isChecked: Boolean, noteId: String, lineIndex: Int, indented: Boolean) {
+    private fun ChecklistItem(palette: WidgetPalette, text: String, isChecked: Boolean, noteId: String, lineIndex: Int, indented: Boolean) {
         val actionParamNoteId = ActionParameters.Key<String>("noteId")
         val actionParamLineIndex = ActionParameters.Key<Int>("lineIndex")
         
         // Sub-items sit one checkbox-width in, as in the app.
         Row(modifier = GlanceModifier.fillMaxWidth().padding(start = if (indented) 32.dp else 0.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(
-                provider = ImageProvider(if (isChecked) R.drawable.ic_widget_checkbox_checked else R.drawable.ic_widget_checkbox_unchecked),
+            palette.Icon(
+                drawable = if (isChecked) R.drawable.ic_widget_checkbox_checked else R.drawable.ic_widget_checkbox_unchecked,
+                colorId = if (isChecked) R.color.widget_check else R.color.widget_checkbox,
                 contentDescription = null,
                 modifier = GlanceModifier.size(24.dp).clickable(
                     actionRunCallback<ToggleCheckboxAction>(
@@ -213,7 +215,7 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
             Spacer(modifier = GlanceModifier.width(8.dp))
             Text(
                 text = text,
-                style = TextStyle(fontSize = 14.sp, color = ColorProvider(if (isChecked) R.color.widget_text_checked else R.color.widget_text_list), textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None)
+                style = TextStyle(fontSize = 14.sp, color = palette.color(if (isChecked) R.color.widget_text_checked else R.color.widget_text_list), textDecoration = if (isChecked) TextDecoration.LineThrough else TextDecoration.None)
             )
         }
     }
@@ -244,6 +246,7 @@ class ToggleCheckboxAction : ActionCallback {
                 updatedAt = System.currentTimeMillis()
             )
             dao.insertNote(updatedNote)
+            WidgetNotes.changed()
 
             // Refresh every widget, not just the tapped instance: the same note can
             // appear on other Single Note widgets and on any Note Collection widget.

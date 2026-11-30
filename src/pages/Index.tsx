@@ -33,6 +33,7 @@ import { showSuccess, showError } from "@/utils/toast";
 import { SelectionActionBar } from "@/components/SelectionActionBar";
 import FileInfo from "@/components/FileInfo";
 import { toggleCheckboxInContent } from "@/utils/markdown";
+import { syncWidgetOptions } from "@/lib/widget-options";
 import { rescheduleAllReminders, syncReminderWithBin } from "@/utils/reminder";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
@@ -109,6 +110,7 @@ const Index = () => {
 
   useEffect(() => {
     localStorage.setItem("sort-mode", sortMode);
+    syncWidgetOptions();
   }, [sortMode]);
 
   // Derive selection mode from selected count

@@ -30,9 +30,14 @@
     <!-- outline-variant -->
     <color name="widget_divider">#DED5CE</color>
     <!-- card -->
-    <color name="widget_card">#FFF8F5</color>
+    <color name="widget_card">@color/widget_card_light</color>
     <!-- outline-variant: note card outline -->
-    <color name="widget_card_stroke">#DED5CE</color>
+    <color name="widget_card_stroke">@color/widget_card_stroke_light</color>
+    <!-- Both sets of the two card colours, for widget_note_card_light/_dark.xml -->
+    <color name="widget_card_light">#FFF8F5</color>
+    <color name="widget_card_dark">#1A1614</color>
+    <color name="widget_card_stroke_light">#DED5CE</color>
+    <color name="widget_card_stroke_dark">#534B46</color>
     <!-- muted-foreground: unchecked box -->
     <color name="widget_checkbox">#70645C</color>
     <!-- success: checked tick -->

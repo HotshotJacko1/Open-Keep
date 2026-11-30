@@ -22,9 +22,9 @@
     <!-- outline-variant -->
     <color name="widget_divider">#534B46</color>
     <!-- card -->
-    <color name="widget_card">#1A1614</color>
+    <color name="widget_card">@color/widget_card_dark</color>
     <!-- outline-variant -->
-    <color name="widget_card_stroke">#534B46</color>
+    <color name="widget_card_stroke">@color/widget_card_stroke_dark</color>
     <!-- muted-foreground -->
     <color name="widget_checkbox">#B0A59B</color>
     <!-- success -->

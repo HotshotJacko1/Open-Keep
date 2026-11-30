@@ -22,7 +22,8 @@ public class NoteStoragePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "exportMasterKey", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "importMasterKey", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "verifyCloudMasterKeyMatch", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "canDecryptCloudMasterKey", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "canDecryptCloudMasterKey", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setWidgetOptions", returnType: CAPPluginReturnPromise)
     ]
     
     private lazy var keyManager = KeyManager()
@@ -340,6 +341,23 @@ public class NoteStoragePlugin: CAPPlugin, CAPBridgedPlugin {
         
         @objc func refreshWidgets(_ call: CAPPluginCall) {
             WidgetRefresher.refreshAllWidgets()
+            call.resolve()
+        }
+
+        /// The Widget theme setting and the app's sort order, read by the widgets
+        /// (AppGroupHelper). Sent on every start, so they are only redrawn on a change.
+        @objc func setWidgetOptions(_ call: CAPPluginCall) {
+            let theme = call.getString("theme") ?? "system"
+            let sort = call.getString("sort") ?? "recent"
+            if let defaults = UserDefaults(suiteName: SharedAppGroup.appGroupIdentifier) {
+                let oldTheme = defaults.string(forKey: "widget_theme") ?? "system"
+                let oldSort = defaults.string(forKey: "widget_sort") ?? "recent"
+                if theme != oldTheme || sort != oldSort {
+                    defaults.set(theme, forKey: "widget_theme")
+                    defaults.set(sort, forKey: "widget_sort")
+                    WidgetRefresher.refreshAllWidgets()
+                }
+            }
             call.resolve()
         }
     }

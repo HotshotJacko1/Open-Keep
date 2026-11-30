@@ -54,6 +54,11 @@ export interface StoredNote {
   recurrence?: Note["recurrence"] | null;
 }
 
+export interface WidgetOptions {
+  theme: "system" | "light" | "dark";
+  sort: "recent" | "alphabetical";
+}
+
 export interface NoteStoragePlugin {
   loadNotes(): Promise<{ notes: StoredNote[] }>;
   saveNote(options: { note: StoredNote }): Promise<void>;
@@ -73,6 +78,8 @@ export interface NoteStoragePlugin {
   clearAllData(): Promise<void>;
   /** Android only (no iOS implementation). */
   setSecureWindow(options: { enabled: boolean }): Promise<void>;
+  /** Android and iOS: what the home-screen widgets need to know (lib/widget-options.ts). */
+  setWidgetOptions(options: WidgetOptions): Promise<void>;
 }
 
 // The desktop app implements the same plugin in Rust (src-tauri/src/storage).
@@ -515,6 +522,16 @@ export const setSecureWindow = async (enabled: boolean): Promise<void> => {
     await NoteStorage.setSecureWindow({ enabled });
   } catch (error) {
     console.warn("Could not update the secure window flag:", error);
+  }
+};
+
+/** Phones only: see syncWidgetOptions in lib/widget-options.ts. */
+export const setNativeWidgetOptions = async (options: WidgetOptions): Promise<void> => {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await NoteStorage.setWidgetOptions(options);
+  } catch (error) {
+    console.warn("Could not update the widgets' options:", error);
   }
 };
 

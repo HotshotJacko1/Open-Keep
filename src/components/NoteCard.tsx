@@ -190,12 +190,14 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   size="icon"
                   // Visually the same 24px box, but the tap area stretches over the
                   // full row height, so neighbouring rows' tap areas meet exactly
-                  // without overlapping: 32x24 with a mouse, 48x32 on touch
-                  // screens (where the row is 32px tall). The negative side
-                  // margins keep the text where it was.
+                  // without overlapping: 32x24 with a mouse, 36x32 on touch
+                  // screens (where the row is 32px tall). Not the usual 48px: that
+                  // took up the card's whole edge, so tapping there to open the
+                  // note ticked an item. The negative side margins keep the text
+                  // where it was.
                   // before:hidden drops the icon button's generic 48px halo,
                   // which would spill onto neighbouring rows.
-                  className="-ml-1 -mr-1 h-auto w-8 self-stretch shrink-0 items-start rounded-md p-0 pt-1.5 hover:bg-transparent before:hidden touch:-mx-3 touch:w-12 touch:items-center touch:pt-0"
+                  className="-ml-1 -mr-1 h-auto w-8 self-stretch shrink-0 items-start rounded-md p-0 pt-1.5 hover:bg-transparent before:hidden touch:-mx-1.5 touch:w-9 touch:items-center touch:pt-0"
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleListItem?.(note.id, item.id);

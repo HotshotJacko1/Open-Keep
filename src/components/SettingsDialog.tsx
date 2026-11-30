@@ -52,6 +52,7 @@ import { saveFile } from "@/lib/save-file";
 import { showSuccess, showError } from "@/utils/toast";
 import { Capacitor } from "@capacitor/core";
 import { isDesktopApp } from "@/lib/platform";
+import { getWidgetTheme, setWidgetTheme, type WidgetTheme } from "@/lib/widget-options";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { clearExportCache, exportCachePath } from "@/lib/export-cache";
 import { Share } from "@capacitor/share";
@@ -80,6 +81,7 @@ interface SettingsDialogProps {
 
 const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes, onImportNotes, aiBridge }) => {
   const { theme, setTheme } = useTheme();
+  const [widgetTheme, setWidgetThemeState] = useState<WidgetTheme>(getWidgetTheme);
   const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [defaultTypingArea, setDefaultTypingArea] = useState<"title" | "body">(
@@ -403,6 +405,36 @@ PIN code: ${pinCode || 'Not set'}`;
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
+
+            {Capacitor.isNativePlatform() && (
+              <div className="flex flex-col gap-2 mt-4">
+                <Label htmlFor="widget-theme">Widget Theme</Label>
+                <ToggleGroup
+                  id="widget-theme"
+                  type="single"
+                  value={widgetTheme}
+                  onValueChange={(value: WidgetTheme) => {
+                    if (!value) return;
+                    setWidgetTheme(value);
+                    setWidgetThemeState(value);
+                  }}
+                  className="justify-start"
+                >
+                  <ToggleGroupItem value="light"
+                    aria-label="Light widgets">
+                    <Sun className="h-4 w-4 mr-2" /> Light
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="dark"
+                    aria-label="Dark widgets">
+                    <Moon className="h-4 w-4 mr-2" /> Dark
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="system"
+                    aria-label="Widgets follow the phone's theme">
+                    <Monitor className="h-4 w-4 mr-2" /> System
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+            )}
 
             <div className="flex flex-col gap-2 mt-4">
               <Label>Security</Label>

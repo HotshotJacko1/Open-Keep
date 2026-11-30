@@ -20,7 +20,7 @@ pnpm lint            # version check (sync-version.cjs --check: iOS MARKETING_VE
 pnpm preview          # preview a production build
 ```
 
-The main app's unit tests run with `pnpm test` (Vitest). They cover the sync merge rules (`src/lib/sync-merge.test.ts`), the shared sync pipeline's conflict-resolution and write-back paths (`src/lib/cloud-sync-runner.test.ts`, with the database and providers mocked), App Lock relocking (`src/lib/app-relock.test.ts`), and helpers in `src/utils/` (markdown, text direction, note import/export). Codemagic and the release workflow both run them. The **mcp-server** sub-package has its own tests:
+The main app's unit tests run with `pnpm test` (Vitest). They cover the sync merge rules (`src/lib/sync-merge.test.ts`), the shared sync pipeline's conflict-resolution and write-back paths (`src/lib/cloud-sync-runner.test.ts`, with the database and providers mocked), App Lock relocking (`src/lib/app-relock.test.ts`), checklist undo/redo (`src/lib/checklist-history.test.ts`), and helpers in `src/utils/` (markdown, text direction, note import/export). Codemagic and the release workflow both run them. The **mcp-server** sub-package has its own tests:
 
 ```bash
 cd mcp-server
