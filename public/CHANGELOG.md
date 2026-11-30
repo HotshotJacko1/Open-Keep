@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.2.0] - 2026-11-30
+
+### Added
+- Undo and redo buttons for text notes and lists.
+- Choose light or dark widgets, in Settings.
+
+### Changed
+- Note Collection widget follows the app's sort order.
+- Smaller checkbox tap areas on note cards.
+
+### Fixed
+- Undo no longer replaces a note with another note's text.
+- Resizing the window no longer loses note edits.
+- Android: widget ticks show straight away.
+- iOS: ticking widget items no longer deletes blank lines.
+
 ## [6.1.0] - 2026-11-26
 
 ### Added
@@ -15,7 +31,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ### Changed
 - Sync options show each service's logo.
 
-## [6.0.0] - 2026-11-26
+## [6.0.0] - 2026-11-25
 
 ### Added
 - Windows app, with encrypted notes and cloud sync.
