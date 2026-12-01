@@ -12,6 +12,11 @@ import { Capacitor } from "@capacitor/core";
 import confetti from "canvas-confetti";
 import { requestAppReview } from "@/lib/app-review";
 
+// The thank-you panel with a "Leave a Review" link to the store, after a thumbs
+// up on phones. Off for now: the store's own rating card (requestAppReview)
+// asks instead. Set to true to bring it back.
+const SHOW_STORE_LINK_PANEL: boolean = false;
+
 interface FeedbackDialogProps {
   isOpen: boolean;
   onClose: (skipped: boolean) => void;
@@ -38,7 +43,7 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
         zIndex: 999999
       });
       void requestAppReview();
-      if (isMobile) {
+      if (isMobile && SHOW_STORE_LINK_PANEL) {
         setIsSubmitted(true);
       } else {
         setFeedback(null);

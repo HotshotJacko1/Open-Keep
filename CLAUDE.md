@@ -105,7 +105,7 @@ Supabase is used minimally and not for note storage: anonymous auth for usage co
 
 ### Store rating card
 
-Submitting a thumbs up in [FeedbackDialog.tsx](src/components/FeedbackDialog.tsx) calls `requestAppReview()` ([src/lib/app-review.ts](src/lib/app-review.ts), `@capacitor-community/in-app-review`); the store decides whether its card actually shows, and never says. It does nothing on web, desktop, self-host and F-Droid. The F-Droid build must not contain the plugin or Google's `com.google.android.play:review`: `capacitor.config.ts` leaves the plugin out of `cap sync` when `VITE_APP_FLAVOR=fdroid`, `android/app/build.gradle` excludes Google's library from the flavor as a safety net, and the fdroiddata recipe needs `node_modules/.pnpm/@capacitor-community+in-app-review@*` under `scandelete`.
+Submitting a thumbs up in [FeedbackDialog.tsx](src/components/FeedbackDialog.tsx) calls `requestAppReview()` ([src/lib/app-review.ts](src/lib/app-review.ts), `@capacitor-community/in-app-review`); the store decides whether its card actually shows, and never says. It does nothing on web, desktop, self-host and F-Droid. The F-Droid build must not contain the plugin or Google's `com.google.android.play:review`: `capacitor.config.ts` leaves the plugin out of `cap sync` when `VITE_APP_FLAVOR=fdroid`, `android/app/build.gradle` excludes Google's library from the flavor as a safety net, and the fdroiddata recipe needs `node_modules/.pnpm/@capacitor-community+in-app-review@*` under `scandelete`, only for versions that have the plugin (F-Droid's scanner fails on an unused path). The dialog's older "Leave a Review" link panel is switched off (`SHOW_STORE_LINK_PANEL`).
 
 ### Importers/exporters
 
