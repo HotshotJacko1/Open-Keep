@@ -86,6 +86,13 @@ repositories {
     }
 }
 
+// Safety net for an fdroid build made without the fdroid `cap sync` (which leaves
+// the in-app-review plugin out, see capacitor.config.ts): never ship Google's
+// proprietary review library in this flavor. The app never calls it there.
+configurations.matching { it.name.startsWith("fdroid") }.configureEach {
+    exclude group: 'com.google.android.play'
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

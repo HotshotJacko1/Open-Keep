@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ThumbsUp, ThumbsDown, X } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import confetti from "canvas-confetti";
+import { requestAppReview } from "@/lib/app-review";
 
 interface FeedbackDialogProps {
   isOpen: boolean;
@@ -36,6 +37,7 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
         origin: { y: 0.6 },
         zIndex: 999999
       });
+      void requestAppReview();
       if (isMobile) {
         setIsSubmitted(true);
       } else {

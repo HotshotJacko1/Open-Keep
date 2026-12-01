@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [Unreleased]
+
+### Added
+- Phone apps: positive feedback may show the store's rating card.
+
 ## [6.3.0] - 2026-12-02
 
 ### Added

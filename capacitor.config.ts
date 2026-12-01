@@ -2,14 +2,21 @@ import type { CapacitorConfig } from '@capacitor/cli';
 import { readFileSync } from 'node:fs';
 
 // The F-Droid build ("fdroid" flavor, VITE_APP_FLAVOR=fdroid) must not compile
-// @capgo/capacitor-social-login at all: its Android module pulls in Google Play
-// Services and the Facebook SDK. Capacitor only accepts an allowlist here, so
+// these plugins at all: social-login's Android module pulls in Google Play
+// Services and the Facebook SDK, and in-app-review's pulls in Google's
+// com.google.android.play:review. Capacitor only accepts an allowlist here, so
 // build it from package.json so new plugins are picked up automatically.
-// The app never calls SocialLogin in this flavor (see src/lib/build-flavor.ts).
+// The app never calls them in this flavor (see src/lib/build-flavor.ts).
+// F-Droid's scanner also reads their sources, so a plugin added here needs its
+// own `scandelete` line in the fdroiddata recipe.
+const fdroidExcludedPlugins = [
+  '@capgo/capacitor-social-login',
+  '@capacitor-community/in-app-review',
+];
 const isFdroid = process.env.VITE_APP_FLAVOR === 'fdroid';
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const fdroidPlugins = Object.keys(pkg.dependencies ?? {}).filter(
-  (name) => name !== '@capgo/capacitor-social-login',
+  (name) => !fdroidExcludedPlugins.includes(name),
 );
 
 const config: CapacitorConfig = {

@@ -14,7 +14,9 @@
  * initNativeGoogleAuth() in src/hooks/use-google-drive.ts). OneDrive
  * (@azure/msal-browser, browser-based OAuth) and Dropbox (dropbox SDK,
  * browser-based OAuth) have no such dependency and are unaffected by this
- * flag -- they work identically in both builds.
+ * flag -- they work identically in both builds. The store rating card
+ * (@capacitor-community/in-app-review, see src/lib/app-review.ts) bundles
+ * Google's Play review library, so it is left out too.
  *
  * VITE_APP_FLAVOR=selfhost is the web app for running on your own server (the
  * Dockerfile, SELF_HOSTING.md). It never contacts Open Keep's own services:
@@ -28,6 +30,9 @@ export const APP_FLAVOR = import.meta.env.VITE_APP_FLAVOR || "play";
 export const isSelfHosted = APP_FLAVOR === "selfhost";
 
 export const isGoogleDriveSyncAvailable = APP_FLAVOR !== "fdroid" && !isSelfHosted;
+
+/** The store's own rating card (src/lib/app-review.ts); also needs a native app. */
+export const isStoreReviewAvailable = APP_FLAVOR === "play";
 
 /** Dropbox and OneDrive: only where Open Keep's app registrations can send people back. */
 export const areOAuthSyncProvidersAvailable = !isSelfHosted;

@@ -103,6 +103,10 @@ The canonical `Note` shape is [src/types/note.ts](src/types/note.ts). Notes have
 
 Supabase is used minimally and not for note storage: anonymous auth for usage counting/feedback prompts, and one edge function, [supabase/functions/google-token-exchange](supabase/functions/google-token-exchange), for the Google Drive OAuth token exchange (see [GOOGLE_SETUP.md](GOOGLE_SETUP.md) / [AZURE_SETUP.md](AZURE_SETUP.md) for the OAuth app setup those integrations depend on). No user note content ever leaves the device except to the cloud storage provider the user explicitly connects.
 
+### Store rating card
+
+Submitting a thumbs up in [FeedbackDialog.tsx](src/components/FeedbackDialog.tsx) calls `requestAppReview()` ([src/lib/app-review.ts](src/lib/app-review.ts), `@capacitor-community/in-app-review`); the store decides whether its card actually shows, and never says. It does nothing on web, desktop, self-host and F-Droid. The F-Droid build must not contain the plugin or Google's `com.google.android.play:review`: `capacitor.config.ts` leaves the plugin out of `cap sync` when `VITE_APP_FLAVOR=fdroid`, `android/app/build.gradle` excludes Google's library from the flavor as a safety net, and the fdroiddata recipe needs `node_modules/.pnpm/@capacitor-community+in-app-review@*` under `scandelete`.
+
 ### Importers/exporters
 
 [src/utils/import-manager.ts](src/utils/import-manager.ts) dispatches to format-specific importers in `src/utils/importers/` (`google-keep.ts`, `markdown.ts`). `src/components/GoogleKeepMigrationGuide.tsx` is the Google Keep migration guide referenced in the README's "DeGoogled" positioning, opened from Settings → "Google Keep Import Guide".
