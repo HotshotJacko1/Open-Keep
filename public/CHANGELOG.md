@@ -8,10 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 - AI tools can add, tick, edit and remove checklist items.
-- AI tools show Open Keep's icon.
-
-### Changed
-- "File Info" is now "Note Info", with a back button.
 
 ### Fixed
 - Clicking a broken link in a note no longer errors.
