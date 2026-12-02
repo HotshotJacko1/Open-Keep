@@ -23,6 +23,30 @@ pub fn is_packaged() -> bool {
     false
 }
 
+/// The package family name, which stays the same across updates (the full name
+/// has the version in it). None when this isn't the Store version.
+#[cfg(windows)]
+pub fn family_name() -> Option<String> {
+    use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
+    use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+    use windows::core::PWSTR;
+    let mut length = 0u32;
+    if unsafe { GetCurrentPackageFamilyName(&mut length, None) } != ERROR_INSUFFICIENT_BUFFER {
+        return None;
+    }
+    let mut buffer = vec![0u16; length as usize];
+    if unsafe { GetCurrentPackageFamilyName(&mut length, Some(PWSTR(buffer.as_mut_ptr()))) } != ERROR_SUCCESS {
+        return None;
+    }
+    // The length counts the terminating null.
+    String::from_utf16(buffer.get(..(length as usize).checked_sub(1)?)?).ok()
+}
+
+#[cfg(not(windows))]
+pub fn family_name() -> Option<String> {
+    None
+}
+
 #[tauri::command]
 pub fn desktop_is_store_package() -> bool {
     is_packaged()

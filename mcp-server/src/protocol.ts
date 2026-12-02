@@ -37,7 +37,7 @@ export interface TagInfo {
   noteCount: number;
 }
 
-/** The 15 operations the MCP tool surface exposes, 1:1 with the PRD's tool list. */
+/** The 19 operations the MCP tool surface exposes: the PRD's 15, plus four for checklists. */
 export type BridgeOp =
   | "list_all_notes"
   | "search_notes"
@@ -46,6 +46,10 @@ export type BridgeOp =
   | "update_note"
   | "append_to_note"
   | "prepend_to_note"
+  | "add_checklist_items"
+  | "check_checklist_items"
+  | "edit_checklist_item"
+  | "remove_checklist_items"
   | "delete_note"
   | "list_tags"
   | "add_tags_to_note"

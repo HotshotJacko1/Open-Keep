@@ -158,7 +158,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={onFileInfo}
-                        title="File Info"
+                        title="Note Info"
                         className="hidden sm:inline-flex text-foreground hover:text-primary-foreground"
                     >
                         <Info className="h-5 w-5" />
@@ -206,7 +206,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                                     className="press-feedback flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted"
                                     onClick={() => { onFileInfo(); setIsOverflowOpen(false); }}
                                 >
-                                    <Info className="h-4 w-4" /> File Info
+                                    <Info className="h-4 w-4" /> Note Info
                                 </button>
                             )}
                         </div>

@@ -7,7 +7,8 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Info, Calendar, Clock, Tag, Type, Image, Hash, Fingerprint, Palette } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Calendar, Clock, Tag, Type, Image, Hash, Fingerprint, Palette } from "lucide-react";
 import { getNoteColor, isNoteTinted } from "@/lib/note-colors";
 
 interface FileInfoProps {
@@ -68,11 +69,12 @@ const FileInfo: React.FC<FileInfoProps> = ({ isOpen, onClose, note }) => {
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="w-[calc(100%-2rem)] sm:max-w-sm rounded-dialog">
-                <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2 text-text-primary dark:text-text-primary">
-                        <Info className="h-5 w-5 text-text-primary dark:text-text-primary" />
-                        File Information
-                    </DialogTitle>
+                <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-left">
+                    <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
+                        <ArrowLeft className="h-5 w-5 text-secondary" />
+                        <span className="sr-only">Back</span>
+                    </Button>
+                    <DialogTitle className="text-text-primary dark:text-text-primary">Note Information</DialogTitle>
                 </DialogHeader>
 
                 <div className="mt-2">

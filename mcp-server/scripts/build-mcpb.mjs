@@ -26,7 +26,7 @@ run("npm", ["run", "build"], root);
 console.log("> staging");
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(stage, { recursive: true });
-for (const entry of ["dist", "manifest.json", "icon.png", "package.json", "package-lock.json", "README.md"]) {
+for (const entry of ["dist", "manifest.json", "icon.png", "icon-128.png", "package.json", "package-lock.json", "README.md"]) {
   cpSync(join(root, entry), join(stage, entry), { recursive: true });
 }
 

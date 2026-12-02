@@ -13,6 +13,8 @@ use super::{KEYRING_SERVICE, KEYRING_USER};
 
 /// Name of the entry in an AI tool's list of MCP servers.
 const SERVER_NAME: &str = "open-keep";
+/// The Store package's app execution alias, declared in msix/AppxManifest.xml.
+const ALIAS: &str = "open-keep.exe";
 
 fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|e| format!("Credential store unavailable: {e}"))
@@ -51,10 +53,32 @@ fn exe_path() -> Result<String, String> {
         .map_err(|e| format!("Could not find Open Keep's own program file: {e}"))
 }
 
+/// The package's alias, if Windows has it (the user can turn it off in
+/// Settings). Windows also puts it one folder up, on the PATH, but there
+/// another app's alias of the same name could take its place.
+fn package_alias(local_app_data: &Path, family: &str) -> Option<PathBuf> {
+    let alias = local_app_data.join("Microsoft").join("WindowsApps").join(family).join(ALIAS);
+    // Not `exists()`: an alias is a reparse point that can't be opened as a file.
+    std::fs::symlink_metadata(&alias).is_ok().then_some(alias)
+}
+
+/// The program to put in an AI tool's settings. The Store version's own path
+/// has its version in it and stops existing at the next update, so there it is
+/// the alias instead.
+fn relay_exe() -> Result<String, String> {
+    let alias = crate::store_package::family_name()
+        .zip(std::env::var_os("LOCALAPPDATA"))
+        .and_then(|(family, local)| package_alias(Path::new(&local), &family));
+    match alias {
+        Some(alias) => Ok(alias.to_string_lossy().into_owned()),
+        None => exe_path(),
+    }
+}
+
 /// How an AI tool starts this app as an MCP server.
 #[tauri::command]
 pub fn mcp_relay_command() -> Result<RelayCommand, String> {
-    Ok(RelayCommand { command: exe_path()?, args: vec!["--mcp".into()] })
+    Ok(RelayCommand { command: relay_exe()?, args: vec!["--mcp".into()] })
 }
 
 /// Where Claude Desktop reads its MCP servers from. Its Microsoft Store build
@@ -102,7 +126,7 @@ pub fn mcp_add_to_claude_desktop() -> Result<ClaudeDesktopResult, String> {
     let path = claude_desktop_config().ok_or_else(|| {
         "Couldn't find Claude Desktop on this computer. If it is installed, open it once, then try again.".to_string()
     })?;
-    add_server(&path, &exe_path()?)
+    add_server(&path, &relay_exe()?)
 }
 
 fn add_server(path: &Path, exe: &str) -> Result<ClaudeDesktopResult, String> {
@@ -196,6 +220,35 @@ mod tests {
 
         let again = add_server(&path, r"C:\Open Keep\Open Keep.exe").unwrap();
         assert!(!again.changed);
+    }
+
+    #[test]
+    fn replaces_a_path_from_an_older_version() {
+        let path = temp_config(
+            "stale",
+            Some(r#"{"mcpServers":{"open-keep":{"command":"C:\\old\\OpenKeep_6.1.0.0\\open-keep.exe","args":["--mcp"]}}}"#),
+        );
+        assert!(add_server(&path, r"C:\stable\open-keep.exe").unwrap().changed);
+        let written: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(written["mcpServers"]["open-keep"]["command"], r"C:\stable\open-keep.exe");
+    }
+
+    #[test]
+    fn uses_the_alias_only_when_windows_has_it() {
+        let local = std::env::temp_dir().join(format!("openkeep-alias-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&local);
+        assert_eq!(package_alias(&local, "Family_abc"), None);
+        let dir = local.join(r"Microsoft\WindowsApps\Family_abc");
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(package_alias(&local, "Family_abc"), None);
+        std::fs::write(dir.join("open-keep.exe"), "").unwrap();
+        assert_eq!(package_alias(&local, "Family_abc"), Some(dir.join("open-keep.exe")));
+        let _ = std::fs::remove_dir_all(&local);
+    }
+
+    #[test]
+    fn outside_the_store_package_it_is_the_exe_itself() {
+        assert_eq!(relay_exe().unwrap(), exe_path().unwrap());
     }
 
     #[test]

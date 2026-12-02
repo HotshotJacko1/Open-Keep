@@ -7,12 +7,17 @@ YAML manifests, added by pull request.
 Best done after the installer is code-signed: winget's validation scans every
 installer, and users installing an unsigned one still meet SmartScreen.
 
-Status: 6.0.0 submitted 2026-11-26 as
+Status: 6.0.0 submitted 2026-11-26, changed to 6.2.0 on 2026-12-01 (the 6.0.0
+release had been deleted), as
 [microsoft/winget-pkgs#489879](https://github.com/microsoft/winget-pkgs/pull/489879),
 from the fork HotshotJacko1/winget-pkgs (manifests written by hand to schema
 1.28.0 and checked with `winget validate`, rather than with `wingetcreate new`).
 The installer is `OpenKeep-windows-x64-setup.exe` (no version in the name; each
 release's URL has its tag), and the CI step below uses that name.
+
+winget downloads from that one release, so keep it (and its `.exe`) until the next
+version's winget pull request is merged. Deleting it earlier breaks installs, or
+fails the checks on an open pull request.
 
 ## First version (by hand, once)
 

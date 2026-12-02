@@ -11,9 +11,10 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
-  IgnorableNamespaces="uap rescap desktop">
+  IgnorableNamespaces="uap uap3 rescap desktop">
 
   <Identity
     Name="JackBarkerApps.OpenKeep"
@@ -66,6 +67,15 @@
         <desktop:Extension Category="windows.startupTask" Executable="open-keep.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="OpenKeepStartup" Enabled="false" DisplayName="Open Keep" />
         </desktop:Extension>
+        <!-- A path to open-keep.exe that survives updates, for AI tools that start
+             it as their MCP server (src-tauri/src/mcp/setup.rs): the package's own
+             folder has the version in its name. Keep the alias name in step with
+             ALIAS in setup.rs. -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="open-keep.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="open-keep.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
       </Extensions>
     </Application>
   </Applications>

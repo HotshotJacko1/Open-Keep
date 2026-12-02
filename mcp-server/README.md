@@ -65,13 +65,13 @@ npm run pack:mcpb   # builds the distributable bundle -> build/open-keep.mcpb
 `@modelcontextprotocol/sdk` client, while a mock WebSocket stands in for the
 Open Keep tab and answers with canned data. It covers: the "not connected" error
 before anything is paired, a read + write + delete round trip once it is,
-bridge-side errors surfacing as MCP tool errors, all 15 tools being registered,
+bridge-side errors surfacing as MCP tool errors, all 19 tools being registered,
 the v2 pairing handshake (a wrong client proof, an out-of-order message and a v1
 client are all refused), and -- by transpiling the app's real
 `src/lib/mcp-bridge/bridge-client.ts` -- that the app never sends a server that
 can't prove the token anything derived from it, never serves it a request, and
 stops dialling it, and that it pairs with the real server; and that two Open Keep
-windows with one token take turns (standby) rather than fighting. 72 assertions.
+windows with one token take turns (standby) rather than fighting. 83 assertions.
 It uses a random token and ports from 18400 up, so an installed copy of the
 extension on 8420+ (or a second test run) doesn't interfere.
 
@@ -94,7 +94,7 @@ can't be verified. `npx mcpb sign` can fix that given a code-signing certificate
 | --- | --- |
 | `src/protocol.ts` | Wire types shared with the app. Mirrored by hand in `src/lib/mcp-bridge/protocol.ts`, and in Rust in `src-tauri/src/mcp/bridge.rs` — keep all three in step. |
 | `src/bridge-server.ts` | The WebSocket listener, the challenge-response handshake (the token never goes on the wire), and request/response correlation. |
-| `src/server.ts` | Registers the 15 MCP tools; each one forwards to the bridge. |
+| `src/server.ts` | Registers the 19 MCP tools; each one forwards to the bridge. |
 | `src/config.ts` | Token and port resolution. |
 | `src/index.ts` | Entry point. |
 | `scripts/export-tools.mjs` | Writes the tool list to `src-tauri/src/mcp/tools.json` for the desktop app's copy. |

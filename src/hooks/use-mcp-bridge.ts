@@ -3,7 +3,7 @@
 // React side of the Open Keep MCP bridge (see the "Open Keep MCP Bridge"
 // PRD). Owns the pairing token / read+write consent switches, the
 // WebSocket connection to the local MCP server, and the translation from
-// each of the 15 bridge ops into calls against the app's *existing* note
+// each of the 19 bridge ops into calls against the app's *existing* note
 // functions -- this file intentionally holds no storage logic of its own.
 //
 // Safety design this implements (see the PRD's "Safety design for write &
@@ -16,9 +16,9 @@
 //  - every mutating op snapshots the note(s) it's about to change and adds
 //    a one-click Undo to both a toast and the in-session "AI Activity" log
 //  - agent-created/edited notes are tagged ai-created / ai-edited
-//  - checklist notes are read-only from the bridge in v1 -- their content
-//    is markdown-shaped list syntax, not HTML, and blindly editing it here
-//    would corrupt it the same way the app already guards against elsewhere
+//  - checklist notes hold markdown-shaped list syntax, not HTML, so every edit
+//    to one goes through checklist-ops.ts, which parses it and keeps whatever
+//    the edit doesn't name
 import { Capacitor } from "@capacitor/core";
 import { sanitizeNoteHtml } from "@/lib/note-html-sanitizer";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -31,6 +31,9 @@ import { syncReminderWithBin } from "@/utils/reminder";
 import { McpBridgeClient, ConnectionState, RejectReason } from "@/lib/mcp-bridge/bridge-client";
 import { isDesktopApp } from "@/lib/platform";
 import { shareTokenWithRelay } from "@/lib/mcp-desktop";
+import {
+  addChecklistItems, ChecklistEdit, editChecklistItem, isChecklistNote, newChecklist, removeChecklistItemsByText, replaceChecklist, setChecklistItemsChecked,
+} from "@/lib/mcp-bridge/checklist-ops";
 import { BridgeErrorCode, BridgeOp, BridgeRequest, BridgeResponse, NoteFull, NoteSummary, TagInfo } from "@/lib/mcp-bridge/protocol";
 
 // Base of the port range. Each MCP client runs its own copy of the server
@@ -117,7 +120,7 @@ function toSummary(note: Note): NoteSummary {
 }
 
 function toFull(note: Note): NoteFull {
-  return { ...toSummary(note), content: note.content, type: note.type || "text" };
+  return { ...toSummary(note), content: note.content, type: isChecklistNote(note) ? "list" : "text" };
 }
 
 function stripHtml(html: string): string {
@@ -136,20 +139,12 @@ function withTag(tags: string[], tag: string): string[] {
   return tags.includes(tag) ? tags : [...tags, tag];
 }
 
-/** True for a note that shouldn't be handed to a mutating tool. */
-function isEditableByAgent(note: Note | undefined): note is Note {
-  return !!note && !note.isDeleted && note.type !== "list";
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? (value as unknown[]).filter((v): v is string => typeof v === "string") : [];
 }
 
-/**
- * The error to throw when isEditableByAgent() refuses a note. Takes the
- * un-narrowed type because, with strictNullChecks off, the guard's false
- * branch narrows `note` to `never`.
- */
-function agentEditRefusal(note: Note | undefined) {
-  return note?.type === "list"
-    ? { code: "INVALID_PARAMS", message: "This is a checklist note -- editing checklists via AI isn't supported yet." }
-    : { code: "NOT_FOUND", message: "No note with that id." };
+function countItems(count: number): string {
+  return `${count} item${count === 1 ? "" : "s"}`;
 }
 
 export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDeleteTag, handleSetLabel }: McpBridgeHandlers): McpBridgeState {
@@ -264,7 +259,7 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
     showSuccess("Undone");
   }, [activity]);
 
-  // --- The 15 ops -------------------------------------------------------
+  // --- The 19 ops -------------------------------------------------------
   const runOp = useCallback(async (op: BridgeOp, params: Record<string, unknown>): Promise<unknown> => {
     const currentNotes = notesRef.current;
     const saveNote = (note: Note) => {
@@ -275,6 +270,20 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
     const findNote = (id: unknown): Note | undefined => {
       if (typeof id !== "string") return undefined;
       return currentNotes.find((n) => n.id === id);
+    };
+
+    const requireNote = (id: unknown): Note => {
+      const note = findNote(id);
+      if (!note || note.isDeleted) throw { code: "NOT_FOUND", message: "No note with that id." };
+      return note;
+    };
+
+    const requireChecklist = (id: unknown): Note => {
+      const note = requireNote(id);
+      if (!isChecklistNote(note)) {
+        throw { code: "INVALID_PARAMS", message: "This note isn't a checklist. Use update_note, append_to_note or prepend_to_note instead." };
+      }
+      return note;
     };
 
     // An updatedAt newer than the note's current one. Every Undo saves with it:
@@ -290,6 +299,16 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
         const current = notesRef.current.find((n) => n.id === snapshot.id) ?? snapshot;
         return saveNote({ ...current, tags: snapshot.tags, updatedAt: undoUpdatedAt(snapshot.id) });
       }));
+
+    const saveChecklistEdit = async (note: Note, edit: ChecklistEdit, label: string) => {
+      // Already as asked (e.g. ticked before): nothing to save, tag or undo.
+      if (edit.content === note.content) return { note: toFull(note), trimmed: false, changedItems: 0 };
+      const before = { ...note };
+      const updated: Note = { ...note, content: edit.content, type: "list", tags: withTag(note.tags, AI_EDITED_TAG), updatedAt: Date.now() };
+      const trimmed = await saveNote(updated);
+      recordActivity(label, async () => { await saveNote({ ...before, updatedAt: undoUpdatedAt(before.id) }); });
+      return { note: toFull(updated), trimmed, changedItems: edit.count };
+    };
 
     switch (op) {
       case "list_all_notes":
@@ -340,12 +359,14 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
         const title = String(params.title ?? "").trim();
         if (!title) throw { code: "INVALID_PARAMS", message: "title is required." };
         const extraTags = Array.isArray(params.tags) ? (params.tags as unknown[]).filter((t): t is string => typeof t === "string") : [];
+        const text = params.content ? String(params.content) : "";
+        const checklist = newChecklist(text);
         const now = Date.now();
         const newNote: Note = {
           id: safeRandomUUID(),
           title,
-          content: params.content ? toHtmlIfPlain(String(params.content)) : "",
-          type: "text",
+          content: checklist ?? (text ? toHtmlIfPlain(text) : ""),
+          type: checklist !== null ? "list" : "text",
           tags: Array.from(new Set([AI_CREATED_TAG, ...extraTags])),
           isPinned: false,
           isArchived: false,
@@ -366,16 +387,22 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
       }
 
       case "update_note": {
-        const note = findNote(params.id);
-        if (!isEditableByAgent(note)) throw agentEditRefusal(note);
+        const note = requireNote(params.id);
         if (params.title === undefined && params.content === undefined) {
           throw { code: "INVALID_PARAMS", message: "Provide a title and/or content to update." };
         }
         const before = { ...note };
+        const isList = isChecklistNote(note);
+        let content = note.content;
+        if (params.content !== undefined) {
+          const text = String(params.content);
+          content = isList ? replaceChecklist(note.content, text).content : toHtmlIfPlain(text);
+        }
         const updated: Note = {
           ...note,
           title: params.title !== undefined ? String(params.title) : note.title,
-          content: params.content !== undefined ? toHtmlIfPlain(String(params.content)) : note.content,
+          content,
+          type: isList ? "list" : note.type,
           tags: withTag(note.tags, AI_EDITED_TAG),
           updatedAt: Date.now(),
         };
@@ -386,10 +413,13 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
 
       case "append_to_note":
       case "prepend_to_note": {
-        const note = findNote(params.id);
-        if (!isEditableByAgent(note)) throw agentEditRefusal(note);
+        const note = requireNote(params.id);
         const text = String(params.text ?? "");
         if (!text) throw { code: "INVALID_PARAMS", message: "text is required." };
+        if (isChecklistNote(note)) {
+          const edit = addChecklistItems(note.content, [text], { position: op === "append_to_note" ? "end" : "start" });
+          return saveChecklistEdit(note, edit, `Claude ${op === "append_to_note" ? "added to" : "added to the start of"} "${note.title}"`);
+        }
         const fragment = toHtmlIfPlain(text);
         const before = { ...note };
         const newContent = op === "append_to_note" ? note.content + fragment : fragment + note.content;
@@ -397,6 +427,38 @@ export function useMcpBridge({ notes, handleSaveNote, handleRenameTag, handleDel
         const trimmed = await saveNote(updated);
         recordActivity(`Claude ${op === "append_to_note" ? "added to" : "added to the start of"} "${updated.title}"`, async () => { await saveNote({ ...before, updatedAt: undoUpdatedAt(before.id) }); });
         return { note: toFull(updated), trimmed };
+      }
+
+      case "add_checklist_items": {
+        const note = requireChecklist(params.id);
+        const edit = addChecklistItems(note.content, stringArray(params.items), {
+          position: params.position === "start" ? "start" : "end",
+          parent: typeof params.parent === "string" ? params.parent : undefined,
+        });
+        return saveChecklistEdit(note, edit, `Claude added ${countItems(edit.count)} to "${note.title}"`);
+      }
+
+      case "check_checklist_items": {
+        const note = requireChecklist(params.id);
+        const items = stringArray(params.items);
+        if (items.length === 0) throw { code: "INVALID_PARAMS", message: "items must be a non-empty array." };
+        const checked = params.checked !== false;
+        const edit = setChecklistItemsChecked(note.content, items, checked);
+        return saveChecklistEdit(note, edit, `Claude ${checked ? "ticked" : "unticked"} ${countItems(edit.count)} in "${note.title}"`);
+      }
+
+      case "edit_checklist_item": {
+        const note = requireChecklist(params.id);
+        const edit = editChecklistItem(note.content, String(params.item ?? ""), String(params.text ?? ""));
+        return saveChecklistEdit(note, edit, `Claude edited an item in "${note.title}"`);
+      }
+
+      case "remove_checklist_items": {
+        const note = requireChecklist(params.id);
+        const items = stringArray(params.items);
+        if (items.length === 0) throw { code: "INVALID_PARAMS", message: "items must be a non-empty array." };
+        const edit = removeChecklistItemsByText(note.content, items);
+        return saveChecklistEdit(note, edit, `Claude removed ${countItems(edit.count)} from "${note.title}"`);
       }
 
       case "delete_note": {

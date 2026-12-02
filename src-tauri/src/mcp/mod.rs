@@ -18,6 +18,7 @@ mod tools;
 
 use std::sync::Arc;
 
+use base64::Engine;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
@@ -33,6 +34,13 @@ pub(crate) const KEYRING_USER: &str = "mcp_pairing_token_test";
 const DEFAULT_PORT: u16 = 8420;
 /// Same list, newest first, as the Node server's MCP SDK.
 const SUPPORTED_PROTOCOL_VERSIONS: [&str; 5] = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
+
+/// The app icon, embedded as a data URI so a client never fetches anything to
+/// show it. mcp-server/icon-128.png is a copy (`npm run test:relay` compares them).
+fn icons() -> Value {
+    let png = base64::engine::general_purpose::STANDARD.encode(include_bytes!("../../icons/128x128.png"));
+    json!([{ "src": format!("data:image/png;base64,{png}"), "mimeType": "image/png", "sizes": ["128x128"] }])
+}
 
 /// True when the app was started as an MCP server rather than as the app.
 pub fn requested() -> bool {
@@ -144,7 +152,7 @@ async fn handle(bridge: &Bridge, msg: Value) -> Option<Value> {
             json!({
                 "protocolVersion": version,
                 "capabilities": { "tools": { "listChanged": false } },
-                "serverInfo": { "name": "open-keep", "title": "Open Keep", "version": env!("CARGO_PKG_VERSION") },
+                "serverInfo": { "name": "open-keep", "title": "Open Keep", "version": env!("CARGO_PKG_VERSION"), "icons": icons() },
             })
         }
         "ping" => json!({}),

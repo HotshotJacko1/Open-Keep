@@ -61,7 +61,7 @@ import { useEditor, EditorContent, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import CharacterCount from '@tiptap/extension-character-count'
-import { CustomLink, HardBreakOnEnter, LINK_OPTIONS } from "@/lib/editor-extensions"
+import { CustomLink, handleInvalidLinkClick, HardBreakOnEnter, LINK_OPTIONS } from "@/lib/editor-extensions"
 import { clearEditorHistory, loadEditorContent } from "@/lib/editor-history"
 import { LinkHighlightedTextarea } from "@/components/LinkHighlightedTextarea"
 import { TITLE_MAX, BODY_MAX, IMAGES_PER_NOTE_MAX } from "../lib/note-limits"
@@ -261,6 +261,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
             },
             // A pasted image becomes an attachment (see clipboard-images.ts).
             handlePaste: (_view, event) => handleImagePaste(event, (pasted) => pastedImagesRef.current(pasted)),
+            handleClick: handleInvalidLinkClick,
         },
         onUpdate: ({ editor }) => {
             const html = editor.getHTML();
@@ -1311,10 +1312,10 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                                         onClick={() => setIsFileInfoOpen(true)}
                                     >
                                         <Info className="h-5 w-5" />
-                                        <span className="sr-only">File Info</span>
+                                        <span className="sr-only">Note Info</span>
                                     </Button>
                                 </TooltipTrigger>
-                                <TooltipContent><p>File Info</p></TooltipContent>
+                                <TooltipContent><p>Note Info</p></TooltipContent>
                             </Tooltip>
 
                         </div>

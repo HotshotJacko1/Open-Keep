@@ -35,3 +35,26 @@ export const LINK_OPTIONS = {
     class: "underline text-inherit hover:text-info cursor-pointer",
   },
 } as const;
+
+// For both editors' editorProps.handleClick, which runs before the Link
+// extension's own click handler. That handler passes the link straight to
+// window.open, which throws on an address that isn't a valid URL, such as the
+// broken links ChatGPT's copied HTML can contain (Sentry OPENKEEP-1M). Claiming
+// the click leaves the caret in the text; the link itself is kept as it is, so
+// opening a note never changes it.
+export const handleInvalidLinkClick = (
+  _view: unknown,
+  _pos: number,
+  event: MouseEvent,
+): boolean => {
+  const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+  if (!link) return false;
+  try {
+    // Not URL.canParse: old Android WebViews don't have it. link.href is
+    // already absolute, or the raw attribute if it couldn't be parsed.
+    new URL(link.href);
+    return false;
+  } catch {
+    return true;
+  }
+};

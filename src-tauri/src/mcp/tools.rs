@@ -2,7 +2,7 @@
 //
 // The relay's tool list. tools.json is generated from the Node server's own
 // tools/list (mcp-server: `npm run export-tools`), so mcp-server/src/server.ts
-// stays the one place the 15 tools are defined; `npm test` there fails while
+// stays the one place the 19 tools are defined; `npm test` there fails while
 // the JSON is stale.
 
 use std::sync::OnceLock;
@@ -20,7 +20,7 @@ pub fn find(name: &str) -> Option<&'static Value> {
 
 /// Checks arguments against a tool's input schema the way the Node server's
 /// zod schemas do, for the small part of JSON Schema the tools use (string,
-/// array of strings, minLength, minItems, required, default). Like zod, it
+/// boolean, array of strings, enum, minLength, minItems, required, default). Like zod, it
 /// drops unknown keys and fills in defaults; the result is what the app gets.
 pub fn validate(tool: &Value, args: &Value) -> Result<Value, String> {
     let empty = Map::new();
@@ -60,6 +60,14 @@ fn check(key: &str, prop: &Value, value: &Value) -> Result<(), String> {
                     return Err(format!("\"{key}\" must be at least {min} character(s)"));
                 }
             }
+            if let Some(options) = prop["enum"].as_array() {
+                if !options.contains(value) {
+                    return Err(format!("\"{key}\" must be one of {}", Value::from(options.clone())));
+                }
+            }
+        }
+        Some("boolean") => {
+            value.as_bool().ok_or_else(|| format!("\"{key}\" must be true or false"))?;
         }
         Some("array") => {
             let items = value.as_array().ok_or_else(|| format!("\"{key}\" must be an array"))?;
@@ -83,8 +91,8 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn lists_the_fifteen_tools() {
-        assert_eq!(list().len(), 15);
+    fn lists_the_nineteen_tools() {
+        assert_eq!(list().len(), 19);
         assert!(find("create_note").is_some());
         assert!(find("nope").is_none());
     }
@@ -102,6 +110,19 @@ mod tests {
         assert!(validate(create, &json!({ "title": "A", "tags": [1] })).is_err());
         let add = find("add_tags_to_note").unwrap();
         assert!(validate(add, &json!({ "id": "n", "tags": [] })).is_err());
+        let add_items = find("add_checklist_items").unwrap();
+        assert_eq!(
+            validate(add_items, &json!({ "id": "n", "items": ["a"] })).unwrap(),
+            json!({ "id": "n", "items": ["a"], "position": "end" })
+        );
+        assert!(validate(add_items, &json!({ "id": "n", "items": ["a"], "position": "middle" })).is_err());
+        assert!(validate(add_items, &json!({ "id": "n", "items": [""] })).is_err());
+        let check_items = find("check_checklist_items").unwrap();
+        assert_eq!(
+            validate(check_items, &json!({ "id": "n", "items": ["a"] })).unwrap(),
+            json!({ "id": "n", "items": ["a"], "checked": true })
+        );
+        assert!(validate(check_items, &json!({ "id": "n", "items": ["a"], "checked": "no" })).is_err());
         assert_eq!(validate(find("list_tags").unwrap(), &Value::Null).unwrap(), json!({}));
     }
 }

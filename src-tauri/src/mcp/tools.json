@@ -46,7 +46,7 @@
   {
     "name": "get_note",
     "title": "get_note",
-    "description": "Retrieve the full content of one Open Keep note by id.",
+    "description": "Retrieve the full content of one Open Keep note by id. A checklist (type 'list') has one item per line, '- [ ] text', or '- [x] text' if ticked; indented items are sub-items of the item above.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -72,7 +72,7 @@
   {
     "name": "create_note",
     "title": "create_note",
-    "description": "Create a new Open Keep note. It is auto-tagged \"ai-created\" and subject to the app's normal size limits.",
+    "description": "Create a new Open Keep note. It is auto-tagged \"ai-created\" and subject to the app's normal size limits. If content starts with \"- [ ] \", the note is a checklist.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -84,7 +84,7 @@
         "content": {
           "type": "string",
           "default": "",
-          "description": "Note body"
+          "description": "Note body. For a checklist: one plain-text item per line, '- [ ] text', or '- [x] text' if ticked; indent a line to make it a sub-item."
         },
         "tags": {
           "type": "array",
@@ -113,7 +113,7 @@
   {
     "name": "update_note",
     "title": "update_note",
-    "description": "Replace the title and/or content of an existing note. The previous version is snapshotted in the app for one-click Undo.",
+    "description": "Replace the title and/or content of an existing note. The previous version is snapshotted in the app for one-click Undo. For a checklist, content is the whole new list in the format get_note returns, one plain-text item per line; to change only some items, prefer the checklist tools.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -146,7 +146,7 @@
   {
     "name": "append_to_note",
     "title": "append_to_note",
-    "description": "Add text to the end of an existing note.",
+    "description": "Add text to the end of an existing note. In a checklist, each line becomes an item.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -178,7 +178,7 @@
   {
     "name": "prepend_to_note",
     "title": "prepend_to_note",
-    "description": "Add text to the beginning of an existing note.",
+    "description": "Add text to the beginning of an existing note. In a checklist, each line becomes an item.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -201,6 +201,175 @@
       "readOnlyHint": false,
       "destructiveHint": false,
       "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "add_checklist_items",
+    "title": "add_checklist_items",
+    "description": "Add one or more items to a checklist note, optionally as sub-items of an existing item.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Text of each new item, in order"
+        },
+        "position": {
+          "type": "string",
+          "enum": [
+            "start",
+            "end"
+          ],
+          "default": "end",
+          "description": "Where in the list (or among the parent's sub-items) to add them"
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Text of the top-level item to add them under, as in get_note"
+        }
+      },
+      "required": [
+        "id",
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "check_checklist_items",
+    "title": "check_checklist_items",
+    "description": "Tick or untick items in a checklist note. A top-level item's sub-items are ticked or unticked with it, as in the app.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Text of each item, as in get_note. If any isn't found, nothing is changed."
+        },
+        "checked": {
+          "type": "boolean",
+          "default": true,
+          "description": "true to tick, false to untick"
+        }
+      },
+      "required": [
+        "id",
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "edit_checklist_item",
+    "title": "edit_checklist_item",
+    "description": "Change the text of one item in a checklist note, keeping its tick and position.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "item": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The item's current text, as in get_note"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The new text"
+        }
+      },
+      "required": [
+        "id",
+        "item",
+        "text"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "execution": {
+      "taskSupport": "forbidden"
+    }
+  },
+  {
+    "name": "remove_checklist_items",
+    "title": "remove_checklist_items",
+    "description": "Remove items from a checklist note. A top-level item's sub-items are removed with it, as in the app. Undoable in the app.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "description": "Text of each item, as in get_note. If any isn't found, nothing is changed."
+        }
+      },
+      "required": [
+        "id",
+        "items"
+      ],
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-07/schema#"
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": true,
       "openWorldHint": false
     },
     "execution": {

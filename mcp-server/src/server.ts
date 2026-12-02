@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
@@ -7,6 +8,10 @@ import type { BridgeOp } from "./protocol.js";
 // From package.json (one level above dist/, and bundled into the .mcpb), so the
 // version reported to MCP clients can't drift from the published one again.
 const PACKAGE_VERSION: string = createRequire(import.meta.url)("../package.json").version;
+
+// The app icon, sent as a data URI so a client never fetches anything to show
+// it. A copy of src-tauri/icons/128x128.png, which the desktop relay sends.
+const ICON_SRC = `data:image/png;base64,${readFileSync(new URL("../icon-128.png", import.meta.url)).toString("base64")}`;
 
 function ok(data: unknown) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] };
@@ -18,7 +23,7 @@ function fail(err: unknown) {
 }
 
 /**
- * Builds the MCP server and registers all 15 tools from the PRD. Every
+ * Builds the MCP server and registers all 19 tools: the PRD's 15, plus four for checklists. Every
  * tool is a thin translation into one BridgeServer.call(op, params) —
  * this package holds no note-storage logic of its own (no note-limits
  * enforcement, no soft-delete semantics, no undo snapshots). All of that
@@ -27,7 +32,12 @@ function fail(err: unknown) {
  * chooses to send back.
  */
 export function createServer(bridge: BridgeServer): McpServer {
-  const server = new McpServer({ name: "open-keep", version: PACKAGE_VERSION });
+  const server = new McpServer({
+    name: "open-keep",
+    title: "Open Keep",
+    version: PACKAGE_VERSION,
+    icons: [{ src: ICON_SRC, mimeType: "image/png", sizes: ["128x128"] }],
+  });
 
   // MCP tool annotations. Clients use these to group tools and set default
   // permissions (Claude Desktop shows "Read-only tools" vs "Write/delete
@@ -81,7 +91,7 @@ export function createServer(bridge: BridgeServer): McpServer {
   tool(
     "get_note",
     "get_note",
-    "Retrieve the full content of one Open Keep note by id.",
+    "Retrieve the full content of one Open Keep note by id. A checklist (type 'list') has one item per line, '- [ ] text', or '- [x] text' if ticked; indented items are sub-items of the item above.",
     { id: z.string().describe("Note id, from list_all_notes or search_notes") },
     READ
   );
@@ -89,10 +99,13 @@ export function createServer(bridge: BridgeServer): McpServer {
   tool(
     "create_note",
     "create_note",
-    'Create a new Open Keep note. It is auto-tagged "ai-created" and subject to the app\'s normal size limits.',
+    'Create a new Open Keep note. It is auto-tagged "ai-created" and subject to the app\'s normal size limits. If content starts with "- [ ] ", the note is a checklist.',
     {
       title: z.string().min(1).describe("Note title"),
-      content: z.string().default("").describe("Note body"),
+      content: z
+        .string()
+        .default("")
+        .describe("Note body. For a checklist: one plain-text item per line, '- [ ] text', or '- [x] text' if ticked; indent a line to make it a sub-item."),
       tags: z.array(z.string()).optional().describe('Extra tags, beyond the automatic "ai-created" tag'),
     },
     WRITE
@@ -101,7 +114,7 @@ export function createServer(bridge: BridgeServer): McpServer {
   tool(
     "update_note",
     "update_note",
-    "Replace the title and/or content of an existing note. The previous version is snapshotted in the app for one-click Undo.",
+    "Replace the title and/or content of an existing note. The previous version is snapshotted in the app for one-click Undo. For a checklist, content is the whole new list in the format get_note returns, one plain-text item per line; to change only some items, prefer the checklist tools.",
     {
       id: z.string(),
       title: z.string().optional(),
@@ -113,7 +126,7 @@ export function createServer(bridge: BridgeServer): McpServer {
   tool(
     "append_to_note",
     "append_to_note",
-    "Add text to the end of an existing note.",
+    "Add text to the end of an existing note. In a checklist, each line becomes an item.",
     { id: z.string(), text: z.string().min(1) },
     WRITE
   );
@@ -121,9 +134,62 @@ export function createServer(bridge: BridgeServer): McpServer {
   tool(
     "prepend_to_note",
     "prepend_to_note",
-    "Add text to the beginning of an existing note.",
+    "Add text to the beginning of an existing note. In a checklist, each line becomes an item.",
     { id: z.string(), text: z.string().min(1) },
     WRITE
+  );
+
+  // --- Checklist commands ----------------------------------------------
+  // Items are named by their text: positions shift as the user edits the list.
+
+  const itemRefs = z
+    .array(z.string().min(1))
+    .min(1)
+    .describe("Text of each item, as in get_note. If any isn't found, nothing is changed.");
+
+  tool(
+    "add_checklist_items",
+    "add_checklist_items",
+    "Add one or more items to a checklist note, optionally as sub-items of an existing item.",
+    {
+      id: z.string(),
+      items: z.array(z.string().min(1)).min(1).describe("Text of each new item, in order"),
+      position: z.enum(["start", "end"]).default("end").describe("Where in the list (or among the parent's sub-items) to add them"),
+      parent: z.string().min(1).optional().describe("Text of the top-level item to add them under, as in get_note"),
+    },
+    WRITE
+  );
+
+  tool(
+    "check_checklist_items",
+    "check_checklist_items",
+    "Tick or untick items in a checklist note. A top-level item's sub-items are ticked or unticked with it, as in the app.",
+    {
+      id: z.string(),
+      items: itemRefs,
+      checked: z.boolean().default(true).describe("true to tick, false to untick"),
+    },
+    WRITE
+  );
+
+  tool(
+    "edit_checklist_item",
+    "edit_checklist_item",
+    "Change the text of one item in a checklist note, keeping its tick and position.",
+    {
+      id: z.string(),
+      item: z.string().min(1).describe("The item's current text, as in get_note"),
+      text: z.string().min(1).describe("The new text"),
+    },
+    WRITE
+  );
+
+  tool(
+    "remove_checklist_items",
+    "remove_checklist_items",
+    "Remove items from a checklist note. A top-level item's sub-items are removed with it, as in the app. Undoable in the app.",
+    { id: z.string(), items: itemRefs },
+    DESTRUCTIVE
   );
 
   tool(

@@ -64,7 +64,7 @@
     },
     {
       "name": "create_note",
-      "description": "Create a new note. Auto-tagged \"ai-created\"."
+      "description": "Create a new note or checklist. Auto-tagged \"ai-created\"."
     },
     {
       "name": "update_note",
@@ -72,11 +72,27 @@
     },
     {
       "name": "append_to_note",
-      "description": "Add text to the end of an existing note."
+      "description": "Add text to the end of an existing note. In a checklist, each line becomes an item."
     },
     {
       "name": "prepend_to_note",
-      "description": "Add text to the beginning of an existing note."
+      "description": "Add text to the beginning of an existing note. In a checklist, each line becomes an item."
+    },
+    {
+      "name": "add_checklist_items",
+      "description": "Add items to a checklist, optionally as sub-items of an existing item."
+    },
+    {
+      "name": "check_checklist_items",
+      "description": "Tick or untick items in a checklist."
+    },
+    {
+      "name": "edit_checklist_item",
+      "description": "Change the text of one checklist item, keeping its tick and position."
+    },
+    {
+      "name": "remove_checklist_items",
+      "description": "Remove items from a checklist. Undoable in the app."
     },
     {
       "name": "delete_note",

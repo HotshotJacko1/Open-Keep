@@ -154,6 +154,14 @@ async function main() {
   await client.connect(transport);
   console.log(`MCP client connected to ${RELAY ? `the desktop relay (${RELAY})` : "the Node server"} over stdio.`);
 
+  // --- 0. Name and icon, for clients that show them ---------------------
+  const info = client.getServerVersion();
+  const iconPng = (await readFile(new URL("../icon-128.png", import.meta.url))).toString("base64");
+  assert(
+    info?.title === "Open Keep" && isDeepStrictEqual(info.icons, [{ src: `data:image/png;base64,${iconPng}`, mimeType: "image/png", sizes: ["128x128"] }]),
+    "the server gives its display name and the app icon"
+  );
+
   // --- 1. Calling a tool before any "browser tab" is connected --------
   console.log("\n1) tool call with no Open Keep client connected");
   const beforeConnect = await client.callTool({ name: "list_all_notes", arguments: {} });
@@ -212,6 +220,8 @@ async function main() {
       );
     } else if (msg.op === "delete_note") {
       ws.send(JSON.stringify({ type: "response", id: msg.id, ok: true, data: { id: msg.params.id, deleted: true } }));
+    } else if (msg.op === "check_checklist_items" || msg.op === "add_checklist_items") {
+      ws.send(JSON.stringify({ type: "response", id: msg.id, ok: true, data: { op: msg.op, params: msg.params } }));
     } else if (msg.op === "get_note") {
       ws.send(JSON.stringify({ type: "response", id: msg.id, ok: false, error: { code: "NOT_FOUND", message: "No note with that id." } }));
     }
@@ -245,21 +255,46 @@ async function main() {
   assert(missing.isError === true, "isError set");
   assert(/no note with that id/i.test(missing.content[0].text), "error message passed through");
 
-  // --- 7. Full 15-tool surface is actually registered -------------------
-  console.log("\n7) all 15 tools are registered");
+  // --- 6b. Checklist tools: defaults filled in, bad arguments refused ---
+  console.log("\n6b) checklist tools round trip");
+  const callChecklist = (name, args) => client.callTool({ name, arguments: { id: "n1", items: ["Milk"], ...args } });
+  const ticked = await callChecklist("check_checklist_items", {});
+  assert(
+    isDeepStrictEqual(JSON.parse(ticked.content[0].text), { op: "check_checklist_items", params: { id: "n1", items: ["Milk"], checked: true } }),
+    "check_checklist_items ticks by default"
+  );
+  const unticked = await callChecklist("check_checklist_items", { checked: false });
+  assert(JSON.parse(unticked.content[0].text).params.checked === false, "checked: false is passed on");
+  const addedItems = await callChecklist("add_checklist_items", { parent: "Dairy" });
+  assert(
+    isDeepStrictEqual(JSON.parse(addedItems.content[0].text).params, { id: "n1", items: ["Milk"], position: "end", parent: "Dairy" }),
+    "add_checklist_items adds to the end by default"
+  );
+  for (const [name, args] of [
+    ["check_checklist_items", { checked: "no" }],
+    ["check_checklist_items", { items: [] }],
+    ["add_checklist_items", { position: "middle" }],
+  ]) {
+    const refused = await callChecklist(name, args).catch(() => ({ isError: true }));
+    assert(refused.isError === true, `${name} refuses ${JSON.stringify(args)}`);
+  }
+
+  // --- 7. Full 19-tool surface is actually registered -------------------
+  console.log("\n7) all 19 tools are registered");
   const { tools } = await client.listTools();
   const expected = [
     "list_all_notes", "search_notes", "get_note", "create_note", "update_note",
-    "append_to_note", "prepend_to_note", "delete_note", "list_tags",
+    "append_to_note", "prepend_to_note", "add_checklist_items", "check_checklist_items",
+    "edit_checklist_item", "remove_checklist_items", "delete_note", "list_tags",
     "add_tags_to_note", "remove_tags_from_note", "rename_tag", "delete_tag",
     "get_tag_by_id", "get_notes_by_tag",
   ];
   const names = tools.map((t) => t.name).sort();
-  assert(expected.length === 15, "expected list has 15 entries");
+  assert(expected.length === 19, "expected list has 19 entries");
   for (const name of expected) {
     assert(names.includes(name), `tool "${name}" is registered`);
   }
-  assert(names.length === 15, `exactly 15 tools registered (found ${names.length})`);
+  assert(names.length === 19, `exactly 19 tools registered (found ${names.length})`);
   if (RELAY) {
     assert(isDeepStrictEqual(tools, await listTools()), "the relay serves exactly the Node server's tool list");
   } else {

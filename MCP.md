@@ -138,7 +138,7 @@ Open Keep window. Give them all the same token, copied from that window.
 
 ## Commands
 
-Fifteen tools, in three groups. Reading is governed by one switch in Open Keep;
+Nineteen tools, in four groups. Reading is governed by one switch in Open Keep;
 creating, editing and deleting by a second, separate one.
 
 ### Reading notes
@@ -153,11 +153,23 @@ creating, editing and deleting by a second, separate one.
 
 | Command | What it does |
 | --- | --- |
-| `create_note` | Creates a note. Automatically tagged `ai-created`. |
-| `update_note` | Replaces a note's title and/or content. |
-| `append_to_note` | Adds text to the end of a note. |
-| `prepend_to_note` | Adds text to the start of a note. |
+| `create_note` | Creates a note, or a checklist if its first line starts with `- [ ]`. Automatically tagged `ai-created`. |
+| `update_note` | Replaces a note's title and/or content. A checklist's content is the whole list, one item per line. |
+| `append_to_note` | Adds text to the end of a note. In a checklist, each line becomes an item. |
+| `prepend_to_note` | Adds text to the start of a note. In a checklist, each line becomes an item. |
 | `delete_note` | Moves a note to the bin — recoverable for 30 days, exactly like deleting it yourself. It cannot delete permanently. |
+
+### Checklists
+
+Items are picked out by their text. If an item isn't there, or several share that
+text, the command says so and changes nothing.
+
+| Command | What it does |
+| --- | --- |
+| `add_checklist_items` | Adds items to the start or end of a checklist, or under an existing item. |
+| `check_checklist_items` | Ticks or unticks items. An item's sub-items go with it, as in the app. |
+| `edit_checklist_item` | Changes one item's text, keeping its tick and position. |
+| `remove_checklist_items` | Removes items. An item's sub-items go with it, as in the app. |
 
 ### Tags
 
@@ -182,8 +194,9 @@ creating, editing and deleting by a second, separate one.
   happens.
 - **Changes are labelled.** Notes the AI creates get an `ai-created` tag; notes it
   edits get `ai-edited`. You can always see what it touched.
-- **Checklists are read-only.** Checklist notes can be read but not edited, so
-  their structure can't get mangled.
+- **Checklists stay checklists.** Edits change the items they name and leave the
+  rest, including ticks, order and sub-items. An edit that would go over a size
+  limit is refused rather than cut short.
 - **Revocable.** *Disconnect AI access* in Settings turns both switches off and
   retires the pairing token, so anything paired with it stops working.
 - **Only the real server gets in.** The pairing token never crosses the local
@@ -240,7 +253,7 @@ Open Keep follows.
 cd mcp-server
 npm install
 npm run pack:mcpb    # writes build/open-keep.mcpb
-npm test             # 72 assertions: the server end to end, plus the app's
+npm test             # 83 assertions: the server end to end, plus the app's
                      # bridge client against fake servers that can't prove the token
 npm run test:relay   # the same tests against the desktop app's built-in server
                      # (build it first: cargo build in src-tauri)

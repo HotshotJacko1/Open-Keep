@@ -36,6 +36,7 @@ import {
   CustomLink,
   HardBreakOnEnter,
   LINK_OPTIONS,
+  handleInvalidLinkClick,
 } from "@/lib/editor-extensions";
 import NoteColorPicker from "@/components/NoteColorPicker";
 import UndoRedoButtons from "@/components/UndoRedoButtons";
@@ -181,6 +182,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
       // A pasted image becomes an attachment (see clipboard-images.ts).
       handlePaste: (_view, event) =>
         handleImagePaste(event, (pasted) => pastedImagesRef.current(pasted)),
+      handleClick: handleInvalidLinkClick,
     },
     onUpdate: ({ editor }) => {
       setBody(editor.getHTML());
