@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.3.0] - 2026-12-02
+
+### Added
+- AI tools can add, tick, edit and remove checklist items.
+- AI tools show Open Keep's icon.
+
+### Changed
+- "File Info" is now "Note Info", with a back button.
+
+### Fixed
+- Clicking a broken link in a note no longer errors.
+- Windows Store app: AI tools keep working after app updates.
+
 ## [6.2.0] - 2026-11-30
 
 ### Added
