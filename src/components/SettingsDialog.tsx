@@ -38,6 +38,7 @@ import ChangePinDialog from "./ChangePinDialog";
 import AppLockDialog from "./AppLockDialog";
 import GoogleKeepMigrationGuide from "./GoogleKeepMigrationGuide";
 import ChangelogDialog from "./ChangelogDialog";
+import LegalDialog from "./LegalDialog";
 import DesktopStartupSettings from "./DesktopStartupSettings";
 import CheckForUpdatesButton from "./CheckForUpdatesButton";
 import InstallAppSettings from "./InstallAppSettings";
@@ -618,20 +619,8 @@ PIN code: ${pinCode || 'Not set'}`;
               >
                 <Laptop className="h-4 w-4 mr-2" /> Website
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => window.open("https://openkeep.net/privacy-policy/", "_blank")}
-                className="w-full justify-start"
-              >
-                <Shield className="h-4 w-4 mr-2" /> Privacy Policy
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => window.open("https://openkeep.net/terms-of-service/", "_blank")}
-                className="w-full justify-start"
-              >
-                <FileText className="h-4 w-4 mr-2" /> Terms of Service
-              </Button>
+              <LegalDialog docId="privacy" />
+              <LegalDialog docId="terms" />
             </div>
 
             {/* Supabase User PIN */}

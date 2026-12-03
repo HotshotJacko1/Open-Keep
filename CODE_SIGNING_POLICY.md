@@ -28,5 +28,5 @@ Open Keep does not send your notes anywhere except the cloud storage you
 choose to connect (Dropbox, OneDrive, Google Drive or your own WebDAV server),
 and those copies are encrypted when you set a PIN. It counts users anonymously
 and sends crash reports with all text masked. Details:
-[privacy policy](https://openkeep.net/privacy-policy/) and the
+[privacy policy](https://app.openkeep.net/privacy) and the
 [README](README.md#privacy).

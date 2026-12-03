@@ -43,7 +43,7 @@ Answers:
 | ShortDescription | Private, open-source notes with encryption and your own cloud sync |
 | PackageUrl | https://openkeep.net/ |
 | PublisherUrl | https://openkeep.net/ |
-| PrivacyUrl | https://openkeep.net/privacy-policy/ |
+| PrivacyUrl | https://app.openkeep.net/privacy |
 | ReleaseNotesUrl | https://github.com/HotshotJacko1/Open-Keep/blob/main/public/CHANGELOG.md |
 | Tags | notes, markdown, encryption, privacy, open-source |
 

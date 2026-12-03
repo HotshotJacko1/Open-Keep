@@ -65,7 +65,11 @@ Productivity (subcategory: none needed)
 
 ## Privacy policy URL
 
-https://openkeep.net/privacy-policy/
+https://app.openkeep.net/privacy
+
+## Terms of use URL
+
+https://app.openkeep.net/terms
 
 ## Website
 

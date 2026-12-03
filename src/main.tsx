@@ -18,6 +18,8 @@ import { Capacitor } from "@capacitor/core";
 import { isDesktopApp } from "./lib/platform";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { startPwa } from "./lib/pwa";
+import { legalDocForPath } from "./lib/legal";
+import Legal from "./pages/Legal";
 
 // Session Replay — 10% of sessions, 100% of sessions with errors.
 // CapacitorOptions omits these, but Sentry.init forwards every option to the
@@ -140,16 +142,27 @@ startPwa();
 // somewhere on the page. The .press-feedback tint (globals.css) relies on it.
 document.addEventListener("touchstart", () => {}, { passive: true });
 
+// app.openkeep.net/privacy and /terms (linked from the store listings) show just that page,
+// outside the app's providers: no anonymous sign-in, notes database or lock screen.
+// Vercel and the service worker serve index.html for every path.
+const legalDocId = Capacitor.isNativePlatform() || isDesktopApp() ? null : legalDocForPath(window.location.pathname);
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || "889284625804-5prnhudcoalopvn0ad0au449lo1bn8f8.apps.googleusercontent.com"}>
-      <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-        <AppErrorBoundary onError={reportError}>
-          <SessionContextProvider>
-            <App />
-          </SessionContextProvider>
-        </AppErrorBoundary>
-      </ThemeProvider>
-    </GoogleOAuthProvider>
-  </React.StrictMode>
+  legalDocId ? (
+    <React.StrictMode>
+      <Legal docId={legalDocId} />
+    </React.StrictMode>
+  ) : (
+    <React.StrictMode>
+      <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || "889284625804-5prnhudcoalopvn0ad0au449lo1bn8f8.apps.googleusercontent.com"}>
+        <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
+          <AppErrorBoundary onError={reportError}>
+            <SessionContextProvider>
+              <App />
+            </SessionContextProvider>
+          </AppErrorBoundary>
+        </ThemeProvider>
+      </GoogleOAuthProvider>
+    </React.StrictMode>
+  )
 );
