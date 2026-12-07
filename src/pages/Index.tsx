@@ -12,7 +12,7 @@ import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { useNoteReorder } from "@/hooks/use-note-reorder";
 import type { SortingStrategy } from "@dnd-kit/sortable";
-import { compareNotes, isSortMode, planMove, positionForNewNote, type SortMode } from "@/lib/note-order";
+import { compareNotes, isSortMode, planMove, positionForNewNote, withLatestPosition, type SortMode } from "@/lib/note-order";
 import { useGoogleDrive, isGoogleDriveAuthBusy, isGoogleDriveScopeBlocked } from "@/hooks/use-google-drive";
 import { useOneDrive } from "@/hooks/use-one-drive";
 import { useWebDav } from "@/hooks/use-webdav";
@@ -659,7 +659,12 @@ const Index = () => {
 
     // A new note goes on top of the custom order, and stays there when edited
     // (docs/plans/custom-note-order.md §4.1). Unplaced until anyone drags.
-    if (noteToSave.position === undefined && !notes.some((n) => n.id === noteToSave.id)) {
+    const existing = notes.find((n) => n.id === noteToSave.id);
+    if (existing) {
+      // A copy saved from the editor can be older than a move made since (or
+      // the shared-note copy opened before its position was set): keep the later.
+      noteToSave = withLatestPosition(noteToSave, existing);
+    } else if (noteToSave.position === undefined) {
       const position = positionForNewNote(notes);
       if (position !== undefined) noteToSave = { ...noteToSave, position, positionAt: Date.now() };
     }
