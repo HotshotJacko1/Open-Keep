@@ -28,6 +28,7 @@ import { setCloudSyncState, CloudSyncProvider } from "@/lib/cloud-sync-state";
 import { showSuccess, showError } from "@/utils/toast";
 import { deleteImage, withImagesInPlaintext } from "@/lib/image-storage";
 import { mergeTagChanges, mergeTombstones, pruneTagChanges, pruneTombstones, readTagChanges, readTombstones, writeTagChanges, writeTombstones } from "@/lib/tombstones";
+import { withLatestPosition } from "@/lib/note-order";
 import { isSameNote, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import type { Note } from "@/types/note";
 
@@ -343,8 +344,11 @@ export const runCloudSync = async (
         let skippedCount = 0;
         let unchangedCount = 0;
         await Promise.all(
-            mergedNotes.map(async (note) => {
-                const current = currentLocalMap.get(note.id);
+            mergedNotes.map(async (mergedNote) => {
+                const current = currentLocalMap.get(mergedNote.id);
+                // A drag on this device while the sync ran changed only the position
+                // (custom order), which merges on its own timestamp: keep the later one.
+                const note = current ? withLatestPosition(mergedNote, current) : mergedNote;
                 // Permanently deleted here while this sync ran (C1-22): don't bring it back.
                 // Its tombstone is kept below and removes it from the cloud next sync.
                 if (!current && tombstonedDuringSync.has(note.id)) {
@@ -353,6 +357,13 @@ export const runCloudSync = async (
                     return;
                 }
                 if (current && current.updatedAt > note.updatedAt) {
+                    // Keep the local edit, but take a later move from the cloud.
+                    const moved = withLatestPosition(current, note);
+                    if (moved !== current) {
+                        await saveNote(moved, { skipLimits: true });
+                        savedCount++;
+                        return;
+                    }
                     console.log(`${logTag} Write-back skipped for note ${note.id}: local is newer (${new Date(current.updatedAt).toISOString()} > ${new Date(note.updatedAt).toISOString()})`);
                     skippedCount++;
                     return;

@@ -20,7 +20,7 @@ pnpm lint            # version check (sync-version.cjs --check: iOS MARKETING_VE
 pnpm preview          # preview a production build
 ```
 
-The main app's unit tests run with `pnpm test` (Vitest). They cover the sync merge rules (`src/lib/sync-merge.test.ts`), the shared sync pipeline's conflict-resolution and write-back paths (`src/lib/cloud-sync-runner.test.ts`, with the database and providers mocked), App Lock relocking (`src/lib/app-relock.test.ts`), checklist undo/redo (`src/lib/checklist-history.test.ts`), the AI tools' checklist edits (`src/lib/mcp-bridge/checklist-ops.test.ts`), and helpers in `src/utils/` (markdown, text direction, note import/export). Codemagic and the release workflow both run them. The **mcp-server** sub-package has its own tests:
+The main app's unit tests run with `pnpm test` (Vitest). They cover the sync merge rules (`src/lib/sync-merge.test.ts`), the shared sync pipeline's conflict-resolution and write-back paths (`src/lib/cloud-sync-runner.test.ts`, with the database and providers mocked), App Lock relocking (`src/lib/app-relock.test.ts`), checklist undo/redo (`src/lib/checklist-history.test.ts`), custom note order keys and drop planning (`src/lib/note-order.test.ts`), the AI tools' checklist edits (`src/lib/mcp-bridge/checklist-ops.test.ts`), and helpers in `src/utils/` (markdown, text direction, note import/export). Codemagic and the release workflow both run them. The **mcp-server** sub-package has its own tests:
 
 ```bash
 cd mcp-server
@@ -56,6 +56,8 @@ All note persistence goes through [src/lib/note-storage.ts](src/lib/note-storage
 - **Web**: notes live in `localStorage` (`open-keep-notes` key) and are encrypted/decrypted via the WebCrypto API in [src/lib/web-crypto.ts](src/lib/web-crypto.ts), mirroring the native plugin's method signatures (`initializeDatabaseWeb`, `encryptDataWeb`, etc.).
 
 Both backends expose the same async API surface (`loadNotes`, `saveNote`, `deleteNote`, `initializeDatabase`, `checkDatabaseStatus`, `changeEncryptionKey`, `exportMasterKey`/`importMasterKey` for cross-device key transfer, `wipeDatabaseButKeepKeys`, `clearAllData`). Callers (UI code) should generally go through this module rather than branching on platform themselves.
+
+A note's custom order (drag and drop) is a `position` key plus `positionAt`, stored in their own columns on every native backend and merged on their own timestamp, so a move never bumps `updatedAt`: [src/lib/note-order.ts](src/lib/note-order.ts), design in [docs/plans/custom-note-order.md](docs/plans/custom-note-order.md). A new note field needs a column in all three native stores (Room migration, `ensureColumnExists` on iOS, `db.rs` schema version), not just `parseNote`.
 
 Legacy data migration: old "list"-type notes (with an `items` array) are converted on load into markdown checklists (`- [ ] ...`); see `parseNote` in `note-storage.ts`.
 

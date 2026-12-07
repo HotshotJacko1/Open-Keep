@@ -3,6 +3,7 @@ import type { Note } from "@/types/note";
 import { isValidImagePath, resolveImagesToBase64, restoreImagesFromBase64 } from "@/lib/image-storage";
 import { normalizeTagChanges, normalizeTombstones } from "@/lib/tombstones";
 import type { SyncData } from "@/lib/sync-merge";
+import { sanitizePosition } from "@/lib/note-order";
 
 /**
  * The cloud notes file format, shared by every provider. Each provider owns only
@@ -66,6 +67,8 @@ export const parseSyncData = async (result: unknown): Promise<SyncData> => {
     }
 
     for (const note of notes) {
+        // Untrusted like the image paths below: a malformed position counts as none.
+        sanitizePosition(note);
         if (noteImages[note.id] && noteImages[note.id].length > 0) {
             note.images = await restoreImagesFromBase64(noteImages[note.id]);
         } else if (note.images !== undefined) {

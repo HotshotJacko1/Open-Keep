@@ -321,3 +321,67 @@ describe("change detection (skipping no-op writes and uploads)", () => {
         expect(isSameSyncData(merge(local, remote), remote)).toBe(false);
     });
 });
+
+describe("mergeSyncData: custom order (docs/plans/custom-note-order.md §4.2)", () => {
+    const byId = (notes: Note[], id: string) => notes.find((n) => n.id === id)!;
+
+    it("a move on one device and an edit on the other both survive", () => {
+        const moved = note("a", 10, { position: "a5", positionAt: T + 2 });
+        const edited = note("a", 20, { title: "edited", position: "a1", positionAt: T });
+        for (const [local, remote] of [[moved, edited], [edited, moved]]) {
+            const a = byId(merge(data([local]), data([remote])).notes, "a");
+            expect(a).toMatchObject({ title: "edited", updatedAt: 20, position: "a5", positionAt: T + 2 });
+        }
+    });
+
+    it("of two moves, the later wins", () => {
+        const r = merge(
+            data([note("a", 10, { position: "a1", positionAt: T + 5 })]),
+            data([note("a", 10, { position: "a9", positionAt: T + 1 })])
+        );
+        expect(byId(r.notes, "a").position).toBe("a1");
+    });
+
+    it("a move doesn't count as an edit: updatedAt is untouched", () => {
+        const r = merge(
+            data([note("a", 10, { position: "a1", positionAt: T + 5 })]),
+            data([note("a", 10)])
+        );
+        expect(byId(r.notes, "a").updatedAt).toBe(10);
+    });
+
+    it("an older app version that dropped the position doesn't erase it", () => {
+        // The old device edited the note and uploaded it without its position.
+        const local = data([note("a", 10, { position: "a3", positionAt: T })]);
+        const remote = data([note("a", 30, { title: "edited on old device" })]);
+        const r = merge(local, remote);
+        expect(byId(r.notes, "a")).toMatchObject({ title: "edited on old device", position: "a3", positionAt: T });
+        // ...and the cloud needs the position back.
+        expect(isSameSyncData(r, remote)).toBe(false);
+    });
+
+    it("a position-only change means the cloud needs the upload", () => {
+        const remote = data([note("a", 10, { position: "a1", positionAt: T })]);
+        const local = data([note("a", 10, { position: "a2", positionAt: T + 1 })]);
+        expect(isSameSyncData(merge(local, remote), remote)).toBe(false);
+        expect(isSameSyncData(merge(remote, remote), remote)).toBe(true);
+    });
+
+    it("a cloud file from before custom order merges as before", () => {
+        const r = merge(data([note("a", 10)]), data([note("a", 20), note("b", 5)]));
+        expect(r.notes.every((n) => n.position === undefined && n.positionAt === undefined)).toBe(true);
+    });
+
+    it("malformed positions in the cloud file are dropped on parse", async () => {
+        const json = JSON.parse(await serializeSyncData(data([
+            note("good", 10, { position: "a1", positionAt: T }),
+            { ...note("bad", 10), position: 42, positionAt: "later" } as unknown as Note,
+            { ...note("worse", 10), position: "a1 OR 1=1" } as unknown as Note,
+        ])));
+        const parsed = await parseSyncData(json);
+        expect(byId(parsed.notes, "good")).toMatchObject({ position: "a1", positionAt: T });
+        expect(byId(parsed.notes, "bad").position).toBeUndefined();
+        expect(byId(parsed.notes, "bad").positionAt).toBeUndefined();
+        expect(byId(parsed.notes, "worse").position).toBeUndefined();
+    });
+});

@@ -43,7 +43,7 @@ class NoteRepository(context: Context) {
                     // connection even after prewarm() had opened the writer. A notes app gains
                     // nothing from WAL's concurrent reads.
                     .setJournalMode(androidx.room.RoomDatabase.JournalMode.TRUNCATE)
-                    .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4)
+                    .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3, AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
 //                    .fallbackToDestructiveMigration() // Should likely remove this for prod
                     .build()
                     INSTANCE = instance

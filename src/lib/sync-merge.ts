@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import type { Note, TagChange, Tombstone } from "@/types/note";
+import { withLatestPosition } from "@/lib/note-order";
 import { mergeTagChanges, mergeTombstones, pruneTagChanges, pruneTombstones, TOMBSTONE_RETENTION_MS } from "@/lib/tombstones";
 
 /** What a cloud notes file holds, once decrypted and parsed. */
@@ -44,6 +45,10 @@ interface MergeInput {
  * The rules are in docs/plans/C3-01-tombstones.md §4.3–4.4. In short:
  *
  * 1. Notes: union by id; the higher updatedAt wins, ties keep local.
+ *    1b. Position (custom order): the copy moved last gives the position, whichever
+ *    copy won the rest, since a move doesn't change updatedAt. A copy without a
+ *    position (older app versions drop it) never beats one with a position.
+ *    See docs/plans/custom-note-order.md §4.2.
  * 2. A tombstone removes a note unless the note was edited after the delete,
  *    in which case the note wins and the tombstone is dropped.
  * 3. Stale device: if this device last synced before tombstones were pruned, it may
@@ -65,8 +70,12 @@ export const mergeSyncData = ({ local, remote, lastSyncStartedAt, now, logTag }:
     for (const remoteNote of remote.notes) {
         remoteIds.add(remoteNote.id);
         const localNote = merged.get(remoteNote.id);
-        if (!localNote || remoteNote.updatedAt > localNote.updatedAt) {
+        if (!localNote) {
             merged.set(remoteNote.id, remoteNote);
+        } else if (remoteNote.updatedAt > localNote.updatedAt) {
+            merged.set(remoteNote.id, withLatestPosition(remoteNote, localNote));
+        } else {
+            merged.set(remoteNote.id, withLatestPosition(localNote, remoteNote));
         }
     }
 
