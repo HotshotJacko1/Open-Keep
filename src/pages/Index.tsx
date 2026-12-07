@@ -37,6 +37,7 @@ import { syncWidgetOptions } from "@/lib/widget-options";
 import { rescheduleAllReminders, syncReminderWithBin } from "@/utils/reminder";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
+import { subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
 import { useMcpBridge } from "@/hooks/use-mcp-bridge";
 import { recordTagChange, recordTombstone } from "@/lib/tombstones";
 import LaunchCard from "@/components/LaunchCard";
@@ -973,6 +974,47 @@ const Index = () => {
     setShouldAutoFocus(true);
     setIsEditorOpen(true);
   };
+
+  // Text shared from another app (lib/share-intent.ts). It's saved straight
+  // away, as the editor only saves a note that was changed, and then opened so
+  // it can be added to. A note already open stays open.
+  const handleSharedNote = async (shared: SharedNote) => {
+    const now = Date.now();
+    const note: Note = {
+      id: safeRandomUUID(),
+      title: shared.title,
+      content: shared.content,
+      type: "text",
+      tags: [],
+      isPinned: false,
+      isArchived: false,
+      createdAt: now,
+      updatedAt: now
+    };
+    await handleSaveNote(note);
+    // Coming back to the app reloads the notes, and that read can finish after
+    // this write and leave the new note out of the list. Read again after it.
+    if (Capacitor.isNativePlatform()) void refreshNotesFromDb();
+    if (isEditorOpen) {
+      showSuccess("Shared text saved as a new note");
+      return;
+    }
+    containerTransform.reset();
+    setEditorMorph(false);
+    setEditingNote(note);
+    setShouldAutoFocus(false);
+    setIsEditorOpen(true);
+  };
+
+  // Waits for the notes to load, so the save sees the real list.
+  const [shareSignal, setShareSignal] = useState(0);
+  useEffect(() => subscribeSharedNote(() => setShareSignal((n) => n + 1)), []);
+  useEffect(() => {
+    if (isLoading) return;
+    const shared = takeSharedNote();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- takes shared text from outside React (Android share sheet / share target) once the notes have loaded
+    if (shared) void handleSharedNote(shared);
+  }, [shareSignal, isLoading]);
 
   // Selection Handlers
   const handleSelectNote = (id: string, selected: boolean) => {

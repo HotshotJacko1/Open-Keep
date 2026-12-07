@@ -30,6 +30,10 @@ enum WidgetPalette {
     static var checkbox: Color { dynamic(light: 0x70645C, dark: 0xB0A59B) }
     /// success: checked tick.
     static var check: Color { dynamic(light: 0x157F3C, dark: 0x4ADE80) }
+    /// brand-container: the + button, like the app's.
+    static var fab: Color { dynamic(light: 0xFAD89E, dark: 0x8A610F) }
+    /// brand-container-foreground: the plus on it.
+    static var fabIcon: Color { dynamic(light: 0x3D240B, dark: 0xFBF0DA) }
     /// highlight: the pinned icon.
     static var highlight: Color { dynamic(light: 0xFFBE00, dark: 0xFFBE00) }
 

@@ -33,6 +33,7 @@ import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -117,12 +118,24 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
 
     @Composable
     private fun WidgetContent(context: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
-        Column(
+        Box(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
                 .background(palette.color(R.color.widget_background))
-                .cornerRadius(16.dp)
+                .cornerRadius(16.dp),
+            contentAlignment = Alignment.BottomEnd
+        ) {
+            NoteColumn(context, palette, note, noteId)
+            NewNoteButton(context, palette)
+        }
+    }
+
+    @Composable
+    private fun NoteColumn(context: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
                 .padding(top = 24.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
             if (note == null || noteId == null) {
@@ -175,12 +188,14 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                             if (plain.isNotEmpty()) BodyText(palette, plain)
                         }
                     }
+                    item { NewNoteButtonClearance() }
                 }
             } else {
                 // Text notes are stored as editor HTML - render the text, not the tags.
                 val paragraphs = WidgetText.plainLines(note.content)
                 LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                     items(paragraphs) { paragraph -> BodyText(palette, paragraph) }
+                    item { NewNoteButtonClearance() }
                 }
             }
         }

@@ -145,17 +145,33 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
 
     @Composable
     private fun WidgetContent(context: Context, palette: WidgetPalette, prefs: FilterPrefs?, notes: List<NoteEntity>?) {
-        Column(
+        Box(
             modifier = GlanceModifier
                 .fillMaxSize()
                 .appWidgetBackground()
                 .background(palette.color(R.color.widget_background))
-                .cornerRadius(16.dp)
+                .cornerRadius(16.dp),
+            contentAlignment = Alignment.BottomEnd
+        ) {
+            NotesColumn(context, palette, prefs, notes)
+            NewNoteButton(context, palette)
+        }
+    }
+
+    @Composable
+    private fun NotesColumn(context: Context, palette: WidgetPalette, prefs: FilterPrefs?, notes: List<NoteEntity>?) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxSize()
                 .padding(top = 24.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)
         ) {
-            // Header
+            // Header: tapping it opens the app.
+            val openAppIntent = Intent(Intent.ACTION_VIEW).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                component = ComponentName(context.packageName, "com.jackbarkerapps.openkeep.MainActivity")
+            }
             Row(
-                modifier = GlanceModifier.fillMaxWidth().padding(bottom = 8.dp),
+                modifier = GlanceModifier.fillMaxWidth().clickable(actionStartActivity(openAppIntent)).padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -182,6 +198,7 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                     items(notes) { note ->
                         NoteItem(context, palette, note)
                     }
+                    item { NewNoteButtonClearance() }
                 }
             }
         }

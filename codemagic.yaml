@@ -3,7 +3,7 @@ workflows:
     name: iOS App Build
     instance_type: mac_mini_m2
     environment:
-      node: 22.22.2
+      node: 24.21.0
       xcode: 16.4
       cocoapods: default
       ios_signing:

@@ -114,9 +114,9 @@ dependencies {
 
     // SQLCipher
     // 4.18.0 and 4.19.0 set minCompileSdk=37 (needs AGP 9.1+ and compileSdk 37);
-    // 4.19.1 went back to compileSdk 36. Check the AAR's minCompileSdk before
+    // 4.19.1 onwards need compileSdk 36 again. Check the AAR's minCompileSdk before
     // bumping, and stay on 4.x: 5.0 changes the on-disk format.
-    implementation "net.zetetic:sqlcipher-android:4.19.1"
+    implementation "net.zetetic:sqlcipher-android:4.21.0"
     implementation "androidx.sqlite:sqlite:2.7.1"
     implementation "androidx.security:security-crypto:1.1.0"
 

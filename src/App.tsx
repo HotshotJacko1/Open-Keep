@@ -18,6 +18,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { reportLaunch } from "@/lib/usage-reporting";
 import { useSession } from "./context/session-provider";
 import { ensureWidgetDeepLinkCapture } from "./hooks/use-widget-deep-link";
+import { ensureShareIntentCapture } from "./lib/share-intent";
 import {
   APP_LOCK_CHANGED_EVENT,
   getSessionPin,
@@ -56,9 +57,10 @@ const App = () => {
   // Web or the SQLCipher database (Android, iOS, desktop) decides the boot flow.
   const isNative = hasNativeStorage();
 
-  // Capture widget deep links even while the lock screen is visible.
+  // Capture widget deep links and shared text even while the lock screen is visible.
   useEffect(() => {
     ensureWidgetDeepLinkCapture();
+    ensureShareIntentCapture();
   }, []);
 
   // Delete the last session's export copies (C2-36). Waits for the notes to be

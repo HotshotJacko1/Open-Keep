@@ -29,6 +29,9 @@
     <color name="widget_checkbox">#B0A59B</color>
     <!-- success -->
     <color name="widget_check">#4ADE80</color>
+    <!-- brand-container / brand-container-foreground -->
+    <color name="widget_fab">@color/widget_fab_dark</color>
+    <color name="widget_fab_icon">#FBF0DA</color>
 
     <!-- Widget setup screens -->
     <!-- brand -->

@@ -75,6 +75,14 @@ export default defineConfig(({ mode }) => {
             { src: "/icons/pwa-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
             { src: "/icons/pwa-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
           ],
+          // Installed on Android, the app shows in the share sheet; shared text
+          // becomes a note (src/lib/share-intent.ts). GET, so the service worker
+          // answers it from its cache like any page and the text stays on the device.
+          share_target: {
+            action: "/share",
+            method: "GET",
+            params: { title: "title", text: "text", url: "url" },
+          },
         },
         workbox: {
           globPatterns: ["**/*.{js,css,html,svg,ico,png,woff2}"],

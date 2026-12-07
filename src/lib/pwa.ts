@@ -10,6 +10,7 @@ import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import { isDesktopApp } from "./platform";
 import { FULL_BUILD_PLAY_URL } from "./build-flavor";
+import { captureWebShare } from "./share-intent";
 
 /** Chrome and Edge's install prompt event (not in TypeScript's DOM types). */
 interface BeforeInstallPromptEvent extends Event {
@@ -145,6 +146,8 @@ export const startPwa = (): void => {
         installRequested = true;
         window.history.replaceState(window.history.state, "", "/" + window.location.search + window.location.hash);
     }
+    // The installed app's share target (Android): the shared text becomes a note.
+    captureWebShare();
 
     window.addEventListener("beforeinstallprompt", (event) => {
         // Keep it for the Settings button instead of Chrome's own banner on Android.

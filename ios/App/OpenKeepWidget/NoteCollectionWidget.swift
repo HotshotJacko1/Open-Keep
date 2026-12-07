@@ -334,6 +334,9 @@ struct NoteCollectionWidgetEntryView: View {
                 noteListView
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            NewNoteButton()
+        }
         .containerBackground(for: .widget) {
             WidgetPalette.background
         }
@@ -378,15 +381,19 @@ struct NoteCollectionWidgetEntryView: View {
 
     private var noteListView: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(entry.filterName)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(WidgetPalette.heading)
-                    .lineLimit(1)
-                Spacer()
-                Text(entry.notes.count == 1 ? "1 note" : "\(entry.notes.count) notes")
-                    .font(.caption2)
-                    .foregroundColor(WidgetPalette.textSecondary)
+            // Header: tapping it opens the app.
+            Link(destination: URL(string: "openkeep://")!) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(entry.filterName)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(WidgetPalette.heading)
+                        .lineLimit(1)
+                    Spacer()
+                    Text(entry.notes.count == 1 ? "1 note" : "\(entry.notes.count) notes")
+                        .font(.caption2)
+                        .foregroundColor(WidgetPalette.textSecondary)
+                }
+                .contentShape(Rectangle())
             }
 
             let maxVisible: Int = (family == .systemLarge || family == .systemExtraLarge) ? 8 : 4

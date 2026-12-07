@@ -42,6 +42,12 @@
     <color name="widget_checkbox">#70645C</color>
     <!-- success: checked tick -->
     <color name="widget_check">#157F3C</color>
+    <!-- brand-container / brand-container-foreground: the + button, like the app's -->
+    <color name="widget_fab">@color/widget_fab_light</color>
+    <color name="widget_fab_icon">#3D240B</color>
+    <!-- Both + button colours, for widget_fab_light/_dark.xml -->
+    <color name="widget_fab_light">#FAD89E</color>
+    <color name="widget_fab_dark">#8A610F</color>
 
     <!-- Widget setup screens -->
     <!-- brand: selected radio buttons and the loading spinner -->

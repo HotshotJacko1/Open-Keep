@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget_fab.xml, always dark (Widget theme setting). Keep the shape the same. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_fab_dark" />
+    <corners android:radius="16dp" />
+</shape>

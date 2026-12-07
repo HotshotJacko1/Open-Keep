@@ -19,14 +19,14 @@
     "test:relay": "npm run build && node test/mock-roundtrip.mjs --relay ../src-tauri/target/debug/open-keep.exe"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.1",
-    "ws": "^8.21.3",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "ws": "^8.23.1",
     "zod": "^3.25.0"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "^2.1.2",
     "@types/node": "^22.5.5",
-    "@types/ws": "^8.5.13",
+    "@types/ws": "^8.18.2",
     "typescript": "^5.5.3"
   },
   "engines": {

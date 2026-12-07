@@ -108,6 +108,10 @@ Supabase is used minimally and not for note storage: anonymous auth for usage co
 
 Submitting a thumbs up in [FeedbackDialog.tsx](src/components/FeedbackDialog.tsx) calls `requestAppReview()` ([src/lib/app-review.ts](src/lib/app-review.ts), `@capacitor-community/in-app-review`); the store decides whether its card actually shows, and never says. It does nothing on web, desktop, self-host and F-Droid. The F-Droid build must not contain the plugin or Google's `com.google.android.play:review`: `capacitor.config.ts` leaves the plugin out of `cap sync` when `VITE_APP_FLAVOR=fdroid`, `android/app/build.gradle` excludes Google's library from the flavor as a safety net, and the fdroiddata recipe's `scandelete: node_modules/.pnpm` covers the plugin's files. The dialog's older "Leave a Review" link panel is switched off (`SHOW_STORE_LINK_PANEL`).
 
+### Sharing into the app
+
+Text or links shared from another app become a new note ([src/lib/share-intent.ts](src/lib/share-intent.ts)): on Android through an `ACTION_SEND` `text/plain` filter and [ShareIntentPlugin.kt](android/app/src/main/java/com/jackbarkerapps/openkeep/ShareIntentPlugin.kt) (registered in both flavors' `MainActivity`), and in the installed web app through the manifest's `share_target` (`/share?title=&text=&url=`, caught in `startPwa()`). The text stays in memory, never in localStorage, until Index saves it once the notes have loaded, so it waits behind the lock screen. iOS would need a Share Extension and isn't done.
+
 ### Importers/exporters
 
 [src/utils/import-manager.ts](src/utils/import-manager.ts) dispatches to format-specific importers in `src/utils/importers/` (`google-keep.ts`, `markdown.ts`). `src/components/GoogleKeepMigrationGuide.tsx` is the Google Keep migration guide referenced in the README's "DeGoogled" positioning, opened from Settings → "Google Keep Import Guide".

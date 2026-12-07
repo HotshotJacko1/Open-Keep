@@ -39,6 +39,15 @@ class WidgetPalette(context: Context, private val theme: String) {
         }
     )
 
+    /** The + button's background. */
+    fun fab(): ImageProvider = ImageProvider(
+        when (theme) {
+            WidgetOptions.THEME_LIGHT -> R.drawable.widget_fab_light
+            WidgetOptions.THEME_DARK -> R.drawable.widget_fab_dark
+            else -> R.drawable.widget_fab
+        }
+    )
+
     /** A single-colour icon. [colorId] is the colour its drawable is drawn in. */
     @Composable
     fun Icon(@DrawableRes drawable: Int, @ColorRes colorId: Int, contentDescription: String?, modifier: GlanceModifier) {

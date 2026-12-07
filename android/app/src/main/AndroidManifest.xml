@@ -37,6 +37,14 @@
                  intercept these. OAuth relies on PKCE + a single-use state param
                  (see dropbox-oauth.ts); no host here may change note content. -->
 
+            <!-- Text shared from other apps becomes a new note (ShareIntentPlugin.kt).
+                 It only ever adds a note, and never changes an existing one. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
         </activity>
 
         <!-- Existing Quick Actions Widget (2x1) -->

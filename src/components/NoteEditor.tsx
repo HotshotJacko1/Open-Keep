@@ -20,7 +20,13 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { X, ArrowLeft, Pin, Archive, Type, Tag, Trash2, FileDown, ListChecks, Bold, Italic, Underline, Upload, Bell, Info, Palette } from "lucide-react";
+import { X, ArrowLeft, Pin, Archive, Type, Tag, Trash2, FileDown, ListChecks, Bold, Italic, Underline, Upload, Bell, Info, Palette, Copy, Share2 } from "lucide-react";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import NoteLabels from "@/components/NoteLabels";
 import ReminderSheet from "@/components/ReminderSheet";
 import FileInfo from "@/components/FileInfo";
@@ -67,6 +73,7 @@ import { LinkHighlightedTextarea } from "@/components/LinkHighlightedTextarea"
 import { TITLE_MAX, BODY_MAX, IMAGES_PER_NOTE_MAX } from "../lib/note-limits"
 import { handleImagePaste, PASTE_DENIED_MESSAGE, type PastedImages } from "@/lib/clipboard-images"
 import { plainTextToHtml, htmlToPlainText, serializeNoteToMarkdown } from "@/utils/note-markdown-format";
+import { copyWithTextarea, noteToPlainText } from "@/utils/note-plain-text";
 import { useBackToClose } from "@/hooks/use-back-to-close";
 
 interface NoteEditorProps {
@@ -806,6 +813,53 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
         }
     };
 
+    // Phones (and some phone browsers) can hand the text to another app.
+    const canShareText = Capacitor.isNativePlatform()
+        || (!isDesktopApp() && typeof navigator !== "undefined" && typeof navigator.share === "function");
+
+    const handleCopyText = async () => {
+        const text = noteToPlainText(buildNoteFromState());
+        if (!text) {
+            toast.error("Nothing to copy");
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            toast.success("Copied to clipboard");
+            return;
+        } catch (error) {
+            console.warn("Clipboard API refused, trying the older copy:", error);
+        }
+        if (copyWithTextarea(text)) {
+            toast.success("Copied to clipboard");
+        } else {
+            toast.error("Couldn't copy the note");
+        }
+    };
+
+    const handleShareText = async () => {
+        const text = noteToPlainText(buildNoteFromState());
+        if (!text) {
+            toast.error("Nothing to share");
+            return;
+        }
+        const shareTitle = title.trim() || undefined;
+        try {
+            if (Capacitor.isNativePlatform()) {
+                expectExternalActivity();
+                await Share.share({ title: shareTitle, text, dialogTitle: "Share note" });
+            } else {
+                await navigator.share({ title: shareTitle, text });
+            }
+        } catch (error) {
+            // Closing the share sheet without picking an app rejects too.
+            const message = error instanceof Error ? error.message : String(error);
+            if (/cancel|abort/i.test(message) || (error instanceof DOMException && error.name === "AbortError")) return;
+            console.error("Error sharing note:", error);
+            toast.error("Couldn't share the note");
+        }
+    };
+
     const handleArchiveToggle = () => {
         const newState = !isArchived;
         setIsArchived(newState);
@@ -1321,15 +1375,36 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                         </div>
 
                         <div className="flex gap-2">
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="icon" disabled={isDeleted} onClick={handleExport} className="text-secondary">
-                                        <Upload className="h-5 w-5" />
-                                        <span className="sr-only">Export Note</span>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent><p>Save to Device</p></TooltipContent>
-                            </Tooltip>
+                            {/* One button for copy, share and save: the phone footer has no room for three. */}
+                            <DropdownMenu>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" size="icon" disabled={isDeleted} className="text-secondary">
+                                                <Upload className="h-5 w-5" />
+                                                <span className="sr-only">Copy, share or save</span>
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                    </TooltipTrigger>
+                                    <TooltipContent><p>Copy, share or save</p></TooltipContent>
+                                </Tooltip>
+                                <DropdownMenuContent side="top" align="end" className="w-48">
+                                    <DropdownMenuItem onSelect={() => { void handleCopyText(); }} className="gap-2">
+                                        <Copy className="h-4 w-4" />
+                                        <span>Copy as text</span>
+                                    </DropdownMenuItem>
+                                    {canShareText && (
+                                        <DropdownMenuItem onSelect={() => { void handleShareText(); }} className="gap-2">
+                                            <Share2 className="h-4 w-4" />
+                                            <span>Share as text</span>
+                                        </DropdownMenuItem>
+                                    )}
+                                    <DropdownMenuItem onSelect={() => { void handleExport(); }} className="gap-2">
+                                        <FileDown className="h-4 w-4" />
+                                        <span>Save to device</span>
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
 
                             <Tooltip>
                                 <TooltipTrigger asChild>

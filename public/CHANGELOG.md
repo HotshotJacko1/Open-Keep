@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 - Phone apps: positive feedback may show the store's rating card.
+- Copy or share a note as text, checklists included.
+- Note Collection and Single Note widgets get a + button.
+- Android: share text or links to Open Keep as notes.
 
 ## [6.3.0] - 2026-12-02
 

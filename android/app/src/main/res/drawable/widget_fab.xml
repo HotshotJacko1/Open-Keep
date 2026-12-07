@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The + button on the Note Collection and Single Note widgets: the app's + button shape and colour (brand-container, 16dp corners). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_fab" />
+    <corners android:radius="16dp" />
+</shape>

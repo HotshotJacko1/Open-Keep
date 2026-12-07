@@ -419,6 +419,9 @@ struct SingleNoteWidgetEntryView: View {
                 noteContentView
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            NewNoteButton()
+        }
         .containerBackground(for: .widget) {
             WidgetPalette.background
         }

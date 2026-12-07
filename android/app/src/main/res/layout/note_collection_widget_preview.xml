@@ -4,7 +4,11 @@
     Never inflated at runtime - see note_collection_widget_layout.xml for that.
     Shows distinct note cards and real checkbox icons rather than one flat text blob.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -204,3 +208,21 @@
         android:layout_weight="1" />
 
 </LinearLayout>
+
+    <!-- The + button (WidgetNewNoteButton.kt) -->
+    <FrameLayout
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="12dp"
+        android:background="@drawable/widget_fab">
+
+        <ImageView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:src="@drawable/ic_widget_fab_plus"
+            android:importantForAccessibility="no" />
+    </FrameLayout>
+
+</FrameLayout>
