@@ -6,6 +6,13 @@ import { deleteImage } from "@/lib/image-storage";
 import { Capacitor } from "@capacitor/core";
 import { hasNativeStorage } from "@/lib/platform";
 import NoteCard from "@/components/NoteCard";
+import SortableNoteCard from "@/components/SortableNoteCard";
+import { createPortal } from "react-dom";
+import { DndContext, DragOverlay } from "@dnd-kit/core";
+import { SortableContext } from "@dnd-kit/sortable";
+import { useNoteReorder } from "@/hooks/use-note-reorder";
+import type { SortingStrategy } from "@dnd-kit/sortable";
+import { compareNotes, isSortMode, planMove, positionForNewNote, type SortMode } from "@/lib/note-order";
 import { useGoogleDrive, isGoogleDriveAuthBusy, isGoogleDriveScopeBlocked } from "@/hooks/use-google-drive";
 import { useOneDrive } from "@/hooks/use-one-drive";
 import { useWebDav } from "@/hooks/use-webdav";
@@ -69,6 +76,11 @@ const downloadNotesZip = async (notesToExport: Note[]): Promise<boolean> => {
 
 const BIN_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
+// Mid-drag, the grid is really reordered and useFlipLayout animates it
+// (use-note-reorder.ts), so dnd-kit mustn't also shift the cards.
+const noSortingTransforms: SortingStrategy = () => null;
+const noop = () => {};
+
 const Index = () => {
   const [notes, setNotes] = useState<Note[]>([]);
   // Starts true: Index now mounts BEFORE the database has been opened, so an empty
@@ -89,9 +101,10 @@ const Index = () => {
   const isMobile = useIsMobile();
   // Keeps a draft in progress on screen if the window shrinks to mobile width.
   const [isInlineCreatorExpanded, setIsInlineCreatorExpanded] = useState(false);
-  const [sortMode, setSortMode] = useState<"recent" | "alphabetical">(
-    () => (localStorage.getItem("sort-mode") === "alphabetical" ? "alphabetical" : "recent")
-  );
+  const [sortMode, setSortMode] = useState<SortMode>(() => {
+    const stored = localStorage.getItem("sort-mode");
+    return isSortMode(stored) ? stored : "recent";
+  });
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -449,12 +462,18 @@ const Index = () => {
 
   const handleTouchStart = (e: React.TouchEvent) => {
     // Check if we are at the top of the scroll container
+    if (reorder.isDraggingRef.current) return;
     if (activeService && (!scrollContainerRef.current || scrollContainerRef.current.scrollTop <= 1) && !isSelectionMode) {
       setPullStartPoint(e.targetTouches[0].clientY);
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
+    // Dragging a note down from the top of the list isn't a pull to refresh.
+    if (reorder.isDraggingRef.current) {
+      if (pullChange !== 0) setPullChange(0);
+      return;
+    }
     if (activeService && pullStartPoint > 0 && (!scrollContainerRef.current || scrollContainerRef.current.scrollTop <= 1) && !isSelectionMode) {
       const pullY = e.targetTouches[0].clientY;
       const dist = pullY - pullStartPoint;
@@ -637,6 +656,13 @@ const Index = () => {
       }
     }
 
+    // A new note goes on top of the custom order, and stays there when edited
+    // (docs/plans/custom-note-order.md §4.1). Unplaced until anyone drags.
+    if (noteToSave.position === undefined && !notes.some((n) => n.id === noteToSave.id)) {
+      const position = positionForNewNote(notes);
+      if (position !== undefined) noteToSave = { ...noteToSave, position, positionAt: Date.now() };
+    }
+
     // Optimistic Update
     setNotes((prevNotes) => {
       const existingNoteIndex = prevNotes.findIndex((n) => n.id === noteToSave.id);
@@ -656,6 +682,8 @@ const Index = () => {
   };
 
   const handleEditNote = (note: Note) => {
+    // Enter also drops a note being moved with the keyboard; that isn't an open.
+    if (reorder.isDraggingRef.current) return;
     setEditorMorph(containerTransform.beginOpen(note.id));
     setEditingNote(note);
     setShouldAutoFocus(false);
@@ -854,6 +882,7 @@ const Index = () => {
 
   const filteredNotes = useMemo(() => {
     const isArchiveView = selectedTag === "archive";
+    const compare = compareNotes(sortMode);
     const lowerCaseSearchTerm = searchTerm.toLowerCase();
 
     return notes
@@ -885,12 +914,7 @@ const Index = () => {
       .sort((a, b) => {
         if (a.isPinned && !b.isPinned) return -1;
         if (!a.isPinned && b.isPinned) return 1;
-
-        if (sortMode === "alphabetical") {
-          return a.title.localeCompare(b.title);
-        }
-
-        return b.updatedAt - a.updatedAt; // Sort by most recently updated
+        return compare(a, b);
       });
   }, [notes, searchTerm, selectedTag, sortMode]);
 
@@ -909,6 +933,50 @@ const Index = () => {
 
   const showPinnedSections = pinnedNotes.length > 0 && selectedTag !== "archive" && selectedTag !== "bin";
 
+  // Drag and drop into a custom order (docs/plans/custom-note-order.md). Not in
+  // search results, Archive or the Bin.
+  const canReorder = !isLoading && !searchTerm && selectedTag !== "archive" && selectedTag !== "bin";
+  const notesRef = useRef(notes);
+  useEffect(() => { notesRef.current = notes; }, [notes]);
+  const getNote = useCallback((id: string) => notesRef.current.find((n) => n.id === id), []);
+  const selectedIdsRef = useRef(selectedNoteIds);
+  useEffect(() => { selectedIdsRef.current = selectedNoteIds; }, [selectedNoteIds]);
+  const isNoteSelected = useCallback((id: string) => selectedIdsRef.current.has(id), []);
+
+  const handleReorderDrop = (visibleIds: string[], movedId: string) => {
+    // The order on screen, with the move, becomes the custom order. In Custom
+    // mode that rewrites only the moved note; from Recent or Alphabetical it
+    // rewrites the notes that order puts out of place. A move never changes
+    // updatedAt: it isn't an edit, and Recent order mustn't see it as one.
+    const changes = planMove(notes, sortMode, visibleIds, movedId);
+    if (sortMode !== "custom") {
+      setSortMode("custom");
+      showSuccess("Sorted by your custom order");
+    }
+    if (changes.size === 0) return;
+    const now = Date.now();
+    const moved = notes
+      .filter((n) => changes.has(n.id))
+      .map((n) => ({ ...n, position: changes.get(n.id), positionAt: now }));
+    const byId = new Map(moved.map((n) => [n.id, n]));
+    setNotes((prev) => prev.map((n) => {
+      const next = byId.get(n.id);
+      return next ? { ...n, position: next.position, positionAt: now } : n;
+    }));
+    for (const note of moved) void saveNote(note);
+  };
+
+  const reorder = useNoteReorder({
+    getNote,
+    isSelected: isNoteSelected,
+    onSelect: (id, selected) => handleSelectNote(id, selected),
+    onDrop: handleReorderDrop,
+  });
+  const pinnedOrdered = reorder.orderFor("pinned", pinnedNotes);
+  const otherOrdered = reorder.orderFor("others", otherNotes);
+  const allOrdered = reorder.orderFor("all", filteredNotes);
+  const draggedNote = reorder.activeId ? notes.find((n) => n.id === reorder.activeId) : undefined;
+
   // The editor dialog mounts in the same commit that opens it, so its final
   // rect is measurable here, before the first paint.
   useLayoutEffect(() => {
@@ -922,9 +990,9 @@ const Index = () => {
   const otherGridRef = useRef<HTMLDivElement>(null);
   const allGridRef = useRef<HTMLDivElement>(null);
   const layoutKey = (list: Note[]) => viewMode + "|" + list.map((n) => n.id).join(",");
-  useFlipLayout(pinnedGridRef, layoutKey(pinnedNotes));
-  useFlipLayout(otherGridRef, layoutKey(otherNotes));
-  useFlipLayout(allGridRef, layoutKey(filteredNotes));
+  useFlipLayout(pinnedGridRef, layoutKey(pinnedOrdered));
+  useFlipLayout(otherGridRef, layoutKey(otherOrdered));
+  useFlipLayout(allGridRef, layoutKey(allOrdered));
 
   const handleNewTextNote = () => {
     const newNoteSkeleton: Note = {
@@ -1547,6 +1615,7 @@ const Index = () => {
             ))}
           </div>
         )}
+        <DndContext {...reorder.contextProps}>
         {!isLoading && showPinnedSections ? (
           <div className="pt-4 space-y-6 w-full">
             {pinnedNotes.length > 0 && (
@@ -1566,9 +1635,13 @@ const Index = () => {
                     columnGap: isMobile ? "0.5rem" : "1rem",
                   } : undefined}
                 >
-                  {pinnedNotes.map((note) => (
-                    <NoteCard
+                  <SortableContext items={pinnedOrdered.map((n) => n.id)} strategy={noSortingTransforms}>
+                  {pinnedOrdered.map((note) => (
+                    <SortableNoteCard
                       key={note.id}
+                      listId="pinned"
+                      disabled={!canReorder}
+                      onLongPress={canReorder ? reorder.handleLongPress : undefined}
                       note={note}
                       onEdit={handleEditNote}
                       onPinToggle={handlePinToggle}
@@ -1582,6 +1655,7 @@ const Index = () => {
                       isExiting={exitingNoteIds.has(note.id)}
                     />
                   ))}
+                  </SortableContext>
                 </div>
               </section>
             )}
@@ -1602,9 +1676,13 @@ const Index = () => {
                     columnGap: isMobile ? "0.5rem" : "1rem",
                   } : undefined}
                 >
-                  {otherNotes.map((note) => (
-                    <NoteCard
+                  <SortableContext items={otherOrdered.map((n) => n.id)} strategy={noSortingTransforms}>
+                  {otherOrdered.map((note) => (
+                    <SortableNoteCard
                       key={note.id}
+                      listId="others"
+                      disabled={!canReorder}
+                      onLongPress={canReorder ? reorder.handleLongPress : undefined}
                       note={note}
                       onEdit={handleEditNote}
                       onPinToggle={handlePinToggle}
@@ -1618,6 +1696,7 @@ const Index = () => {
                       isExiting={exitingNoteIds.has(note.id)}
                     />
                   ))}
+                  </SortableContext>
                 </div>
               </section>
             )}
@@ -1635,9 +1714,13 @@ const Index = () => {
               columnGap: isMobile ? "0.5rem" : "1rem",
             } : undefined}
           >
-            {!isLoading && filteredNotes.map((note) => (
-              <NoteCard
+            <SortableContext items={allOrdered.map((n) => n.id)} strategy={noSortingTransforms}>
+            {!isLoading && allOrdered.map((note) => (
+              <SortableNoteCard
                 key={note.id}
+                listId="all"
+                disabled={!canReorder}
+                onLongPress={canReorder ? reorder.handleLongPress : undefined}
                 note={note}
                 onEdit={handleEditNote}
                 onPinToggle={handlePinToggle}
@@ -1651,8 +1734,31 @@ const Index = () => {
                 isExiting={exitingNoteIds.has(note.id)}
               />
             ))}
+            </SortableContext>
           </div>
         )}
+        {/* The lifted copy that follows the pointer; the card's own slot stays in the grid.
+            In a portal: the notes area is transformed (pull to refresh), which would
+            make the overlay's position: fixed relative to it instead of the window. */}
+        {createPortal(
+        <DragOverlay>
+          {draggedNote && (
+            <NoteCard
+              note={draggedNote}
+              isOverlay
+              onEdit={noop}
+              onPinToggle={noop}
+              onArchiveToggle={noop}
+              onDelete={noop}
+              onSelect={noop}
+              isSelected={selectedNoteIds.has(draggedNote.id)}
+              isSelectionMode={isSelectionMode}
+            />
+          )}
+        </DragOverlay>,
+        document.body
+        )}
+        </DndContext>
       </div>
 
       {/* Mounted once the notes are showing (or on demand), so the editor's and

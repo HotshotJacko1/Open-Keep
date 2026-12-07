@@ -23,6 +23,12 @@ export interface Note {
     // Set by rescheduleAllReminders; cleared whenever the user picks a date.
     anchorDay?: number;
   };
+  // Custom order (docs/plans/custom-note-order.md): a key from lib/note-order
+  // that sorts with plain string comparison; absent = never placed.
+  position?: string;
+  // When the note was last moved (ms). A move never changes updatedAt, so the
+  // position merges on this timestamp instead.
+  positionAt?: number;
 }
 
 /**

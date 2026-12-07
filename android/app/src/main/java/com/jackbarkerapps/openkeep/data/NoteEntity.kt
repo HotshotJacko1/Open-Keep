@@ -20,5 +20,9 @@ data class NoteEntity(
     val images: String = "[]", // Serialized JSON array
     val reminder: Long? = null,
     val recurrence: String? = null, // Serialized JSON object
-    val color: String? = null // Palette id from src/lib/note-colors.ts; null = default
+    val color: String? = null, // Palette id from src/lib/note-colors.ts; null = default
+    // Custom order (docs/plans/custom-note-order.md): a key from src/lib/note-order.ts,
+    // and when the note was last moved. null = never placed.
+    val position: String? = null,
+    val positionAt: Long? = null
 )

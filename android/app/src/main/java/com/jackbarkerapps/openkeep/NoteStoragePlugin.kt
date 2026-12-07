@@ -100,6 +100,13 @@ class NoteStoragePlugin : Plugin() {
                         jsNote.put("color", note.color)
                     }
 
+                    if (note.position != null) {
+                        jsNote.put("position", note.position)
+                    }
+                    if (note.positionAt != null) {
+                        jsNote.put("positionAt", note.positionAt)
+                    }
+
                     jsNote.put("reminder", note.reminder)
                     if (note.recurrence != null) {
                         try {
@@ -150,7 +157,9 @@ class NoteStoragePlugin : Plugin() {
                     images = imagesString,
                     reminder = if (noteObj.has("reminder") && !noteObj.isNull("reminder")) noteObj.getLong("reminder") else null,
                     recurrence = noteObj.optJSONObject("recurrence")?.toString(),
-                    color = if (noteObj.has("color") && !noteObj.isNull("color")) noteObj.getString("color") else null
+                    color = if (noteObj.has("color") && !noteObj.isNull("color")) noteObj.getString("color") else null,
+                    position = if (noteObj.has("position") && !noteObj.isNull("position")) noteObj.getString("position") else null,
+                    positionAt = if (noteObj.has("positionAt") && !noteObj.isNull("positionAt")) noteObj.getLong("positionAt") else null
                 )
                 repository.saveNote(note)
                                 refreshWidgets()
@@ -489,7 +498,9 @@ class NoteStoragePlugin : Plugin() {
                         syncState = "SYNCED",
                         reminder = if (noteObj.has("reminder") && !noteObj.isNull("reminder")) noteObj.getLong("reminder") else null,
                         recurrence = noteObj.optJSONObject("recurrence")?.toString(),
-                        color = if (noteObj.has("color") && !noteObj.isNull("color")) noteObj.getString("color") else null
+                        color = if (noteObj.has("color") && !noteObj.isNull("color")) noteObj.getString("color") else null,
+                    position = if (noteObj.has("position") && !noteObj.isNull("position")) noteObj.getString("position") else null,
+                    positionAt = if (noteObj.has("positionAt") && !noteObj.isNull("positionAt")) noteObj.getLong("positionAt") else null
                     ))
                 }
                 repository.bulkInsert(notesList)

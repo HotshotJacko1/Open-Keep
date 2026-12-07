@@ -1,7 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 //
 // The SQLCipher notes database. Same `notes` table as Android's Room schema
-// (data/NoteEntity.kt, version 4), and the same JSON shapes in and out as
+// (data/NoteEntity.kt, version 5), and the same JSON shapes in and out as
 // NoteStoragePlugin.kt, so src/lib/note-storage.ts can't tell them apart.
 
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use serde_json::{json, Map, Value};
 
 pub const DB_NAME: &str = "open-keep-db";
 
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 
 pub fn db_path(dir: &Path) -> PathBuf {
     dir.join(DB_NAME)
@@ -73,6 +73,15 @@ fn migrate(conn: &Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Could not create notes table: {e}"))?;
     }
+    if version < 2 {
+        // Custom note order (docs/plans/custom-note-order.md), as Room's MIGRATION_4_5.
+        // Nullable: existing rows read back as "never placed".
+        conn.execute_batch(
+            "ALTER TABLE notes ADD COLUMN position TEXT;
+             ALTER TABLE notes ADD COLUMN positionAt INTEGER;",
+        )
+        .map_err(|e| format!("Could not add the note order columns: {e}"))?;
+    }
     if version < SCHEMA_VERSION {
         conn.execute_batch(&format!("PRAGMA user_version = {SCHEMA_VERSION};"))
             .map_err(|e| e.to_string())?;
@@ -91,7 +100,7 @@ pub fn load_notes(conn: &Connection) -> Result<Vec<Value>, String> {
     let mut stmt = conn
         .prepare(
             "SELECT id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted,
-                    tags, images, reminder, recurrence, color
+                    tags, images, reminder, recurrence, color, position, positionAt
              FROM notes ORDER BY updatedAt DESC",
         )
         .map_err(|e| format!("Failed to load notes: {e}"))?;
@@ -125,6 +134,12 @@ pub fn load_notes(conn: &Connection) -> Result<Vec<Value>, String> {
             }
             if let Some(color) = r.get::<_, Option<String>>(13)? {
                 note.insert("color".into(), json!(color));
+            }
+            if let Some(position) = r.get::<_, Option<String>>(14)? {
+                note.insert("position".into(), json!(position));
+            }
+            if let Some(position_at) = r.get::<_, Option<i64>>(15)? {
+                note.insert("positionAt".into(), json!(position_at));
             }
             Ok(Value::Object(note))
         })
@@ -170,8 +185,8 @@ pub fn upsert(conn: &Connection, note: &Value, sync_state: &str, replace: bool) 
     conn.execute(
         &format!(
             "{verb} INTO notes (id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted,
-                                tags, syncState, images, reminder, recurrence, color)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)"
+                                tags, syncState, images, reminder, recurrence, color, position, positionAt)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)"
         ),
         params![
             id,
@@ -189,6 +204,8 @@ pub fn upsert(conn: &Connection, note: &Value, sync_state: &str, replace: bool) 
             int_field(note, "reminder"),
             note.get("recurrence").filter(|v| v.is_object()).map(Value::to_string),
             str_field(note, "color"),
+            str_field(note, "position").filter(|s| !s.is_empty()),
+            int_field(note, "positionAt"),
         ],
     )
     .map_err(|e| format!("Failed to save note: {e}"))?;
@@ -234,7 +251,8 @@ mod tests {
             "id": "n1", "title": "Secret title", "content": "<p>secret body</p>", "type": "text",
             "createdAt": 1, "updatedAt": 2, "isPinned": true, "isArchived": false, "isDeleted": true,
             "tags": ["a", "b"], "images": ["images/x.jpg"], "reminder": 5,
-            "recurrence": { "frequency": "daily" }, "color": "red"
+            "recurrence": { "frequency": "daily" }, "color": "red",
+            "position": "a0V", "positionAt": 7
         });
         upsert(&conn, &note, "PENDING", true).unwrap();
         let loaded = load_notes(&conn).unwrap();
@@ -246,6 +264,8 @@ mod tests {
         assert_eq!(n["isDeleted"], true);
         assert_eq!(n["deletedAt"], 2);
         assert_eq!(n["recurrence"]["frequency"], "daily");
+        assert_eq!(n["position"], "a0V");
+        assert_eq!(n["positionAt"], 7);
         drop(conn);
 
         let raw = std::fs::read(db_path(&dir)).unwrap();
@@ -267,6 +287,32 @@ mod tests {
         let loaded = load_notes(&conn).unwrap();
         assert_eq!(loaded.len(), 2);
         assert!(loaded.iter().any(|n| n["id"] == "a" && n["title"] == "device"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn version_1_database_gains_order_columns() {
+        let dir = temp_dir("order-columns");
+        let conn = open(&dir, &[8u8; 32]).unwrap();
+        // A database as version 1 left it: no position columns.
+        conn.execute_batch(
+            "CREATE TABLE notes (
+                id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL, type TEXT NOT NULL,
+                createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, isPinned INTEGER NOT NULL,
+                isArchived INTEGER NOT NULL, deleted INTEGER NOT NULL, tags TEXT NOT NULL, syncState TEXT NOT NULL,
+                images TEXT NOT NULL DEFAULT '[]', reminder INTEGER, recurrence TEXT, color TEXT
+            );
+            INSERT INTO notes (id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState)
+                VALUES ('old', 't', 'c', 'text', 1, 2, 0, 0, 0, '[]', 'SYNCED');
+            PRAGMA user_version = 1;",
+        )
+        .unwrap();
+        verify(&conn).unwrap();
+        let loaded = load_notes(&conn).unwrap();
+        assert_eq!(loaded.len(), 1);
+        assert!(loaded[0].get("position").is_none());
+        upsert(&conn, &json!({ "id": "old", "title": "t", "position": "a1", "positionAt": 3 }), "PENDING", true).unwrap();
+        assert_eq!(load_notes(&conn).unwrap()[0]["position"], "a1");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

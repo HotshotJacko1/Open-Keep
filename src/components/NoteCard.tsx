@@ -11,11 +11,13 @@ import { getNoteTintVars, isNoteTinted } from "@/lib/note-colors";
 import { getTextDirection } from "@/utils/text-direction";
 
 import useLongPress from "@/hooks/use-long-press";
+import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
 import { useState, useEffect } from "react";
 import { getImageSrc } from "@/lib/image-storage";
 import { sanitizeNoteHtml } from "@/lib/note-html-sanitizer";
+import { htmlToPlainText } from "@/utils/note-markdown-format";
 
-interface NoteCardProps {
+export interface NoteCardProps {
   note: Note;
   onEdit: (note: Note) => void;
   onPinToggle: (id: string) => void;
@@ -27,7 +29,38 @@ interface NoteCardProps {
   isSelectionMode?: boolean;
   onSelect: (id: string, selected: boolean) => void;
   isExiting?: boolean;
+  /** Long-press handler; defaults to toggling selection. Index uses it to undo the selection if the press turns into a drag. */
+  onLongPress?: (id: string) => void;
+  /** Set when the card can be dragged into a custom order (docs/plans/custom-note-order.md). */
+  sortable?: {
+    setNodeRef: (element: HTMLElement | null) => void;
+    attributes: DraggableAttributes;
+    listeners: DraggableSyntheticListeners;
+    /** This card is being dragged: show an empty slot where it will land. */
+    isPlaceholder: boolean;
+  };
+  /** The lifted copy that follows the pointer while dragging. */
+  isOverlay?: boolean;
 }
+
+type Handler = (event: never) => void;
+
+/** Calls both handlers for every event name either one has, a's first. */
+const composeHandlers = (
+  a: Record<string, Handler | undefined>,
+  b: Record<string, Handler | undefined> | undefined
+): Record<string, Handler> => {
+  const result: Record<string, Handler> = {};
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b ?? {})])) {
+    const first = a[key];
+    const second = b?.[key];
+    result[key] = ((event: never) => {
+      first?.(event);
+      second?.(event);
+    }) as Handler;
+  }
+  return result;
+};
 
 const NoteCard: React.FC<NoteCardProps> = ({
   note,
@@ -41,6 +74,9 @@ const NoteCard: React.FC<NoteCardProps> = ({
   isSelectionMode,
   onSelect,
   isExiting,
+  onLongPress,
+  sortable,
+  isOverlay,
 }) => {
   const handleCardClick = () => {
     if (isSelectionMode) {
@@ -50,7 +86,11 @@ const NoteCard: React.FC<NoteCardProps> = ({
     }
   };
 
-  const handleLongPress = (e: React.TouchEvent | React.MouseEvent) => {
+  const handleLongPress = () => {
+    if (onLongPress) {
+      onLongPress(note.id);
+      return;
+    }
     // Allow selection even if the note is deleted
     onSelect(note.id, !isSelected);
   };
@@ -95,19 +135,57 @@ const NoteCard: React.FC<NoteCardProps> = ({
     }
   }, [note.images]);
 
+  // The card is a button (open, or move with the keyboard); name it by its
+  // title, or the start of its text when it has none.
+  const accessibleName = note.title.trim()
+    ? note.title
+    : ((parsedItems ? parsedItems.map((item) => item.content).join(", ") : htmlToPlainText(note.content))
+        .replace(/\s+/g, " ").trim().slice(0, 80) || "Empty note");
+
+  // Mouse and touch go to both the long-press (select) and dnd-kit (drag);
+  // Index decides which one the gesture was. Enter opens the note; Space is
+  // dnd-kit's key to pick it up.
+  const interactionProps = isOverlay
+    ? {}
+    : composeHandlers(
+        {
+          ...longPressProps,
+          onKeyDown: (e: React.KeyboardEvent) => {
+            if (e.key === "Enter" && e.target === e.currentTarget && !e.defaultPrevented) {
+              e.preventDefault();
+              handleCardClick();
+            }
+          },
+        } as Record<string, Handler>,
+        sortable?.listeners as Record<string, Handler> | undefined
+      );
+
   return (
     <Card
-      data-flip-id={note.id}
-      data-note-id={note.id}
+      ref={sortable?.setNodeRef}
+      // The overlay is a copy: it mustn't be found as the note's card by the
+      // layout animation or the editor's open/close transform.
+      data-flip-id={isOverlay ? undefined : note.id}
+      data-note-id={isOverlay ? undefined : note.id}
       style={getNoteTintVars(note.color) as React.CSSProperties | undefined}
       className={cn(
         isNoteTinted(note.color) && "note-tinted",
         "note-card press-feedback rounded-card group block w-full max-w-full relative break-inside-avoid-column mb-4 hover:shadow-elevation-1 transition-shadow duration-md3-short4 bg-card dark:bg-card text-secondary-foreground cursor-pointer border border-outline-variant shadow-none select-none",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isSelected && "border-secondary-foreground ring-1 ring-secondary-foreground shadow-elevation-1 bg-card",
         note.isDeleted && "opacity-75",
-        isExiting && "animate-note-exit"
+        isExiting && "animate-note-exit",
+        // The slot the dragged note will land in: its outline, nothing inside.
+        sortable?.isPlaceholder && "border-dashed border-outline bg-transparent dark:bg-transparent ring-0 shadow-none [&>*]:invisible",
+        isOverlay && "mb-0 shadow-elevation-3 cursor-grabbing"
       )}
-      {...longPressProps}
+      aria-label={isOverlay ? undefined : accessibleName}
+      {...(isOverlay
+        ? { "aria-hidden": true }
+        : sortable
+          ? sortable.attributes
+          : { role: "button", tabIndex: 0 })}
+      {...interactionProps}
     >
       {/* Selection Checkbox */}
       <div

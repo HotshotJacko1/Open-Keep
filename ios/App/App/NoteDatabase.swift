@@ -69,7 +69,9 @@ class NoteDatabase {
             images TEXT DEFAULT '[]',
             reminder INTEGER,
             recurrence TEXT,
-            color TEXT
+            color TEXT,
+            position TEXT,
+            positionAt INTEGER
         );
         """
         if sqlite3_exec(connection, createTableSql, nil, nil, nil) != SQLITE_OK {
@@ -82,6 +84,10 @@ class NoteDatabase {
         try ensureColumnExists(columnName: "recurrence", columnType: "TEXT")
         // Nullable: existing rows read back as NULL -> default colour.
         try ensureColumnExists(columnName: "color", columnType: "TEXT")
+        // Custom note order (docs/plans/custom-note-order.md). Nullable: existing
+        // rows read back as "never placed".
+        try ensureColumnExists(columnName: "position", columnType: "TEXT")
+        try ensureColumnExists(columnName: "positionAt", columnType: "INTEGER")
         
         print("NoteDatabase: Successfully initialized")
     }
@@ -147,7 +153,7 @@ class NoteDatabase {
     func getAllNotes() throws -> [[String: Any]] {
         guard let db = self.db else { throw NSError(domain: "NoteDatabase", code: 1, userInfo: [NSLocalizedDescriptionKey: "Database not initialized"]) }
         
-        let query = "SELECT id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState, images, reminder, recurrence, color FROM notes ORDER BY updatedAt DESC;"
+        let query = "SELECT id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState, images, reminder, recurrence, color, position, positionAt FROM notes ORDER BY updatedAt DESC;"
         var stmt: OpaquePointer?
         
         if sqlite3_prepare_v2(db, query, -1, &stmt, nil) != SQLITE_OK {
@@ -205,6 +211,17 @@ class NoteDatabase {
                 }
             }
             
+            if sqlite3_column_type(stmt, 15) != SQLITE_NULL {
+                let positionValue = getString(stmt: stmt!, index: 15)
+                if !positionValue.isEmpty {
+                    dict["position"] = positionValue
+                }
+            }
+            
+            if sqlite3_column_type(stmt, 16) != SQLITE_NULL {
+                dict["positionAt"] = sqlite3_column_int64(stmt, 16)
+            }
+            
             if deletedBool {
                 dict["deletedAt"] = dict["updatedAt"]
             }
@@ -224,12 +241,24 @@ class NoteDatabase {
         }
     }
     
+    /// Columns 16 and 17: the custom-order key and when the note was last moved.
+    /// Numbers can arrive from the bridge as any NSNumber type, so read them as one.
+    private func bindPosition(_ stmt: OpaquePointer, dict: [String: Any]) {
+        let position = (dict["position"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        bindString(stmt, index: 16, value: position)
+        if let positionAt = (dict["positionAt"] as? NSNumber)?.int64Value {
+            sqlite3_bind_int64(stmt, 17, positionAt)
+        } else {
+            sqlite3_bind_null(stmt, 17)
+        }
+    }
+    
     func saveNote(dict: [String: Any]) throws {
         guard let db = self.db else { throw NSError(domain: "NoteDatabase", code: 1, userInfo: [NSLocalizedDescriptionKey: "Database not initialized"]) }
         
         let query = """
-        INSERT OR REPLACE INTO notes (id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState, images, reminder, recurrence, color)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        INSERT OR REPLACE INTO notes (id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState, images, reminder, recurrence, color, position, positionAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """
         
         var stmt: OpaquePointer?
@@ -287,6 +316,7 @@ class NoteDatabase {
         // persist as an unrecognised colour id.
         let noteColor = (dict["color"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         bindString(stmt!, index: 15, value: noteColor)
+        bindPosition(stmt!, dict: dict)
         
         if sqlite3_step(stmt) != SQLITE_DONE {
             sqlite3_finalize(stmt)
@@ -322,8 +352,8 @@ class NoteDatabase {
         sqlite3_exec(db, "BEGIN TRANSACTION;", nil, nil, nil)
         
         let query = """
-        INSERT OR IGNORE INTO notes (id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState, images, reminder, recurrence, color)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        INSERT OR IGNORE INTO notes (id, title, content, type, createdAt, updatedAt, isPinned, isArchived, deleted, tags, syncState, images, reminder, recurrence, color, position, positionAt)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
         """
         
         var stmt: OpaquePointer?
@@ -377,6 +407,7 @@ class NoteDatabase {
             
             let noteColor = (dict["color"] as? String).flatMap { $0.isEmpty ? nil : $0 }
             bindString(stmt!, index: 15, value: noteColor)
+            bindPosition(stmt!, dict: dict)
             
             if sqlite3_step(stmt) != SQLITE_DONE {
                 // Ignore single insert error, continue bulk insert

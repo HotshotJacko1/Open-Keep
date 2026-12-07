@@ -21,6 +21,7 @@ import { BODY_MAX, LIST_ITEM_MAX, LIST_ITEMS_MAX, TITLE_MAX } from './note-limit
 import { CHECKBOX_REGEX } from '../utils/markdown';
 import { normalizeNoteColor } from './note-colors';
 import { clearTombstones } from './tombstones';
+import { isValidPositionKey } from './note-order';
 import { hasNativeStorage, isDesktopApp } from './platform';
 import { desktopNoteStorage } from './desktop-note-storage';
 
@@ -52,6 +53,8 @@ export interface StoredNote {
   color?: unknown;
   reminder?: number | string;
   recurrence?: Note["recurrence"] | null;
+  position?: unknown;
+  positionAt?: number | null;
 }
 
 export interface WidgetOptions {
@@ -198,6 +201,9 @@ const parseNote = (n: StoredNote): Note => {
     color: normalizeNoteColor(typeof n.color === 'string' ? n.color : undefined),
     reminder: n.reminder ? Number(n.reminder) : undefined,
     recurrence: n.recurrence ?? undefined,
+    // Malformed keys (a corrupt row) count as never placed.
+    ...(isValidPositionKey(n.position) && { position: n.position }),
+    ...(typeof n.positionAt === 'number' && Number.isFinite(n.positionAt) && { positionAt: n.positionAt }),
   };
 };
 

@@ -16,7 +16,7 @@ import { useOneDrive } from "@/hooks/use-one-drive";
 import { useWebDav } from "@/hooks/use-webdav";
 import { useDropbox } from "@/hooks/use-dropbox";
 
-type SortMode = "recent" | "alphabetical";
+import type { SortMode } from "@/lib/note-order";
 
 interface TopBarProps {
     searchTerm: string;
@@ -129,6 +129,14 @@ const TopBar: React.FC<TopBarProps> = ({
                             >
                                 <span>Alphabetical</span>
                                 {sortMode === "alphabetical" && <Check className="h-4 w-4" />}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                                onClick={() => onSortModeChange?.("custom")}
+                                className="flex items-center justify-between"
+                            >
+                                {/* The order you dragged notes into (docs/plans/custom-note-order.md). */}
+                                <span>Custom</span>
+                                {sortMode === "custom" && <Check className="h-4 w-4" />}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>

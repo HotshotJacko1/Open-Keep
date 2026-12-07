@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 - Phone apps: positive feedback may show the store's rating card.
+- Drag notes to arrange them in your own order.
 
 ## [6.3.0] - 2026-12-02
 
