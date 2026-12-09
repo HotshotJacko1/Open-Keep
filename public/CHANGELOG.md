@@ -4,7 +4,10 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
-## [Unreleased]
+## [6.4.2] - 2026-12-09
+
+### Added
+- Android: support Open Keep with a Google Play subscription.
 
 ### Changed
 - Dismissed launch cards fade away instead of vanishing.
