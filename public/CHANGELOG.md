@@ -4,15 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [Unreleased]
+
+### Changed
+- Dismissed launch cards fade away instead of vanishing.
+
 ## [6.4.0] - 2026-12-07
 
 ### Added
-- Drag notes into your own order.
+- Drag notes into your own custom order.
 - Copy or share a note as text.
 - Android: share text or links into Open Keep.
 - Widgets get a + button for new notes.
-- Privacy policy and terms of use in Settings.
-- Phone apps: a thumbs up may ask for a store rating.
 
 ## [6.3.0] - 2026-12-02
 

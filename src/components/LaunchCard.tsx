@@ -1,5 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import ChangelogDialog from "./ChangelogDialog";
 import FeedbackDialog from "./FeedbackDialog";
 import PromptCard from "./PromptCard";
@@ -47,10 +47,17 @@ const LaunchCard: React.FC = () => {
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 
+  // Dismissing plays the card's exit (PromptCard) before it unmounts; it is
+  // used up at once, so a remount mid-animation won't bring it back.
+  const [leaving, setLeaving] = useState(false);
   const hide = () => {
     launchCard = null;
-    setCard(null);
+    setLeaving(true);
   };
+  const left = useCallback(() => {
+    setLeaving(false);
+    setCard(null);
+  }, []);
 
   // A remount within the delay (e.g. a layout switch) re-arms it; the launch is
   // only used up once the dialog actually opens.
@@ -74,6 +81,8 @@ const LaunchCard: React.FC = () => {
       {card === "update" && (
         <PromptCard
           title="App updated"
+          leaving={leaving}
+          onLeft={left}
           secondaryLabel="Dismiss"
           onSecondary={closeUpdate}
           primaryLabel="What's New"
@@ -88,6 +97,8 @@ const LaunchCard: React.FC = () => {
       {card === "support" && (
         <PromptCard
           title="Enjoying Open Keep?"
+          leaving={leaving}
+          onLeft={left}
           secondaryLabel="Maybe later"
           onSecondary={hide}
           primaryLabel="Donate"
