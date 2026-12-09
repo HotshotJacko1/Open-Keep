@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into src/main/AndroidManifest.xml for the "play" flavour only.
+     Google Play's billing permission: Play Console only lets an app create
+     subscriptions once a build declaring it has been uploaded. The F-Droid
+     build must not ask for it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="com.android.vending.BILLING" />
+</manifest>
