@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import ChangelogDialog from "./ChangelogDialog";
 import FeedbackDialog from "./FeedbackDialog";
 import PromptCard from "./PromptCard";
+import SupportDialog from "./SupportDialog";
 import { markUpdateNoticeSeen, shouldShowUpdateNotice } from "@/lib/update-notice";
 import {
   AFTER_DONATE_DELAY_MS,
@@ -14,6 +15,8 @@ import {
 } from "@/lib/launch-prompts";
 import { isUsageReportingEnabled } from "@/lib/build-flavor";
 import { submitFeedback } from "@/lib/usage-reporting";
+import { isPlayBillingAvailable } from "@/lib/play-billing";
+import { readCachedEntitlements, refreshPurchases } from "@/lib/subscriptions";
 
 type LaunchCardKind = "update" | "feedback" | "support" | null;
 
@@ -25,13 +28,16 @@ const FEEDBACK_DIALOG_DELAY_MS = 3000;
 // between mobile and desktop, and that mustn't count as another launch. Every
 // prompt counts every launch, but at most one card shows, in this order.
 let launchCard: LaunchCardKind | undefined;
+let checkedPurchases = false;
 const pickLaunchCard = (): LaunchCardKind => {
   if (launchCard === undefined) {
     const now = Date.now();
     let card: LaunchCardKind = shouldShowUpdateNotice(__APP_VERSION__) ? "update" : null;
     // Self-hosted builds have nowhere to send feedback.
     if (isUsageReportingEnabled && recordLaunch(FEEDBACK_PROMPT, now, card === null)) card = "feedback";
-    if (recordLaunch(SUPPORT_PROMPT, now, card === null)) card = "support";
+    // Supporters aren't asked; their launches still count, in case they stop.
+    const canAskForSupport = card === null && !readCachedEntitlements().supporter;
+    if (recordLaunch(SUPPORT_PROMPT, now, canAskForSupport)) card = "support";
     launchCard = card;
   }
   return launchCard;
@@ -46,6 +52,16 @@ const LaunchCard: React.FC = () => {
   const [card, setCard] = useState<LaunchCardKind>(pickLaunchCard);
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
+
+  // Once per launch: remembers whether this account is a Supporter (for the
+  // card above, next launch) and acknowledges any purchase still waiting for it.
+  useEffect(() => {
+    if (!checkedPurchases) {
+      checkedPurchases = true;
+      void refreshPurchases();
+    }
+  }, []);
 
   // Dismissing plays the card's exit (PromptCard) before it unmounts; it is
   // used up at once, so a remount mid-animation won't bring it back.
@@ -101,14 +117,18 @@ const LaunchCard: React.FC = () => {
           onLeft={left}
           secondaryLabel="Maybe later"
           onSecondary={hide}
-          primaryLabel="Donate"
+          primaryLabel={isPlayBillingAvailable() ? "Support" : "Donate"}
           onPrimary={() => {
             snoozeLaunchPrompt(SUPPORT_PROMPT, AFTER_DONATE_DELAY_MS);
             hide();
-            window.open(KOFI_URL, "_blank");
+            // Play's payments policy: no outside payment links in the Play build.
+            if (isPlayBillingAvailable()) setIsSupportOpen(true);
+            else window.open(KOFI_URL, "_blank");
           }}
         >
-          Open Keep is free and open source. A donation helps keep it that way.
+          {isPlayBillingAvailable()
+            ? "Open Keep is free and open source. Becoming a Supporter helps keep it that way."
+            : "Open Keep is free and open source. A donation helps keep it that way."}
         </PromptCard>
       )}
       <ChangelogDialog
@@ -116,6 +136,9 @@ const LaunchCard: React.FC = () => {
         onOpenChange={setIsChangelogOpen}
         showTrigger={false}
       />
+      {isPlayBillingAvailable() && (
+        <SupportDialog open={isSupportOpen} onOpenChange={setIsSupportOpen} showTrigger={false} />
+      )}
       <FeedbackDialog
         isOpen={isFeedbackOpen}
         onClose={() => setIsFeedbackOpen(false)}

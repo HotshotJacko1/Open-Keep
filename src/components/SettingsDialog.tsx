@@ -42,6 +42,8 @@ import LegalDialog from "./LegalDialog";
 import DesktopStartupSettings from "./DesktopStartupSettings";
 import CheckForUpdatesButton from "./CheckForUpdatesButton";
 import InstallAppSettings from "./InstallAppSettings";
+import SupportDialog from "./SupportDialog";
+import { isPlayBillingAvailable } from "@/lib/play-billing";
 import { KOFI_URL } from "@/lib/launch-prompts";
 import kofiLogo from "@/Assets/kofi-logo.png";
 import EnableEncryptionDialog from "./EnableEncryptionDialog";
@@ -600,18 +602,23 @@ PIN code: ${pinCode || 'Not set'}`;
               >
                 <MessageSquare className="h-4 w-4 mr-2" /> Join the Reddit Community
               </Button>
-              <Button
-                variant="outline"
-                onClick={() => window.open(KOFI_URL, "_blank")}
-                className="w-full justify-start"
-              >
-                <img
-                  src={kofiLogo}
-                  alt="Ko-fi"
-                  className="h-4 w-4 mr-2 object-contain"
-                />
-                Donate to Support the Project
-              </Button>
+              {/* Play's payments policy: in the Play build, support goes through Play Billing. */}
+              {isPlayBillingAvailable() ? (
+                <SupportDialog />
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => window.open(KOFI_URL, "_blank")}
+                  className="w-full justify-start"
+                >
+                  <img
+                    src={kofiLogo}
+                    alt="Ko-fi"
+                    className="h-4 w-4 mr-2 object-contain"
+                  />
+                  Donate to Support the Project
+                </Button>
+              )}
               <Button
                 variant="outline"
                 onClick={() => window.open("https://openkeep.net/", "_blank")}

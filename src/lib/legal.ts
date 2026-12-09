@@ -25,7 +25,7 @@ export interface LegalDoc {
 export const PRIVACY_POLICY: LegalDoc = {
   id: "privacy",
   title: "Privacy Policy",
-  updated: "3 December 2026",
+  updated: "9 December 2026",
   intro:
     "Open Keep (\"we\", \"us\") is a free, open-source note-taking app for Android, iPhone and iPad, Windows and the web (app.openkeep.net), made by Jack Barker Apps in the United Kingdom. This policy explains what data the app and its websites handle, and your rights under UK GDPR, EU GDPR and the CCPA/CPRA.",
   sections: [
@@ -84,6 +84,12 @@ export const PRIVACY_POLICY: LegalDoc = {
       ],
     },
     {
+      title: "Supporter subscriptions",
+      body: [
+        "In the Google Play version of the app you can subscribe as an Open Keep Supporter. Google Play handles the payment, and Google's privacy policy applies to it. We don't receive your payment details. The app asks Google Play whether you have a subscription and keeps only the answer (yes or no) on your device. Google Play shares order records with us, such as the order number, price, country and date, which we use only for refunds and accounting. They aren't linked to your notes.",
+      ],
+    },
+    {
       title: "Self-hosted Open Keep",
       body: [
         "If you use a copy of Open Keep that someone runs on their own server, it doesn't contact Supabase or Vercel Web Analytics, and only syncs with WebDAV. Whoever runs that server is responsible for it.",
@@ -125,7 +131,7 @@ export const PRIVACY_POLICY: LegalDoc = {
 export const TERMS_OF_USE: LegalDoc = {
   id: "terms",
   title: "Terms of Use",
-  updated: "3 December 2026",
+  updated: "9 December 2026",
   intro:
     "These terms cover your use of Open Keep, made by Jack Barker Apps in the United Kingdom (\"we\", \"us\"): the Android, iPhone and iPad, and Windows apps and the web app at app.openkeep.net (together, the \"App\"). By downloading, installing or using the App you agree to them; if you don't agree, please don't use it.",
   sections: [
@@ -159,6 +165,12 @@ export const TERMS_OF_USE: LegalDoc = {
       title: "Third-party services",
       body: [
         "Sync and some other features rely on services we don't control, such as the app stores, Dropbox, Google Drive, OneDrive, your WebDAV server and the AI tools you connect. Their own terms apply to your use of them, and we aren't responsible for their availability or for what they do with your data.",
+      ],
+    },
+    {
+      title: "Supporter subscriptions",
+      body: [
+        "An Open Keep Supporter subscription, sold through Google Play, is a way to fund the project. It doesn't unlock any features or content. It renews automatically at the price and period shown until you cancel it in Google Play, and a free trial, where offered, turns into a paid subscription unless you cancel before it ends. Google Play's terms cover the payment, cancellation and refunds.",
       ],
     },
     {
