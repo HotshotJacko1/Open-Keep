@@ -10,7 +10,7 @@ android {
         applicationId "com.jackbarkerapps.openkeep"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 64
+        versionCode 65
         versionName "6.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -103,6 +103,11 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+
+    // Google Play Billing, Play flavour only (F-Droid must not contain it). It
+    // declares the BILLING permission itself; Play Console needs it (8.0.0+)
+    // in an uploaded build before subscriptions can be created.
+    playImplementation "com.android.billingclient:billing:9.2.1"
 
     // Kotlin stdlib is supplied automatically by the Kotlin Gradle plugin and
     // stays pinned to the plugin version — do not declare it explicitly.
