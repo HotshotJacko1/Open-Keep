@@ -82,6 +82,8 @@ interface NoteEditorProps {
     onSave: (note: Note) => void;
     onDelete: (id: string) => void;
     initialNote?: Note;
+    /** The notes as last re-read from the database after something outside the app may have changed them. */
+    reloadedNotes?: Note[];
     availableTags: string[];
     autoFocus?: boolean;
     focusTarget?: "title" | "body";
@@ -119,6 +121,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     onSave,
     onDelete,
     initialNote,
+    reloadedNotes,
     availableTags = [],
     autoFocus = true,
     focusTarget = "body",
@@ -164,6 +167,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     // The tag text as loaded, so an untouched tag list is compared and saved
     // exactly as stored (a tag containing a comma would otherwise be split).
     const initialTagsTextRef = useRef("");
+    const initialTagsRef = useRef<string[]>([]);
     const [showCheckedItems, setShowCheckedItems] = useState(true);
     const [reminder, setReminder] = useState<number | undefined>(undefined);
     const [recurrence, setRecurrence] = useState<Note['recurrence'] | undefined>(undefined);
@@ -279,6 +283,67 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
     const prevInitialNoteIdRef = useRef<string | undefined>(undefined);
 
+    // Fills the editor from a stored note.
+    const loadNote = (note: Note) => {
+        noteIdRef.current = note.id;
+        setTitle(note.title);
+        setContent(note.content);
+        setTags(note.tags.join(", "));
+        initialTagsTextRef.current = note.tags.join(", ");
+        initialTagsRef.current = note.tags;
+        itemsEditedRef.current = false;
+        setIsPinned(note.isPinned);
+        setIsArchived(note.isArchived);
+        setReminder(note.reminder);
+        setRecurrence(note.recurrence);
+
+        const noteImages = note.images || [];
+        setImages(noteImages);
+        setImageSrcs({});
+        Promise.allSettled(noteImages.map(getImageSrc)).then((results) => {
+            // Another note may have opened while these were decrypting.
+            if (noteIdRef.current !== note.id) return;
+            setImageSrcs((prev) => {
+                const next = { ...prev };
+                results.forEach((result, i) => {
+                    next[noteImages[i]] = result.status === "fulfilled" ? result.value : null;
+                });
+                return next;
+            });
+        });
+
+        // Update Editor Content
+        // emitUpdate: false — TipTap 3 emits an update by default, which ran
+        // onUpdate and replaced `content` with the editor's re-serialised
+        // HTML the moment a note opened (for list notes too, since the
+        // hidden editor is loaded as well). Opening must not change a note.
+        editorContentRef.current = note.content;
+        if (editor && !editor.isDestroyed) {
+            loadEditorContent(editor, note.content);
+            loadedEditorRef.current = editor;
+        }
+
+        // Detect mode: prefer explicit 'type' field so empty-body list notes
+        // are not misclassified as text notes on reopen.
+        setColor(note.color || DEFAULT_NOTE_COLOR);
+
+        const isList = note.type === 'list' || isChecklist(note.content);
+        setIsChecklistMode(isList);
+        if (isList) {
+            const { items, leading } = parseChecklist(note.content);
+            loadItems(items.map(i => ({ ...i, id: safeRandomUUID() })), leading);
+        } else {
+            leadingLinesRef.current = [];
+        }
+
+        baselineNoteSnapshotRef.current = makeNoteSnapshot({
+            ...note,
+            type: isList ? 'list' : 'text',
+            images: noteImages,
+        });
+        lastSavedUpdatedAtRef.current = note.updatedAt;
+    };
+
     // Initialize form
     useEffect(() => {
         const becameOpen = isOpen && !prevIsOpen.current;
@@ -287,64 +352,8 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
         if (becameOpen || noteIdChanged) {
             isClosingRef.current = false; // Reset close lock when (re-)opening
             if (initialNote) {
-                noteIdRef.current = initialNote.id;
                 // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the note into editor state when the editor opens (intentional)
-                setTitle(initialNote.title);
-                setContent(initialNote.content);
-                setTags(initialNote.tags.join(", "));
-                initialTagsTextRef.current = initialNote.tags.join(", ");
-                itemsEditedRef.current = false;
-                setIsPinned(initialNote.isPinned);
-                setIsArchived(initialNote.isArchived);
-                setReminder(initialNote.reminder);
-                setRecurrence(initialNote.recurrence);
-
-                const initialImages = initialNote.images || [];
-                setImages(initialImages);
-                setImageSrcs({});
-                const openedNoteId = initialNote.id;
-                Promise.allSettled(initialImages.map(getImageSrc)).then((results) => {
-                    // Another note may have opened while these were decrypting.
-                    if (noteIdRef.current !== openedNoteId) return;
-                    setImageSrcs((prev) => {
-                        const next = { ...prev };
-                        results.forEach((result, i) => {
-                            next[initialImages[i]] = result.status === "fulfilled" ? result.value : null;
-                        });
-                        return next;
-                    });
-                });
-
-                // Update Editor Content
-                // emitUpdate: false — TipTap 3 emits an update by default, which ran
-                // onUpdate and replaced `content` with the editor's re-serialised
-                // HTML the moment a note opened (for list notes too, since the
-                // hidden editor is loaded as well). Opening must not change a note.
-                editorContentRef.current = initialNote.content;
-                if (editor && !editor.isDestroyed) {
-                    loadEditorContent(editor, initialNote.content);
-                    loadedEditorRef.current = editor;
-                }
-
-                // Detect mode: prefer explicit 'type' field so empty-body list notes
-                // are not misclassified as text notes on reopen.
-                setColor(initialNote.color || DEFAULT_NOTE_COLOR);
-
-                const isList = initialNote.type === 'list' || isChecklist(initialNote.content);
-                setIsChecklistMode(isList);
-                if (isList) {
-                    const { items, leading } = parseChecklist(initialNote.content);
-                    loadItems(items.map(i => ({ ...i, id: safeRandomUUID() })), leading);
-                } else {
-                    leadingLinesRef.current = [];
-                }
-
-                baselineNoteSnapshotRef.current = makeNoteSnapshot({
-                    ...initialNote,
-                    type: isList ? 'list' : 'text',
-                    images: initialImages,
-                });
-                lastSavedUpdatedAtRef.current = initialNote.updatedAt;
+                loadNote(initialNote);
             } else {
                 // Fresh note
                 noteIdRef.current = safeRandomUUID();
@@ -462,7 +471,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
     const tagsFromText = (text: string) => text.split(",").map((tag) => tag.trim()).filter(Boolean);
     const currentTags = (): string[] =>
-        initialNote && tags === initialTagsTextRef.current ? (initialNote.tags || []) : tagsFromText(tags);
+        initialNote && tags === initialTagsTextRef.current ? initialTagsRef.current : tagsFromText(tags);
 
     // Helper: is the note empty?
     const isNoteEmpty = () => {
@@ -556,6 +565,19 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
         baselineNoteSnapshotRef.current = makeNoteSnapshot(note);
         lastSavedUpdatedAtRef.current = note.updatedAt;
     };
+
+    // The open note was changed outside the app, e.g. ticked in a home-screen widget:
+    // show that version, or the next edit here would write the old one back over it.
+    // Unsaved edits win, as nothing has been lost yet from either side.
+    useEffect(() => {
+        if (!isOpen || isClosingRef.current || !initialNote) return;
+        const stored = reloadedNotes?.find((n) => n.id === noteIdRef.current);
+        if (!stored || stored.isDeleted) return;
+        if (stored.updatedAt <= (lastSavedUpdatedAtRef.current ?? 0) || isNoteDirty()) return;
+        loadNote(stored);
+        // Only a fresh read of the database counts, not every change of the editor's state.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [reloadedNotes]);
 
     // Auto-save logic
     useEffect(() => {

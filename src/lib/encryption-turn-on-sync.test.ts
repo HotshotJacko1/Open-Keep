@@ -46,13 +46,14 @@ vi.mock("@/lib/note-storage", () => ({
 }));
 
 let enableEncryption: typeof import("@/lib/encryption-pin").enableEncryption;
+let changeEncryptionPin: typeof import("@/lib/encryption-pin").changeEncryptionPin;
 let pin: typeof import("@/lib/pin");
 let merge: typeof import("@/lib/sync-merge");
 let state: typeof import("@/lib/cloud-sync-state");
 let runCloudSync: typeof import("@/lib/cloud-sync-runner").runCloudSync;
 
 beforeAll(async () => {
-    ({ enableEncryption } = await import("@/lib/encryption-pin"));
+    ({ enableEncryption, changeEncryptionPin } = await import("@/lib/encryption-pin"));
     pin = await import("@/lib/pin");
     merge = await import("@/lib/sync-merge");
     state = await import("@/lib/cloud-sync-state");
@@ -138,5 +139,20 @@ describe("turning encryption on", () => {
         expect((await sync()).status).toBe("success");
         expect(cloud.key).toBe(wrap("1234"));
         expect(pin.isCloudKeyPushPending()).toBe(false);
+    });
+});
+
+describe("changing the PIN", () => {
+    it("asks for a sync, which puts the key under the new PIN", async () => {
+        const { cloud, sync } = makeCloud();
+        await enableEncryption("1234");
+        await sync();
+        const listener = vi.fn();
+        window.addEventListener(state.CLOUD_SYNC_REQUESTED_EVENT, listener);
+        await changeEncryptionPin("1234", "5678");
+        window.removeEventListener(state.CLOUD_SYNC_REQUESTED_EVENT, listener);
+        expect(listener).toHaveBeenCalledOnce();
+        expect((await sync()).status).toBe("success");
+        expect(cloud.key).toBe(wrap("5678"));
     });
 });

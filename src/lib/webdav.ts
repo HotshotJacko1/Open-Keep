@@ -227,6 +227,9 @@ const webDavRequest = async (
     }
 
     if (Capacitor.isNativePlatform()) {
+        // As cache: "no-store" below, for caches on the way to the server. iOS's own
+        // cache is off for the whole app (AppDelegate.swift).
+        if (method === "GET") headers["Cache-Control"] = "no-cache";
         if (method === "MKCOL" && Capacitor.getPlatform() === "android") {
             const { status } = await WebDavFolder.create({ url, authorization: headers.Authorization });
             return { status, body: "", etag: null, lastModified: null };

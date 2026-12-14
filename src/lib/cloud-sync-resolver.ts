@@ -5,7 +5,7 @@ import {
   wipeDatabaseButKeepKeys,
   verifyCloudMasterKeyMatch,
 } from "@/lib/note-storage";
-import { clearAppLockPin, setAppLockEnabled, setEncryptionEnabled, setSessionPin } from "@/lib/pin";
+import { clearAppLockPin, setEncryptionEnabled, setSessionPin } from "@/lib/pin";
 import { showError } from "@/utils/toast";
 import { withImagesInPlaintext } from "@/lib/image-storage";
 
@@ -27,7 +27,8 @@ const adoptImportedPin = (importPin: string) => {
   }
   setEncryptionEnabled(true);
   setSessionPin(importPin);
-  setAppLockEnabled(true);
+  // As when encryption is turned on in Settings: App Lock stays as it was, and if
+  // it's on, the encryption PIN is its PIN from now on.
   clearAppLockPin();
 };
 
@@ -64,10 +65,10 @@ export const resolveCloudKeyImport = async (
   if (!canDecrypt) {
     // If we couldn't decrypt, check if we need to request a PIN
     if (!providedPin && !localPin) {
-      showError("Please enter your App Lock PIN to restore cloud data.");
+      showError("Please enter your encryption PIN to restore cloud data.");
       return { ok: false, reason: "missing_pin" };
     }
-    showError("Incorrect PIN. Enter the App Lock PIN from your other device.");
+    showError("Incorrect PIN. Enter the encryption PIN from your other device.");
     return { ok: false, reason: "invalid_pin" };
   }
 

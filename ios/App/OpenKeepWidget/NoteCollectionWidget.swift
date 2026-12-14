@@ -399,7 +399,7 @@ struct NoteCollectionWidgetEntryView: View {
             let maxVisible: Int = (family == .systemLarge || family == .systemExtraLarge) ? 8 : 4
             let visibleNotes = entry.notes.prefix(maxVisible)
 
-            ScrollView {
+            ClippedToFit {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(visibleNotes) { note in
                         NoteRowView(note: note)

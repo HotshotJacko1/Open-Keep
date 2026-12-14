@@ -463,6 +463,9 @@ struct SingleNoteWidgetEntryView: View {
         }
     }
 
+    /// More than a medium widget has room for; the rest would be cut off anyway.
+    private static let maxLines = 12
+
     // MARK: Note Content View
     private var noteContentView: some View {
         let noteId = entry.noteId ?? ""
@@ -489,10 +492,10 @@ struct SingleNoteWidgetEntryView: View {
                 .fill(WidgetPalette.divider)
                 .frame(height: 1)
 
-            ScrollView(.vertical, showsIndicators: true) {
+            ClippedToFit {
                 VStack(alignment: .leading, spacing: 4) {
                     // Position as the id: two identical paragraphs would share a content id.
-                    ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    ForEach(Array(lines.prefix(Self.maxLines).enumerated()), id: \.offset) { _, line in
                         switch line {
                         case .text(let text):
                             Text(text)
@@ -522,8 +525,6 @@ struct SingleNoteWidgetEntryView: View {
                     }
                 }
             }
-
-            Spacer(minLength: 0)
         }
         .padding(12)
         .widgetURL(URL(string: "openkeep://open-note/\(noteId)"))

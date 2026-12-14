@@ -1,6 +1,24 @@
 import SwiftUI
 import UIKit
 
+/// Fills the space left and shows `content` from the top, cutting off what doesn't
+/// fit. Widgets can't scroll: iOS draws a yellow "not supported" sign over a
+/// ScrollView in one.
+struct ClippedToFit<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .topLeading) {
+                content
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .clipped()
+    }
+}
+
 /// Home-screen widget colours: the app's own theme tokens (src/globals.css),
 /// with a light and a dark value each, so the widgets look like the app.
 /// Android uses the same values in res/values/widget_colors.xml and

@@ -66,9 +66,14 @@ export const changeEncryptionPin = async (currentPin: string, newPin: string): P
     setSessionPin(newPin);
     setCloudKeyPushPending(true, currentPin);
     await updateBiometricPin(newPin);
+    // Until a sync replaces it, the cloud key still opens with the old PIN.
+    requestCloudSync();
 };
 
-/** Caller has already verified `currentPin`. Keeps App Lock on (with the same PIN) if it was on. */
+/**
+ * Caller has already verified `currentPin`. Keeps App Lock on (with the same PIN) if it was on.
+ * Doesn't ask for a sync: SyncDialog starts its own, and two at once would collide.
+ */
 export const disableEncryption = async (currentPin: string): Promise<void> => {
     await changeEncryptionKey(currentPin, "");
 

@@ -287,6 +287,8 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   Your notes are encrypted, and the key stored in {activeService.name} has changed since this device last checked it. Enter this device's encryption PIN to keep syncing.
                 </p>
+                {/* iOS zooms the page in on a focused field smaller than 16px, and can stay
+                    zoomed. Keep these PIN fields at text-body-lg. */}
                 <input
                   type="password"
                   inputMode="numeric"
@@ -295,7 +297,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   onChange={e => setProvidedPin(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter" && providedPin) syncWithOwnPin(); }}
                   placeholder="Encryption PIN"
-                  className="border rounded px-2 py-1 bg-background text-sm"
+                  className="border rounded px-2 py-1 bg-background text-body-lg"
                   autoFocus
                 />
                 <div className="flex flex-col gap-3 mt-2">
@@ -329,7 +331,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     value={providedPin}
                     onChange={e => setProvidedPin(e.target.value)}
                     placeholder="This device's encryption PIN"
-                    className="border rounded px-2 py-1 bg-background text-sm"
+                    className="border rounded px-2 py-1 bg-background text-body-lg"
                     autoFocus
                   />
                 )}
@@ -380,7 +382,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                       value={providedPin}
                       onChange={e => setProvidedPin(e.target.value)}
                       placeholder="Enter your PIN"
-                      className="border rounded px-2 py-1 bg-background text-sm"
+                      className="border rounded px-2 py-1 bg-background text-body-lg"
                       autoFocus
                     />
                   </div>

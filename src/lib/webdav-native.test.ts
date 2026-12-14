@@ -17,7 +17,7 @@ vi.stubGlobal("localStorage", new MemoryStorage());
 vi.stubGlobal("window", new EventTarget());
 
 const device = vi.hoisted(() => ({ platform: "android", encryptionOn: true }));
-const server = vi.hoisted(() => ({ contentType: "application/json", files: new Map<string, string>(), version: 0 }));
+const server = vi.hoisted(() => ({ contentType: "application/json", files: new Map<string, string>(), version: 0, getHeaders: [] as Array<Record<string, string>> }));
 
 /** What Capacitor 8.6.3 hands back for a body labelled application/json. */
 const capacitorParse = (text: string): unknown => {
@@ -35,7 +35,8 @@ vi.mock("@capacitor/core", () => ({
     Capacitor: { isNativePlatform: () => true, getPlatform: () => device.platform },
     registerPlugin: () => ({}),
     CapacitorHttp: {
-        request: async ({ method, url, data }: { method: string; url: string; data?: string }) => {
+        request: async ({ method, url, data, headers }: { method: string; url: string; data?: string; headers: Record<string, string> }) => {
+            if (method === "GET") server.getHeaders.push(headers);
             if (method === "PUT") {
                 server.files.set(url, data ?? "");
                 server.version++;
@@ -73,6 +74,7 @@ beforeAll(async () => {
 beforeEach(() => {
     server.files.clear();
     server.version = 0;
+    server.getHeaders = [];
     webdav.saveWebDavConfig({ serverUrl: "https://dav.example.com/", folder: "Open Keep", username: "alice", password: "secret" });
 });
 
@@ -110,5 +112,13 @@ describe.each(["android", "ios"])("WebDAV on %s", (platform) => {
             const { notes } = await webdav.syncNotesWithWebDav(syncData([]), { lastSyncStartedAt: null });
             expect(notes).toEqual([note]);
         });
+    });
+
+    it("never accepts a cached copy of the cloud files", async () => {
+        device.platform = platform;
+        await webdav.syncNotesWithWebDav(syncData([note]), { masterKeyPayload: KEY, lastSyncStartedAt: null });
+        await webdav.checkWebDavMasterKey();
+        expect(server.getHeaders.length).toBeGreaterThan(1);
+        for (const headers of server.getHeaders) expect(headers["Cache-Control"]).toBe("no-cache");
     });
 });
