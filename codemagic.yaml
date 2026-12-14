@@ -57,9 +57,14 @@ workflows:
       node: 24.21.0
       xcode: 26.6 # As ios-adhoc above
       cocoapods: default
+      # By name: an older app profile, from before the App Group, is also stored there.
+      # Both need renewing and fetching again after an App ID's capabilities change.
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.jackbarkerapps.openkeep
+        provisioning_profiles:
+          - openkeep_appstore
+          - openkeep_widget_appstore
+        certificates:
+          - Certificate
     triggering:
       events:
         - push
