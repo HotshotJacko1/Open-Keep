@@ -1,4 +1,45 @@
 workflows:
+  # Ad hoc build to install on the registered test iPhone (3uTools or Apple Devices over USB, or
+  # Codemagic's install link). Start by hand: no trigger, no TestFlight, no App Store Connect upload.
+  # Signs with the ad hoc profiles for com.jackbarkerapps.openkeep and
+  # com.jackbarkerapps.openkeep.OpenKeepWidget (Codemagic > Settings > Code signing identities).
+  # Both App IDs need the App Group group.com.jackbarkerapps.openkeep. A newly registered device
+  # needs both profiles regenerated and fetched again.
+  ios-adhoc:
+    name: iOS ad hoc build (install on device)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 24.21.0
+      xcode: 16.4
+      cocoapods: default
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.jackbarkerapps.openkeep
+    scripts:
+      - name: Enable Corepack
+        script: corepack enable
+      - name: Install dependencies
+        script: pnpm install --frozen-lockfile
+      - name: Build web application
+        script: pnpm build
+      - name: Sync Capacitor
+        script: pnpm exec cap sync ios
+      - name: Use ad hoc profiles
+        script: xcode-project use-profiles
+      - name: Set build number
+        script: |
+          cd ios/App
+          agvtool new-version -all $BUILD_NUMBER
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project "ios/App/App.xcodeproj" \
+            --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
   ios-app-build:
     name: iOS App Build
     instance_type: mac_mini_m2
