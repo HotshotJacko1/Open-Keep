@@ -11,7 +11,7 @@ workflows:
     max_build_duration: 60
     environment:
       node: 24.21.0
-      xcode: 26.6 # iOS 26 SDK. Alamofire (through social-login) needs Swift 6.3, so 16.4 can't resolve packages; Xcode 27 needs the UIScene life cycle
+      xcode: 26.6 # On 16.4 build-ipa failed with "Failed to show build settings"; Xcode 27 needs the UIScene life cycle
       cocoapods: default
       ios_signing:
         distribution_type: ad_hoc
