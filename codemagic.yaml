@@ -55,7 +55,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       node: 24.21.0
-      xcode: 16.4
+      xcode: 26.6 # As ios-adhoc above
       cocoapods: default
       ios_signing:
         distribution_type: app_store
@@ -86,6 +86,14 @@ workflows:
         script: pnpm build
       - name: Sync Capacitor
         script: pnpm exec cap sync ios
+      # As in ios-adhoc: its own step, and tried again when xcodebuild crashes.
+      - name: Resolve Swift packages
+        script: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App && exit 0
+            echo "Attempt $attempt failed"
+          done
+          exit 1
       - name: Update Xcode project signing
         script: xcode-project use-profiles
       - name: Increment build number
@@ -104,5 +112,6 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Only for external testers (it asks Apple for a beta review), and there are none.
+        submit_to_testflight: false
         submit_to_app_store: false

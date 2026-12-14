@@ -10,6 +10,7 @@ import {
   FEEDBACK_PROMPT,
   KOFI_URL,
   SUPPORT_PROMPT,
+  canLinkToKofi,
   recordLaunch,
   snoozeLaunchPrompt,
 } from "@/lib/launch-prompts";
@@ -36,7 +37,7 @@ const pickLaunchCard = (): LaunchCardKind => {
     // Self-hosted builds have nowhere to send feedback.
     if (isUsageReportingEnabled && recordLaunch(FEEDBACK_PROMPT, now, card === null)) card = "feedback";
     // Supporters aren't asked; their launches still count, in case they stop.
-    const canAskForSupport = card === null && !readCachedEntitlements().supporter;
+    const canAskForSupport = card === null && canLinkToKofi() && !readCachedEntitlements().supporter;
     if (recordLaunch(SUPPORT_PROMPT, now, canAskForSupport)) card = "support";
     launchCard = card;
   }
