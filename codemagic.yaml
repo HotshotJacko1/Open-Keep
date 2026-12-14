@@ -27,7 +27,14 @@ workflows:
         script: pnpm exec cap sync ios
       # On its own, so a package problem shows its real error (build-ipa hides it).
       - name: Resolve Swift packages
-        script: xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
+        # xcodebuild can crash ("insertObjects:atIndexes:") right after its first checkout of
+        # the packages; with them cached, another run works.
+        script: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App && exit 0
+            echo "Attempt $attempt failed"
+          done
+          exit 1
       - name: Use ad hoc profiles
         script: xcode-project use-profiles
       - name: Set build number
