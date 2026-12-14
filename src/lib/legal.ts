@@ -25,7 +25,7 @@ export interface LegalDoc {
 export const PRIVACY_POLICY: LegalDoc = {
   id: "privacy",
   title: "Privacy Policy",
-  updated: "9 December 2026",
+  updated: "13 December 2026",
   intro:
     "Open Keep (\"we\", \"us\") is a free, open-source note-taking app for Android, iPhone and iPad, Windows and the web (app.openkeep.net), made by Jack Barker Apps in the United Kingdom. This policy explains what data the app and its websites handle, and your rights under UK GDPR, EU GDPR and the CCPA/CPRA.",
   sections: [
@@ -49,7 +49,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       title: "Optional cloud sync",
       body: [
         "You can choose to sync notes with Dropbox, Google Drive, OneDrive or a WebDAV server (such as Nextcloud). If you have set a PIN, notes are encrypted on your device before upload. They go straight from your device to the provider you choose. Your sign-in for that provider stays on your device.",
-        "For Google Drive, sign-in codes and token refreshes pass through our server (Supabase) so they can be exchanged with Google; they are not stored. The provider's own privacy policy applies to files stored with it. You can delete cloud data by removing the Open Keep folder from your storage.",
+        "For Google Drive, sign-in codes and token refreshes pass through our server (Supabase) so they can be exchanged with Google; they are not stored. The provider's own privacy policy applies to files stored with it. You can delete cloud data by removing the Open Keep folder from your storage. We, not the storage provider, are responsible for the privacy, security and integrity of the data Open Keep collects or accesses through your cloud storage.",
       ],
     },
     {

@@ -11,8 +11,10 @@ import { getNoteTintVars, isNoteTinted } from "@/lib/note-colors";
 import { getTextDirection } from "@/utils/text-direction";
 
 import useLongPress from "@/hooks/use-long-press";
+import { useSkipOffscreen } from "@/hooks/use-skip-offscreen";
+import { isSameNote } from "@/lib/note-equality";
 import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getImageSrc } from "@/lib/image-storage";
 import { sanitizeNoteHtml } from "@/lib/note-html-sanitizer";
 import { htmlToPlainText } from "@/utils/note-markdown-format";
@@ -135,6 +137,11 @@ const NoteCard: React.FC<NoteCardProps> = ({
     }
   }, [note.images]);
 
+  // The header and content only, not the whole card: skipping clips to its
+  // box, and the selection tick sits across the card's corner.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useSkipOffscreen(bodyRef, !isOverlay, [note, showCompleted, bannerSrc]);
+
   // The card is a button (open, or move with the keyboard); name it by its
   // title, or the start of its text when it has none.
   const accessibleName = note.title.trim()
@@ -187,11 +194,15 @@ const NoteCard: React.FC<NoteCardProps> = ({
           : { role: "button", tabIndex: 0 })}
       {...interactionProps}
     >
-      {/* Selection Checkbox */}
+      {/* Selection Checkbox. display: none until it's needed, not just see-through:
+          laying out a hidden one per card was half the cost of opening a note. Don't
+          use content-visibility for it: inside the columns that locks Chrome up.
+          Only on hover where there's a pointer: if hovering reveals something, iPhones
+          spend the first tap on the hover, and opening a note took two. */}
       <div
         className={cn(
-          "absolute top-0 left-0 z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-md3-short4",
-          (isSelected || isSelectionMode) && "opacity-100"
+          "absolute top-0 left-0 z-20 hidden [@media(hover:hover)]:group-hover:block animate-in fade-in duration-md3-short4",
+          (isSelected || isSelectionMode) && "block"
         )}
         onClick={handleSelectionClick}
         onMouseDown={(e) => e.stopPropagation()}
@@ -208,6 +219,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
         </div>
       </div>
 
+      <div ref={bodyRef}>
       <CardHeader className="pb-2 flex flex-row items-start justify-between p-4 gap-2 min-w-0 w-full max-w-full">
         <div className="flex flex-col w-full gap-2 min-w-0">
           {bannerSrc && (
@@ -420,8 +432,24 @@ const NoteCard: React.FC<NoteCardProps> = ({
           )}
         </div>
       </CardContent>
+      </div>
     </Card>
   );
 };
 
-export default NoteCard;
+/**
+ * Index re-renders every card whenever anything changes, and drawing one means
+ * parsing and sanitising its note. With hundreds of notes that froze phones for
+ * seconds on every save, so a card whose props are the same isn't drawn again.
+ */
+const sameProps = (prev: NoteCardProps, next: NoteCardProps): boolean => {
+  // A reminder's label ("Today", overdue) also depends on the time.
+  if (next.note.reminder) return false;
+  const keys = new Set([...Object.keys(prev), ...Object.keys(next)]) as Set<keyof NoteCardProps>;
+  for (const key of keys) {
+    if (key === "note" ? !isSameNote(prev.note, next.note) : !Object.is(prev[key], next[key])) return false;
+  }
+  return true;
+};
+
+export default React.memo(NoteCard, sameProps);

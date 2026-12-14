@@ -47,6 +47,7 @@ import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
 import { subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
 import { useMcpBridge } from "@/hooks/use-mcp-bridge";
 import { recordTagChange, recordTombstone } from "@/lib/tombstones";
+import { CLOUD_SYNC_REQUESTED_EVENT } from "@/lib/cloud-sync-state";
 import LaunchCard from "@/components/LaunchCard";
 
 // How long a note sits in the Bin (isDeleted) before it's hard-removed, either
@@ -406,6 +407,22 @@ const Index = () => {
       void loadSettingsDialog().then(() => performAutoSync());
     }
   }, [activeService, isLoading, performAutoSync]);
+
+  // A sync asked for elsewhere, e.g. by turning encryption on. One that's already
+  // running may have started too early to include the change, so wait it out.
+  const [isSyncRequested, setIsSyncRequested] = useState(false);
+  useEffect(() => {
+    const handleRequest = () => setIsSyncRequested(true);
+    window.addEventListener(CLOUD_SYNC_REQUESTED_EVENT, handleRequest);
+    return () => window.removeEventListener(CLOUD_SYNC_REQUESTED_EVENT, handleRequest);
+  }, []);
+  useEffect(() => {
+    if (!isSyncRequested || activeService?.isSyncing) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the request is taken once no sync is running
+    setIsSyncRequested(false);
+    // Skipped (Drive auth busy): retry on the edit timer. Both do nothing with no service connected.
+    void performAutoSync().then((attempted) => { if (!attempted) triggerEditAutoSync(); });
+  }, [isSyncRequested, activeService, performAutoSync, triggerEditAutoSync]);
 
   // Reload on App Resume, then auto-sync if a cloud service is connected.
   //

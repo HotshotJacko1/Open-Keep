@@ -13,10 +13,12 @@ import {
     verifyEncryptionPin,
     SyncResult,
 } from "@/lib/note-storage";
+import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
 import { resolveCloudKeyImport } from "@/lib/cloud-sync-resolver";
 import {
     getCloudKeyCache,
     getCloudKeyPushFromPin,
+    getCloudKeyPushRevision,
     getSessionPin,
     isCloudKeyPushPending,
     isEncryptionEnabled,
@@ -180,6 +182,7 @@ export const runCloudSync = async (
 
         await adapter.prepare?.(silent);
 
+        const keyRevision = getCloudKeyPushRevision();
         const encryptionOn = isEncryptionEnabled();
         // null: encryption is on but its PIN hasn't been entered this session.
         // The PIN isn't stored anywhere, so without it the cloud key can't be
@@ -232,7 +235,8 @@ export const runCloudSync = async (
             const cache = getCloudKeyCache();
             const pushPending = isCloudKeyPushPending();
 
-            let keepLocalPending = localStorage.getItem(keepLocalPendingKey(adapter.provider));
+            // Normalized like the cache: Android versions up to 6.4.3 stored it with line breaks.
+            let keepLocalPending = normalizeCloudMasterKeyPayload(localStorage.getItem(keepLocalPendingKey(adapter.provider)));
             if (keepLocalPending !== null && (cloudKey.payload !== keepLocalPending || localNotes.length === 0)) {
                 // The cloud key has changed since (or the key upload never happened), or
                 // there's nothing here to upload: drop it and let the checks below decide.
@@ -411,7 +415,8 @@ export const runCloudSync = async (
             .sort();
         localStorage.setItem("custom-tags", JSON.stringify(finalTags));
         setCloudKeyCache(masterKeyPayload ?? verifiedPayload ?? getCloudKeyCache());
-        setCloudKeyPushPending(false);
+        // Unless the PIN changed while this sync ran: what it uploaded has the old wrap.
+        if (getCloudKeyPushRevision() === keyRevision) setCloudKeyPushPending(false);
 
         const now = new Date().toLocaleString();
         localStorage.setItem(adapter.lastSyncedKey, now);

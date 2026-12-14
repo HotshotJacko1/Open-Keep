@@ -2,7 +2,8 @@
 import type { Note } from "@/types/note";
 import { isValidImagePath, resolveImagesToBase64, restoreImagesFromBase64 } from "@/lib/image-storage";
 import { normalizeTagChanges, normalizeTombstones } from "@/lib/tombstones";
-import type { SyncData } from "@/lib/sync-merge";
+import { isEncryptionEnabled } from "@/lib/pin";
+import { isSameSyncData, type SyncData } from "@/lib/sync-merge";
 import { sanitizePosition } from "@/lib/note-order";
 
 /**
@@ -15,6 +16,21 @@ import { sanitizePosition } from "@/lib/note-order";
  * back (see lib/tombstones.ts).
  */
 const FORMAT_VERSION = 2;
+
+/** The cloud notes file as a provider read it. */
+export interface CloudNotes {
+    data: SyncData;
+    /** True when the file was plain JSON rather than encrypted. False when there is no file. */
+    readable: boolean;
+}
+
+/**
+ * Whether the cloud already holds `merged`, so the upload can be skipped. Not while
+ * encryption is on and the file is still readable: turning encryption on changes no
+ * note, so comparing the notes alone would leave them unprotected until the next edit.
+ */
+export const isCloudCopyCurrent = (merged: SyncData, remote: CloudNotes): boolean =>
+    !(remote.readable && isEncryptionEnabled()) && isSameSyncData(merged, remote.data);
 
 type NoteImages = Record<string, Array<{ id: string; data: string }>>;
 

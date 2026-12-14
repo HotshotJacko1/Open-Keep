@@ -4,8 +4,8 @@ import { PublicClientApplication, Configuration, PopupRequest, NavigationClient,
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { expectExternalActivity } from "@/lib/app-relock";
 import { encryptData, decryptData } from "@/lib/note-storage";
-import { parseSyncData, serializeSyncData } from "@/lib/sync-data";
-import { emptySyncData, isSameSyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
+import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
+import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
 import { isDesktopApp, openInSystemBrowser, usesAppSignInRedirect } from "@/lib/platform";
 
@@ -348,7 +348,7 @@ const downloadMasterKey = async (fileId: string): Promise<string | null> => {
     return normalizeCloudMasterKeyPayload(raw);
 };
 
-const downloadNotes = async (fileId: string): Promise<SyncData> => {
+const downloadNotes = async (fileId: string): Promise<CloudNotes> => {
     const accessToken = await getGraphAccessToken();
     const response = await fetch(`${GRAPH_ENDPOINT}/me/drive/items/${fileId}/content`, {
         headers: { Authorization: `Bearer ${accessToken}` }
@@ -360,6 +360,7 @@ const downloadNotes = async (fileId: string): Promise<SyncData> => {
     }
 
     let result = await response.json();
+    const readable = typeof result !== "string";
 
     try {
         if (typeof result === "string") {
@@ -375,7 +376,7 @@ const downloadNotes = async (fileId: string): Promise<SyncData> => {
         throw e;
     }
 
-    return await parseSyncData(result);
+    return { data: await parseSyncData(result), readable };
 };
 
 const uploadNotes = async (folderId: string, data: SyncData, fileId: string | null) => {
@@ -461,10 +462,10 @@ export const syncNotesWithOneDrive = async (
 
     // If Keep Cloud, download remote notes only (local was wiped before import)
     if (forceResolution === "cloud") {
-        return takeSide(fileId ? await downloadNotes(fileId) : emptySyncData());
+        return takeSide(fileId ? (await downloadNotes(fileId)).data : emptySyncData());
     }
 
-    let remote = emptySyncData();
+    let remote: CloudNotes = { data: emptySyncData(), readable: false };
 
     if (fileId) {
         try {
@@ -475,14 +476,14 @@ export const syncNotesWithOneDrive = async (
         }
     }
 
-    const merged = mergeSyncData({ local, remote, lastSyncStartedAt, now: Date.now(), logTag: "[OneDrive Sync]" });
+    const merged = mergeSyncData({ local, remote: remote.data, lastSyncStartedAt, now: Date.now(), logTag: "[OneDrive Sync]" });
 
     // Upload merged data
     if (masterKeyPayload) {
         const keyFileId = await findKeyFile(folderId);
         await uploadMasterKey(masterKeyPayload, keyFileId);
     }
-    if (fileId && isSameSyncData(merged, remote)) {
+    if (fileId && isCloudCopyCurrent(merged, remote)) {
         console.log("[OneDrive Sync] Cloud already up to date, skipping upload");
     } else {
         await uploadNotes(folderId, merged, fileId);

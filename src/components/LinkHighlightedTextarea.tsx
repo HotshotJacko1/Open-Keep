@@ -1,4 +1,5 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useLayoutEffect } from 'react';
+import { queueAutosize } from '@/lib/autosize';
 
 const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
 const trailingPunctuationRegex = /[.,;:!?)\]}'"]+$/;
@@ -68,16 +69,9 @@ export const LinkHighlightedTextarea = React.forwardRef<HTMLTextAreaElement, Lin
         const localRef = useRef<HTMLTextAreaElement>(null);
         const textareaRef = (ref as React.MutableRefObject<HTMLTextAreaElement>) || localRef;
 
-        const adjustHeight = () => {
-            if (textareaRef.current) {
-                textareaRef.current.style.height = 'auto';
-                textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-            }
-        };
-
-        useEffect(() => {
-            adjustHeight();
-        }, [value]);
+        useLayoutEffect(() => {
+            queueAutosize(textareaRef.current);
+        }, [textareaRef, value]);
 
         // Both layers receive the full className so variant-prefixed utilities
         // (e.g. dark:text-white) stay intact. The real textarea's glyphs are made
@@ -105,7 +99,7 @@ export const LinkHighlightedTextarea = React.forwardRef<HTMLTextAreaElement, Lin
                     value={value}
                     onChange={(e) => {
                         if (onChange) onChange(e);
-                        adjustHeight();
+                        queueAutosize(e.target);
                     }}
                     placeholder=""
                     className={`${className ?? ''} auto-dir caret-foreground relative z-10 w-full`}

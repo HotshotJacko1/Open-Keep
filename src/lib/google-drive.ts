@@ -1,8 +1,8 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import { encryptData, decryptData } from "@/lib/note-storage";
-import { parseSyncData, serializeSyncData } from "@/lib/sync-data";
-import { emptySyncData, isSameSyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
+import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
+import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
 
 const FOLDER_NAME = "Open Keep Notes";
@@ -307,7 +307,7 @@ const downloadMasterKey = async (fileId: string): Promise<string | null> => {
     }
 };
 
-const downloadNotes = async (fileId: string): Promise<SyncData> => {
+const downloadNotes = async (fileId: string): Promise<CloudNotes> => {
     try {
         const token = getGoogleAccessToken();
         if (!token) throw new Error("No access token found");
@@ -320,6 +320,8 @@ const downloadNotes = async (fileId: string): Promise<SyncData> => {
         } catch {
             result = text;
         }
+        // Encrypted content is always a string, quoted or not.
+        const readable = typeof result !== 'string';
 
         try {
             if (typeof result === 'string') {
@@ -366,7 +368,7 @@ const downloadNotes = async (fileId: string): Promise<SyncData> => {
             }
         }
 
-        return await parseSyncData(result);
+        return { data: await parseSyncData(result), readable };
     } catch (error: unknown) {
         if ((error as Error).message && (error as Error).message.includes("Cannot parse synced data")) {
             // Suppress error log for locked vault
@@ -488,10 +490,10 @@ export const syncNotesWithDrive = async (
 
         // If Keep Cloud, download remote notes only (local was wiped before import)
         if (forceResolution === "cloud") {
-            return takeSide(fileId ? await downloadNotes(fileId) : emptySyncData());
+            return takeSide(fileId ? (await downloadNotes(fileId)).data : emptySyncData());
         }
 
-        let remote = emptySyncData();
+        let remote: CloudNotes = { data: emptySyncData(), readable: false };
 
         if (fileId) {
             try {
@@ -506,10 +508,10 @@ export const syncNotesWithDrive = async (
             }
         }
 
-        const merged = mergeSyncData({ local, remote, lastSyncStartedAt, now: Date.now(), logTag: "[Google Drive Sync]" });
+        const merged = mergeSyncData({ local, remote: remote.data, lastSyncStartedAt, now: Date.now(), logTag: "[Google Drive Sync]" });
 
         // Upload merged data, unless the cloud already holds exactly this
-        if (fileId && isSameSyncData(merged, remote)) {
+        if (fileId && isCloudCopyCurrent(merged, remote)) {
             console.log("[Google Drive Sync] Cloud already up to date, skipping upload");
         } else {
             await uploadNotes(folderId, merged, fileId);

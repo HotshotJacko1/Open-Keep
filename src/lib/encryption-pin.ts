@@ -11,6 +11,7 @@
 // so it is never allowed to arise.
 
 import { Biometrics } from "@/lib/biometrics";
+import { requestCloudSync } from "@/lib/cloud-sync-state";
 import { changeEncryptionKey, verifyEncryptionPin } from "@/lib/note-storage";
 import { syncImageEncryption } from "@/lib/image-storage";
 import {
@@ -53,6 +54,8 @@ export const enableEncryption = async (newPin: string): Promise<void> => {
     clearAppLockPin(); // the encryption PIN is the lock PIN from now on
     setCloudKeyPushPending(true, "");
     await updateBiometricPin(newPin);
+    // The notes already in the cloud stay readable until a sync replaces them.
+    requestCloudSync();
     // Not awaited: images read correctly in either form meanwhile.
     syncImageEncryption().catch((e) => console.error("Could not encrypt stored images", e));
 };

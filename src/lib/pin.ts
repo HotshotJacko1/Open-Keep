@@ -21,6 +21,7 @@
 // through disableBiometrics(), so that copy goes too (C2-34).
 
 import { Biometrics } from "@/lib/biometrics";
+import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
 
 export const ENCRYPTION_ENABLED_KEY = "app-encryption-enabled";
 export const APP_LOCK_ENABLED_KEY = "app-lock-enabled";
@@ -146,7 +147,9 @@ export const clearAppLockPin = (): void => {
 const CLOUD_KEY_CACHE_KEY = "cloud-key-verified-payload";
 const CLOUD_KEY_PUSH_PENDING_KEY = "cloud-key-push-pending";
 
-export const getCloudKeyCache = (): string | null => localStorage.getItem(CLOUD_KEY_CACHE_KEY);
+// Normalized on reading too: Android versions up to 6.4.3 stored it with line breaks.
+export const getCloudKeyCache = (): string | null =>
+    normalizeCloudMasterKeyPayload(localStorage.getItem(CLOUD_KEY_CACHE_KEY));
 export const setCloudKeyCache = (payload: string | null): void => {
     if (payload) localStorage.setItem(CLOUD_KEY_CACHE_KEY, payload);
     else localStorage.removeItem(CLOUD_KEY_CACHE_KEY);
@@ -158,12 +161,20 @@ export const setCloudKeyCache = (payload: string | null): void => {
 // real PIN is kept in memory only, and is simply unknown after a restart.
 let pushFromPin: string | null = null;
 
+/**
+ * Goes up with every re-wrap. A sync compares it before and after, so one that was
+ * already running when the PIN changed doesn't mark the new wrap as uploaded.
+ */
+let pushRevision = 0;
+export const getCloudKeyPushRevision = (): number => pushRevision;
+
 export const isCloudKeyPushPending = (): boolean => localStorage.getItem(CLOUD_KEY_PUSH_PENDING_KEY) !== null;
 export const getCloudKeyPushFromPin = (): string | null =>
     localStorage.getItem(CLOUD_KEY_PUSH_PENDING_KEY) === "from-empty" ? "" : pushFromPin;
 
 /** `fromPin`: the PIN the key was wrapped under before this change. */
 export const setCloudKeyPushPending = (pending: boolean, fromPin?: string): void => {
+    if (pending) pushRevision++;
     // Two changes before a sync: the cloud copy still has the wrap from before the first.
     if (pending && isCloudKeyPushPending()) return;
     pushFromPin = pending ? (fromPin ?? null) : null;

@@ -1,0 +1,138 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index 92c83e9b34d6ff45e9f6571bc5e2b8f59ecfa3dc..3153260d708d5e697ce968d3ccc4c3bd71f6089d 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -50,20 +50,22 @@ function isEquivalentPosition(node, off, targetNode, targetOff) {
+   return targetNode && (scanFor(node, off, targetNode, targetOff, -1) || scanFor(node, off, targetNode, targetOff, 1));
+ }
+ var atomElements = /^(img|br|input|textarea|hr)$/i;
++// Open Keep: the isElt checks in here are from prosemirror-view 1.44.4, which
++// stops needless selection rewrites at the end of a text node.
+ function scanFor(node, off, targetNode, targetOff, dir) {
+   var _a;
+   for (;;) {
+     if (node == targetNode && off == targetOff) return true;
+     if (off == (dir < 0 ? 0 : nodeSize(node))) {
+       var parent = node.parentNode;
+-      if (!parent || !isElt(parent) || hasNodeDesc(node) || atomElements.test(node.nodeName) || node.contentEditable == "false") return false;
++      if (!parent || !isElt(parent) || isElt(node) && hasNodeDesc(node) || atomElements.test(node.nodeName) || node.contentEditable == "false") return false;
+       off = domIndex(node) + (dir < 0 ? 0 : 1);
+       node = parent;
+     } else if (isElt(node)) {
+       var child = node.childNodes[off + (dir < 0 ? -1 : 0)];
+       if (isElt(child) && child.contentEditable == "false") {
+         if ((_a = child.pmViewDesc) === null || _a === void 0 ? void 0 : _a.ignoreForSelection) off += dir;else return false;
+-      } else if (hasNodeDesc(child) || atomElements.test(child.nodeName)) {
++      } else if (isElt(child) && hasNodeDesc(child) || atomElements.test(child.nodeName)) {
+         return false;
+       } else {
+         node = child;
+@@ -2946,6 +2948,27 @@ function innerViewDesc(desc, from, to) {
+     start: start
+   };
+ }
++// Open Keep: ProseMirror draws an invisible separator image between two
++// hard breaks. Both sides of it are the same document position, but the
++// browser may put a selection end on the other side than we would.
++// Rewriting the DOM selection for that stops a touch selection drag on
++// Android, so compare range ends as if the image weren't there.
++function beforeSeparator(node, offset) {
++    var isSeparator = function isSeparator(n) { return !!n && n.nodeName == "IMG" && n.pmViewDesc instanceof BufferHackViewDesc; };
++    if (isSeparator(node) && node.parentNode) {
++        offset = domIndex(node);
++        node = node.parentNode;
++    }
++    while (offset > 0 && isElt(node) && isSeparator(node.childNodes[offset - 1]))
++        offset--;
++    return { node: node, offset: offset };
++}
++function sameRangeEnd(a, node, offset) {
++    if (!node)
++        return false;
++    var x = beforeSeparator(a.node, a.offset), y = beforeSeparator(node, offset);
++    return isEquivalentPosition(x.node, x.offset, y.node, y.offset);
++}
+ function setSelection(anchor, head, anchorDOM, headDOM, view, force) {
+   var brKludge = false;
+   if ((gecko || safari) && anchor == head) {
+@@ -2978,6 +3001,10 @@ function setSelection(anchor, head, anchorDOM, headDOM, view, force) {
+     if (_after2 && _after2.contentEditable == "false") force = true;
+   }
+   if (!(force || brKludge && safari) && isEquivalentPosition(anchorDOM.node, anchorDOM.offset, selRange.anchorNode, selRange.anchorOffset) && isEquivalentPosition(headDOM.node, headDOM.offset, selRange.focusNode, selRange.focusOffset)) return;
++    if (!force && anchor != head &&
++        sameRangeEnd(anchorDOM, selRange.anchorNode, selRange.anchorOffset) &&
++        sameRangeEnd(headDOM, selRange.focusNode, selRange.focusOffset))
++        return;
+   var domSel = view.domSelection(),
+     mouse = view.input.mouseSelecting;
+   if (mouse && mouse.affinity && anchor == head && mouse.pos == anchor) {
+diff --git a/dist/index.js b/dist/index.js
+index c6d4a1810a0087fd3c3e57572c8b09fdd277cd9a..93ad93facbd1b183c57364b06fb4ecd2934bd7ee 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -34,6 +34,8 @@ function isEquivalentPosition(node, off, targetNode, targetOff) {
+         scanFor(node, off, targetNode, targetOff, 1));
+ }
+ const atomElements = /^(img|br|input|textarea|hr)$/i;
++// Open Keep: the isElt checks in here are from prosemirror-view 1.44.4, which
++// stops needless selection rewrites at the end of a text node.
+ function scanFor(node, off, targetNode, targetOff, dir) {
+     var _a;
+     for (;;) {
+@@ -41,7 +43,7 @@ function scanFor(node, off, targetNode, targetOff, dir) {
+             return true;
+         if (off == (dir < 0 ? 0 : nodeSize(node))) {
+             let parent = node.parentNode;
+-            if (!parent || !isElt(parent) || hasNodeDesc(node) || atomElements.test(node.nodeName) ||
++            if (!parent || !isElt(parent) || isElt(node) && hasNodeDesc(node) || atomElements.test(node.nodeName) ||
+                 node.contentEditable == "false")
+                 return false;
+             off = domIndex(node) + (dir < 0 ? 0 : 1);
+@@ -55,7 +57,7 @@ function scanFor(node, off, targetNode, targetOff, dir) {
+                 else
+                     return false;
+             }
+-            else if (hasNodeDesc(child) || atomElements.test(child.nodeName)) {
++            else if (isElt(child) && hasNodeDesc(child) || atomElements.test(child.nodeName)) {
+                 return false;
+             }
+             else {
+@@ -3045,6 +3047,27 @@ function innerViewDesc(desc, from, to, start = 0) {
+     }
+     return { desc, start };
+ }
++// Open Keep: ProseMirror draws an invisible separator image between two
++// hard breaks. Both sides of it are the same document position, but the
++// browser may put a selection end on the other side than we would.
++// Rewriting the DOM selection for that stops a touch selection drag on
++// Android, so compare range ends as if the image weren't there.
++function beforeSeparator(node, offset) {
++    let isSeparator = n => !!n && n.nodeName == "IMG" && n.pmViewDesc instanceof BufferHackViewDesc;
++    if (isSeparator(node) && node.parentNode) {
++        offset = domIndex(node);
++        node = node.parentNode;
++    }
++    while (offset > 0 && isElt(node) && isSeparator(node.childNodes[offset - 1]))
++        offset--;
++    return { node, offset };
++}
++function sameRangeEnd(a, node, offset) {
++    if (!node)
++        return false;
++    let x = beforeSeparator(a.node, a.offset), y = beforeSeparator(node, offset);
++    return isEquivalentPosition(x.node, x.offset, y.node, y.offset);
++}
+ function setSelection(anchor, head, anchorDOM, headDOM, view, force) {
+     let brKludge = false;
+     // On Firefox, using Selection.collapse to put the cursor after a
+@@ -3086,6 +3109,10 @@ function setSelection(anchor, head, anchorDOM, headDOM, view, force) {
+         isEquivalentPosition(anchorDOM.node, anchorDOM.offset, selRange.anchorNode, selRange.anchorOffset) &&
+         isEquivalentPosition(headDOM.node, headDOM.offset, selRange.focusNode, selRange.focusOffset))
+         return;
++    if (!force && anchor != head &&
++        sameRangeEnd(anchorDOM, selRange.anchorNode, selRange.anchorOffset) &&
++        sameRangeEnd(headDOM, selRange.focusNode, selRange.focusOffset))
++        return;
+     let domSel = view.domSelection(), mouse = view.input.mouseSelecting;
+     if (mouse && mouse.affinity && anchor == head && mouse.pos == anchor) {
+         let { affinity } = mouse;

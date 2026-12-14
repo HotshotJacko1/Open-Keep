@@ -12,6 +12,7 @@ import {
     type DragMoveEvent,
     type DragOverEvent,
     type DragStartEvent,
+    type KeyboardSensorOptions,
     type ScreenReaderInstructions,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -22,6 +23,15 @@ import { noteCollision, placeNear, type DropSide } from "@/lib/note-drag";
 export const NOTE_LONG_PRESS_MS = 500;
 // Past this, a press is a drag, not a long-press (use-long-press cancels at 10px).
 const MOVE_TOLERANCE_PX = 8;
+
+// Constants, not written inline in the hook: new options on every render give
+// every card new drag listeners, and so redraw all of them (see NoteCard's memo).
+const MOUSE_OPTIONS = { activationConstraint: { distance: 6 } };
+const TOUCH_OPTIONS = { activationConstraint: { delay: NOTE_LONG_PRESS_MS, tolerance: MOVE_TOLERANCE_PX } };
+const KEYBOARD_OPTIONS: KeyboardSensorOptions = {
+    coordinateGetter: sortableKeyboardCoordinates,
+    keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
+};
 
 interface DragState {
     activeId: string;
@@ -81,12 +91,9 @@ export function useNoteReorder({ getNote, isSelected, onSelect, onDrop }: Option
     }, []);
 
     const sensors = useSensors(
-        useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: NOTE_LONG_PRESS_MS, tolerance: MOVE_TOLERANCE_PX } }),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
-            keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
-        })
+        useSensor(MouseSensor, MOUSE_OPTIONS),
+        useSensor(TouchSensor, TOUCH_OPTIONS),
+        useSensor(KeyboardSensor, KEYBOARD_OPTIONS)
     );
 
     const handleLongPress = useCallback((id: string) => {

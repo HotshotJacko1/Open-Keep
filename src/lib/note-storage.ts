@@ -608,7 +608,9 @@ export const exportMasterKey = async (pin: string): Promise<string> => {
   }
   try {
     const result = await NoteStorage.exportMasterKey({ pin: effectivePin });
-    return result.payload;
+    const payload = normalizeCloudMasterKeyPayload(result.payload);
+    if (!payload) throw new Error("The exported master key is empty");
+    return payload;
   } catch (error) {
     console.error("Error exporting master key:", error);
     throw error;

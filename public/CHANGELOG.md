@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.4.4] - 2026-12-14
+
+### Fixed
+- Turning on encryption now encrypts notes already in the cloud.
+- WebDAV sync on phones no longer fails after setup.
+- iPhone and iPad can sync with an Android device's notes.
+- Android: sync no longer asks for your PIN unnecessarily.
+- Android: an interrupted "Keep Local" sync now finishes.
+- Large libraries no longer freeze when opening or saving notes.
+- Long checklists open and edit without freezing.
+- Android: text selection can now cross blank lines.
+
 ## [6.4.3] - 2026-12-10
 
 ### Fixed

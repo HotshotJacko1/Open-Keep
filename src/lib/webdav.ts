@@ -2,9 +2,9 @@
 import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
 import { encryptData, decryptData } from "@/lib/note-storage";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
-import { parseSyncData, serializeSyncData } from "@/lib/sync-data";
+import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
 import { configuredWebDavUrl, getRuntimeConfig } from "@/lib/runtime-config";
-import { emptySyncData, isSameSyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
+import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { isDesktopApp } from "@/lib/platform";
 
 /**
@@ -184,6 +184,28 @@ const findHeader = (headers: Record<string, string> | undefined, name: string): 
     return null;
 };
 
+/** Base64, as both files hold when they're a JSON string. `\n` escapes may be left in it (see below). */
+const UNQUOTED_BASE64 = /^(?:[A-Za-z0-9+/=\s]|\\n)+$/;
+
+/**
+ * The file's text from a CapacitorHttp response (C1-30). Whatever `responseType`
+ * says, CapacitorHttp parses a response labelled application/json, as Apache,
+ * nginx and rclone label .json files, so a JSON string (the wrapped key, or
+ * encrypted notes) arrives without its quotes. This puts them back.
+ *
+ * Android only cuts the quotes off and leaves escapes as they were, and its
+ * wrapped key contains `\n` escapes, so JSON.stringify would escape them twice.
+ * iOS really parses the string. Keep the content type check as narrow as
+ * Capacitor's own: any other type arrives untouched.
+ */
+const nativeResponseBody = (data: unknown, contentType: string | null): string => {
+    if (data == null) return "";
+    if (typeof data !== "string") return JSON.stringify(data);
+    const wasParsed = (contentType ?? "").toLowerCase().includes("application/json");
+    if (!wasParsed || !UNQUOTED_BASE64.test(data)) return data;
+    return Capacitor.getPlatform() === "android" ? `"${data}"` : JSON.stringify(data);
+};
+
 /**
  * One request. Never throws for an HTTP status: callers decide what each one
  * means. Throws only when the server can't be reached at all.
@@ -223,12 +245,9 @@ const webDavRequest = async (
             const detail = (error as Error | undefined)?.message;
             throw new Error(`Couldn't reach the WebDAV server.${detail ? ` (${detail})` : ""}`, { cause: error });
         }
-        const body = typeof response.data === "string"
-            ? response.data
-            : response.data != null ? JSON.stringify(response.data) : "";
         return {
             status: response.status,
-            body,
+            body: nativeResponseBody(response.data, findHeader(response.headers, "content-type")),
             etag: findHeader(response.headers, "etag"),
             lastModified: findHeader(response.headers, "last-modified"),
         };
@@ -352,8 +371,7 @@ export const checkWebDavMasterKey = async (): Promise<{ exists: boolean; payload
     return { exists: true, payload: normalizeCloudMasterKeyPayload(payload) };
 };
 
-interface RemoteNotes {
-    data: SyncData;
+interface RemoteNotes extends CloudNotes {
     /** False when the file isn't there yet. */
     exists: boolean;
     /** The version that was read, for a conditional write. Null when the server gave none usable. */
@@ -364,11 +382,12 @@ interface RemoteNotes {
 
 const downloadNotes = async (config: WebDavConfig): Promise<RemoteNotes> => {
     const response = await webDavRequest(config, "GET", folderUrlFor(config) + NOTES_FILE_NAME);
-    if (response.status === 404) return { data: emptySyncData(), exists: false, etag: null, lastModified: null };
+    if (response.status === 404) return { data: emptySyncData(), readable: false, exists: false, etag: null, lastModified: null };
     if (!isOk(response.status)) throw new WebDavHttpError(response.status);
 
     const text = response.body;
     let result: unknown;
+    let readable = false;
     if (text.startsWith('"') && text.endsWith('"')) {
         const decryptedText = await decryptData(JSON.parse(text));
         try {
@@ -378,8 +397,9 @@ const downloadNotes = async (config: WebDavConfig): Promise<RemoteNotes> => {
         }
     } else {
         result = JSON.parse(text);
+        readable = true;
     }
-    return { data: await parseSyncData(result), exists: true, etag: strongEtag(response.etag), lastModified: response.lastModified };
+    return { data: await parseSyncData(result), readable, exists: true, etag: strongEtag(response.etag), lastModified: response.lastModified };
 };
 
 /**
@@ -463,7 +483,7 @@ export const syncNotesWithWebDav = async (
             await uploadMasterKey(config, masterKeyPayload);
             keyUploaded = true;
         }
-        if (isSameSyncData(merged, remote.data)) {
+        if (isCloudCopyCurrent(merged, remote)) {
             console.log("[WebDAV Sync] Cloud already up to date, skipping upload");
             return merged;
         }

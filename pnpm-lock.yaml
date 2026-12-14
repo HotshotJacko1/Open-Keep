@@ -8,6 +8,9 @@ patchedDependencies:
   '@capgo/capacitor-social-login@8.3.22':
     hash: 8b6b4d20d824b6fb4389846e20bcf113390e8739522adf1687f60e5ad29d2a96
     path: patches/@capgo__capacitor-social-login@8.3.22.patch
+  prosemirror-view@1.44.3:
+    hash: 9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482
+    path: patches/prosemirror-view@1.44.3.patch
 
 importers:
 
@@ -7003,7 +7006,7 @@ snapshots:
       prosemirror-state: 1.4.4
       prosemirror-tables: 1.8.5
       prosemirror-transform: 1.12.8
-      prosemirror-view: 1.44.3
+      prosemirror-view: 1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482)
 
   '@tiptap/react@3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react-dom@18.3.6(@types/react@18.3.20))(@types/react@18.3.20)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:
@@ -8852,20 +8855,20 @@ snapshots:
     dependencies:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.12.8
-      prosemirror-view: 1.44.3
+      prosemirror-view: 1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482)
 
   prosemirror-gapcursor@1.4.1:
     dependencies:
       prosemirror-keymap: 1.2.3
       prosemirror-model: 1.25.12
       prosemirror-state: 1.4.4
-      prosemirror-view: 1.44.3
+      prosemirror-view: 1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482)
 
   prosemirror-history@1.5.3:
     dependencies:
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.12.8
-      prosemirror-view: 1.44.3
+      prosemirror-view: 1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482)
       rope-sequence: 1.3.4
 
   prosemirror-inputrules@1.5.1:
@@ -8892,7 +8895,7 @@ snapshots:
     dependencies:
       prosemirror-model: 1.25.12
       prosemirror-transform: 1.12.8
-      prosemirror-view: 1.44.3
+      prosemirror-view: 1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482)
 
   prosemirror-tables@1.8.5:
     dependencies:
@@ -8900,13 +8903,13 @@ snapshots:
       prosemirror-model: 1.25.12
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.12.8
-      prosemirror-view: 1.44.3
+      prosemirror-view: 1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482)
 
   prosemirror-transform@1.12.8:
     dependencies:
       prosemirror-model: 1.25.12
 
-  prosemirror-view@1.44.3:
+  prosemirror-view@1.44.3(patch_hash=9b51b4b24a51c231021f71ea2d939d24ce5ae7f1f5acbff2cfcf961c711e7482):
     dependencies:
       prosemirror-model: 1.25.12
       prosemirror-state: 1.4.4

@@ -39,6 +39,7 @@ vi.mock("@/lib/pin", () => ({
     setEncryptionEnabled: () => {},
     getCloudKeyCache: () => null,
     getCloudKeyPushFromPin: () => null,
+    getCloudKeyPushRevision: () => 0,
     getSessionPin: () => "",
     isCloudKeyPushPending: () => false,
     isEncryptionEnabled: () => false,

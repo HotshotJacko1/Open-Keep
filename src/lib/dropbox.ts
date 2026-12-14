@@ -1,8 +1,8 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { encryptData, decryptData } from "@/lib/note-storage";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
-import { parseSyncData, serializeSyncData } from "@/lib/sync-data";
-import { emptySyncData, isSameSyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
+import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
+import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { Dropbox, DropboxAuth } from "dropbox";
 import { usesAppSignInRedirect } from "@/lib/platform";
 
@@ -76,7 +76,7 @@ export const getAuthenticationUrl = async () => {
         state, // state — checked by consumeOAuthState on the way back
         'code', // response_type
         'offline', // tokenAccessType — returns a refresh token alongside the short-lived access token
-        ['account_info.read', 'files.metadata.read', 'files.metadata.write', 'files.content.read', 'files.content.write'], // scope
+        ['account_info.read', 'files.metadata.read', 'files.content.read', 'files.content.write'], // scope
         undefined, // includeGrantedScopes
         true // usePKCE
     );
@@ -167,7 +167,7 @@ export const checkDropboxMasterKey = async (): Promise<{ exists: boolean, payloa
     }
 };
 
-const downloadNotes = async (): Promise<SyncData> => {
+const downloadNotes = async (): Promise<CloudNotes> => {
     if (!dbx) throw new Error("Dropbox not initialized");
 
     try {
@@ -176,6 +176,7 @@ const downloadNotes = async (): Promise<SyncData> => {
         const text = await blob.text();
 
         let result: unknown;
+        let readable = false;
         try {
             if (text.startsWith('"') && text.endsWith('"')) {
                 const parsedString = JSON.parse(text);
@@ -187,16 +188,17 @@ const downloadNotes = async (): Promise<SyncData> => {
                 }
             } else {
                 result = JSON.parse(text);
+                readable = true;
             }
         } catch (e) {
             console.warn("Could not decrypt Dropbox payload.", e);
             throw e;
         }
 
-        return await parseSyncData(result);
+        return { data: await parseSyncData(result), readable };
     } catch (error: unknown) {
         if (isDropboxNotFound(error)) {
-            return emptySyncData();
+            return { data: emptySyncData(), readable: false };
         }
         console.error("Error downloading notes from Dropbox:", error);
         throw error;
@@ -277,10 +279,10 @@ export const syncNotesWithDropbox = async (
 
     // If Keep Cloud, download remote notes only (local was wiped before import)
     if (forceResolution === "cloud") {
-        return takeSide(await downloadNotes());
+        return takeSide((await downloadNotes()).data);
     }
 
-    let remote: SyncData;
+    let remote: CloudNotes;
     try {
         remote = await downloadNotes();
     } catch (e) {
@@ -288,13 +290,13 @@ export const syncNotesWithDropbox = async (
         throw e;
     }
 
-    const merged = mergeSyncData({ local, remote, lastSyncStartedAt, now: Date.now(), logTag: "[Dropbox Sync]" });
+    const merged = mergeSyncData({ local, remote: remote.data, lastSyncStartedAt, now: Date.now(), logTag: "[Dropbox Sync]" });
 
     if (masterKeyPayload) {
         await uploadMasterKey(masterKeyPayload);
     }
     // A missing file downloads as empty, so this only skips when both sides are empty too.
-    if (isSameSyncData(merged, remote)) {
+    if (isCloudCopyCurrent(merged, remote)) {
         console.log("[Dropbox Sync] Cloud already up to date, skipping upload");
     } else {
         await uploadNotes(merged);

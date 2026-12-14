@@ -1,5 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { toast } from "sonner";
 import { cn, safeRandomUUID } from "@/lib/utils";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -194,7 +194,9 @@ interface SortableListItemProps {
     disabled?: boolean;
 }
 
-const SortableListItem: React.FC<SortableListItemProps> = ({
+// Both kinds of row are memoised, so typing in one doesn't redraw the rest. Their
+// handlers must therefore never change: see rowHandlers in ChecklistEditor.
+const SortableListItem = React.memo<SortableListItemProps>(({
     item,
     onUpdateItem,
     onRemoveItem,
@@ -266,19 +268,6 @@ const SortableListItem: React.FC<SortableListItemProps> = ({
         touchStartRef.current = null;
     };
 
-    const adjustHeight = () => {
-        const textarea = textareaRef.current;
-        if (textarea) {
-            textarea.style.height = 'auto';
-            textarea.style.height = `${textarea.scrollHeight}px`;
-        }
-    };
-
-    useEffect(() => {
-        adjustHeight();
-    }, [item.content]);
-
-    // Adjust height on initial render/focus if needed
     useEffect(() => {
         if (autoFocus && textareaRef.current) {
             textareaRef.current.focus();
@@ -339,7 +328,6 @@ const SortableListItem: React.FC<SortableListItemProps> = ({
                     onChange={(e) => {
                         if (handleChangeValue(e.target.value, e.target.selectionStart ?? e.target.value.length)) return;
                         onUpdateItem(item.id, e.target.value);
-                        adjustHeight();
                     }}
                     onPaste={handlePaste}
                     onKeyDown={(e) => {
@@ -408,9 +396,10 @@ const SortableListItem: React.FC<SortableListItemProps> = ({
             </div>
         </div>
     );
-};
+});
+SortableListItem.displayName = "SortableListItem";
 
-const CheckedListItem: React.FC<SortableListItemProps> = ({
+const CheckedListItem = React.memo<SortableListItemProps>(({
     item,
     onUpdateItem,
     onRemoveItem,
@@ -473,18 +462,6 @@ const CheckedListItem: React.FC<SortableListItemProps> = ({
         touchStartRef.current = null;
     };
 
-    const adjustHeight = () => {
-        const textarea = textareaRef.current;
-        if (textarea) {
-            textarea.style.height = 'auto';
-            textarea.style.height = `${textarea.scrollHeight}px`;
-        }
-    };
-
-    useEffect(() => {
-        adjustHeight();
-    }, [item.content]);
-
     useEffect(() => {
         if (autoFocus && textareaRef.current) {
             textareaRef.current.focus();
@@ -519,7 +496,6 @@ const CheckedListItem: React.FC<SortableListItemProps> = ({
                     onChange={(e) => {
                         if (handleChangeValue(e.target.value, e.target.selectionStart ?? e.target.value.length)) return;
                         onUpdateItem(item.id, e.target.value);
-                        adjustHeight();
                     }}
                     onPaste={handlePaste}
                     onKeyDown={(e) => {
@@ -588,7 +564,24 @@ const CheckedListItem: React.FC<SortableListItemProps> = ({
             </div>
         </div>
     );
-};
+});
+CheckedListItem.displayName = "CheckedListItem";
+
+// Rows drawn straight away, more than fills a screen, and how many are added per
+// frame after that. Drawing a list of hundreds in one go froze phones for seconds.
+const FIRST_ROWS = 40;
+const ROWS_PER_STEP = 40;
+
+/**
+ * The ids in a comma-separated list, as the same array until one is added,
+ * removed or moved: dnd-kit redraws every row when it gets a new array.
+ */
+const useStableIds = (joined: string): string[] =>
+    useMemo(() => (joined === "" ? [] : joined.split(",")), [joined]);
+
+type RowHandlers = Required<Pick<SortableListItemProps,
+    "onUpdateItem" | "onRemoveItem" | "onToggleItem" | "onEnter" | "onIndent" | "onOutdent" |
+    "onBackspace" | "onDeleteAtEnd" | "onMultilineText">>;
 
 export type ChecklistItemsUpdate = ChecklistItem[] | ((prev: ChecklistItem[]) => ChecklistItem[]);
 
@@ -1101,6 +1094,59 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
     const checklistDisplay = groupChecklistForDisplay(checklistItems);
     const checkedItemCount = checklistDisplay.checked.filter(row => row.kind === 'item').length;
 
+    // The handlers above are new functions on every render, as they read the
+    // current items. The rows get these instead, which stay the same and call
+    // whichever is current.
+    const latestHandlers = useRef<RowHandlers>(null!);
+    // eslint-disable-next-line react-hooks/refs -- latest-value ref: the stable handlers below must reach the current ones
+    latestHandlers.current = {
+        onUpdateItem: handleUpdateItem,
+        onRemoveItem: handleRemoveItem,
+        onToggleItem: handleToggleItem,
+        onEnter: handleInsertItemAfter,
+        onIndent: handleIndent,
+        onOutdent: handleOutdent,
+        onBackspace: handleBackspaceItem,
+        onDeleteAtEnd: handleDeleteAtEndItem,
+        onMultilineText: handleMultilineItemText,
+    };
+    const rowHandlers = useMemo<RowHandlers>(() => ({
+        onUpdateItem: (...args) => latestHandlers.current.onUpdateItem(...args),
+        onRemoveItem: (...args) => latestHandlers.current.onRemoveItem(...args),
+        onToggleItem: (...args) => latestHandlers.current.onToggleItem(...args),
+        onEnter: (...args) => latestHandlers.current.onEnter(...args),
+        onIndent: (...args) => latestHandlers.current.onIndent(...args),
+        onOutdent: (...args) => latestHandlers.current.onOutdent(...args),
+        onBackspace: (...args) => latestHandlers.current.onBackspace(...args),
+        onDeleteAtEnd: (...args) => latestHandlers.current.onDeleteAtEnd(...args),
+        onMultilineText: (...args) => latestHandlers.current.onMultilineText(...args),
+    }), []);
+
+    const sortableIds = useStableIds(
+        checklistDisplay.unchecked.flatMap(row => row.kind === 'item' ? [row.item.id] : []).join(",")
+    );
+
+    // Unticked rows first, then ticked ones, a step per frame. Goes at least as
+    // far as the row being focused, so it's always there to focus.
+    const [rowLimit, setRowLimit] = useState(FIRST_ROWS);
+    const uncheckedCount = checklistDisplay.unchecked.length;
+    const rowCount = uncheckedCount + (showChecked ? checklistDisplay.checked.length : 0);
+    const focusRow = focusItemId === null ? -1 : [...checklistDisplay.unchecked, ...checklistDisplay.checked]
+        .findIndex(row => row.kind === 'item' && row.item.id === focusItemId);
+    const rowsShown = Math.max(rowLimit, focusRow + 1);
+    useEffect(() => {
+        if (rowLimit >= rowCount) return;
+        // A timeout after the frame, so each step is painted and taps get a turn.
+        let timer: ReturnType<typeof setTimeout>;
+        const frame = requestAnimationFrame(() => {
+            timer = setTimeout(() => setRowLimit(limit => limit + ROWS_PER_STEP), 0);
+        });
+        return () => {
+            cancelAnimationFrame(frame);
+            clearTimeout(timer);
+        };
+    }, [rowLimit, rowCount]);
+
     return (
         <div ref={checklistRef} data-checklist-editor="" className={cn("flex flex-col", className)}>
             <DndContext
@@ -1109,27 +1155,19 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
                 onDragEnd={handleDragEnd}
             >
                 <SortableContext
-                    items={checklistDisplay.unchecked.flatMap(row => row.kind === 'item' ? [row.item.id] : [])}
+                    items={sortableIds}
                     strategy={verticalListSortingStrategy}
                 >
                     {/* eslint-disable-next-line react-hooks/refs -- leading stray lines are kept in a ref alongside checklist state, which re-renders on change */}
                     {renderStrayLines(null, leadingLinesRef.current, false)}
-                    {checklistDisplay.unchecked.map((row) => row.kind === 'parent' ? (
+                    {checklistDisplay.unchecked.slice(0, rowsShown).map((row) => row.kind === 'parent' ? (
                         <ParentHeaderRow key={`parent-${row.item.id}`} item={row.item} />
                     ) : (
                         <React.Fragment key={row.item.id}>
                             <SortableListItem
                                 item={row.item}
                                 displayIndented={row.indented}
-                                onUpdateItem={handleUpdateItem}
-                                onRemoveItem={handleRemoveItem}
-                                onToggleItem={handleToggleItem}
-                                onEnter={handleInsertItemAfter}
-                                onIndent={handleIndent}
-                                onOutdent={handleOutdent}
-                                onBackspace={handleBackspaceItem}
-                                onDeleteAtEnd={handleDeleteAtEndItem}
-                                onMultilineText={handleMultilineItemText}
+                                {...rowHandlers}
                                 autoFocus={row.item.id === focusItemId}
                                 disabled={disabled}
                             />
@@ -1191,22 +1229,14 @@ export const ChecklistEditor: React.FC<ChecklistEditorProps> = ({
 
                     {showChecked && (
                         <div className="flex flex-col">
-                            {checklistDisplay.checked.map((row) => row.kind === 'parent' ? (
+                            {checklistDisplay.checked.slice(0, Math.max(0, rowsShown - uncheckedCount)).map((row) => row.kind === 'parent' ? (
                                 <ParentHeaderRow key={`parent-${row.item.id}`} item={row.item} />
                             ) : (
                                 <React.Fragment key={row.item.id}>
                                     <CheckedListItem
                                         item={row.item}
                                         displayIndented={row.indented}
-                                        onUpdateItem={handleUpdateItem}
-                                        onRemoveItem={handleRemoveItem}
-                                        onToggleItem={handleToggleItem}
-                                        onEnter={handleInsertItemAfter}
-                                        onIndent={handleIndent}
-                                        onOutdent={handleOutdent}
-                                        onBackspace={handleBackspaceItem}
-                                        onDeleteAtEnd={handleDeleteAtEndItem}
-                                        onMultilineText={handleMultilineItemText}
+                                        {...rowHandlers}
                                         autoFocus={row.item.id === focusItemId}
                                         disabled={disabled}
                                     />

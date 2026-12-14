@@ -12,6 +12,16 @@ const syncStateByProvider: Record<CloudSyncProvider, boolean> = {
     webdav: false,
 };
 
+/**
+ * Fired on window when something other than a note edit needs the cloud copy updated
+ * now. Index.tsx runs the sync, once any sync already under way has finished.
+ */
+export const CLOUD_SYNC_REQUESTED_EVENT = "open-keep-cloud-sync-requested";
+
+export const requestCloudSync = (): void => {
+    window.dispatchEvent(new Event(CLOUD_SYNC_REQUESTED_EVENT));
+};
+
 /** Update syncing state for a provider; broadcast to every hook instance. */
 export const setCloudSyncState = (provider: CloudSyncProvider, isSyncing: boolean): void => {
     if (syncStateByProvider[provider] === isSyncing) return;
