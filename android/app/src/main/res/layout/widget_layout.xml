@@ -23,13 +23,13 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:src="@drawable/ic_widget_plus"
-            android:contentDescription="New text note" />
+            android:contentDescription="@string/widget_new_text_note" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="New Note"
+            android:text="@string/widget_new_note"
             android:textSize="11sp"
             android:textColor="@color/widget_label"
             android:fontFamily="sans-serif-medium" />
@@ -61,13 +61,13 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:src="@drawable/ic_widget_checkbox"
-            android:contentDescription="New list note" />
+            android:contentDescription="@string/widget_new_list_note" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="New List"
+            android:text="@string/widget_new_list"
             android:textSize="11sp"
             android:textColor="@color/widget_label"
             android:fontFamily="sans-serif-medium" />

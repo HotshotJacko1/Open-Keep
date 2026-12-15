@@ -3,6 +3,8 @@ import SwiftUI
 
 struct NewNoteWidgetEntry: TimelineEntry {
     let date: Date
+    /// The app's language, read when the entry is made.
+    var text = AppText.current
 }
 
 struct NewNoteWidgetProvider: TimelineProvider {
@@ -33,7 +35,7 @@ struct NewNoteWidgetEntryView: View {
                     Image(systemName: "plus")
                         .font(.system(size: 24, weight: .medium))
                         .foregroundColor(WidgetPalette.icon)
-                    Text("New Note")
+                    Text(entry.text("New Note"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(WidgetPalette.textSecondary)
                 }
@@ -52,7 +54,7 @@ struct NewNoteWidgetEntryView: View {
                     Image(systemName: "checkmark.square")
                         .font(.system(size: 24, weight: .medium))
                         .foregroundColor(WidgetPalette.icon)
-                    Text("New List")
+                    Text(entry.text("New List"))
                         .font(.system(size: 11, weight: .medium))
                         .foregroundColor(WidgetPalette.textSecondary)
                 }
@@ -71,7 +73,7 @@ struct NewNoteWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: NewNoteWidgetProvider()) { entry in
-            NewNoteWidgetEntryView(entry: entry)
+            NewNoteWidgetEntryView(entry: entry).inDirection(of: entry.text)
         }
         .configurationDisplayName("New Note")
         .description("Quickly create new text or list notes")

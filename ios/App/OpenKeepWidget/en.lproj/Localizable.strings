@@ -1,0 +1,6 @@
+/* English is the key everywhere else (AppText.swift), so only the plurals are here. */
+
+"%lld notes_one" = "%lld note";
+"%lld notes_other" = "%lld notes";
+"+%lld more items_one" = "+%lld more item";
+"+%lld more items_other" = "+%lld more items";

@@ -349,12 +349,16 @@ public class NoteStoragePlugin: CAPPlugin, CAPBridgedPlugin {
         @objc func setWidgetOptions(_ call: CAPPluginCall) {
             let theme = call.getString("theme") ?? "system"
             let sort = call.getString("sort") ?? "recent"
+            // The Language setting: "system" or a code. The widgets' AppText reads it.
+            let language = call.getString("language") ?? "system"
             if let defaults = UserDefaults(suiteName: SharedAppGroup.appGroupIdentifier) {
                 let oldTheme = defaults.string(forKey: "widget_theme") ?? "system"
                 let oldSort = defaults.string(forKey: "widget_sort") ?? "recent"
-                if theme != oldTheme || sort != oldSort {
+                let oldLanguage = defaults.string(forKey: "widget_language") ?? "system"
+                if theme != oldTheme || sort != oldSort || language != oldLanguage {
                     defaults.set(theme, forKey: "widget_theme")
                     defaults.set(sort, forKey: "widget_sort")
+                    defaults.set(language, forKey: "widget_language")
                     WidgetRefresher.refreshAllWidgets()
                 }
             }

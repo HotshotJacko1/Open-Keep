@@ -44,6 +44,11 @@ struct AppGroupHelper {
         sharedDefaults?.string(forKey: "widget_theme") ?? "system"
     }
 
+    /// The app's Language setting: "system" or a code from src/i18n/languages.ts (see AppText).
+    static var widgetLanguage: String {
+        sharedDefaults?.string(forKey: "widget_language") ?? "system"
+    }
+
     /// Whether the app sorts its notes A-Z rather than by last edit.
     static var sortsAlphabetically: Bool {
         sharedDefaults?.string(forKey: "widget_sort") == "alphabetical"

@@ -411,3 +411,34 @@
   .dark .note-swatch {
     background-color: var(--note-tint-dark);
   }
+
+/* Arabic, and any other language written from right to left. Most of the layout
+   turns round by itself, through Tailwind's start/end classes and <html dir>.
+   This is the rest. See docs/I18N.md. */
+
+/* Names, labels and notes people typed, with dir="auto" on the same element.
+   Their own direction decides where a long one is cut off; the app's decides
+   which edge they line up with. */
+.own-words { text-align: left; }
+[dir="rtl"] .own-words { text-align: right; }
+
+/* Arabic letters join up: spacing tears words apart, and there is no italic. */
+[lang="ar"] * { letter-spacing: 0 !important; }
+[lang="ar"] .italic { font-style: normal; }
+
+/* src/components/ui is installed, not edited, and uses left and right. */
+[dir="rtl"] [role="dialog"] > button.absolute.right-4,
+[dir="rtl"] [role="alertdialog"] > button.absolute.right-4 { left: 1rem; right: auto; }
+[dir="rtl"] [role="dialog"] > button.absolute.right-2 { left: 0.5rem; right: auto; }
+[dir="rtl"] :is([class*="space-x-"]) > * { --tw-space-x-reverse: 1; }
+[dir="rtl"] [role="menuitemcheckbox"].pl-8,
+[dir="rtl"] [role="menuitemradio"].pl-8 { padding-left: 0.5rem; padding-right: 2rem; }
+[dir="rtl"] [role="menuitemcheckbox"] > span.absolute.left-2,
+[dir="rtl"] [role="menuitemradio"] > span.absolute.left-2 { left: auto; right: 0.5rem; }
+[dir="rtl"] [role="menuitem"] > svg.ml-auto { margin-left: 0; margin-right: auto; transform: scaleX(-1); }
+/* The switch's handle moves with translate-x, which doesn't turn round: lay it out as in English, then
+   mirror it, so off is on the right and on is on the left. */
+[dir="rtl"] button[role="switch"] { direction: ltr; transform: scaleX(-1); }
+@media (min-width: 640px) {
+  [dir="rtl"] .sm\:text-left { text-align: right; }
+}

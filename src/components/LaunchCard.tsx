@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useCallback, useEffect, useState } from "react";
+import { t } from "@/i18n";
 import ChangelogDialog from "./ChangelogDialog";
 import FeedbackDialog from "./FeedbackDialog";
 import PromptCard from "./PromptCard";
@@ -16,7 +17,11 @@ import {
 import { isUsageReportingEnabled } from "@/lib/build-flavor";
 import { submitFeedback } from "@/lib/usage-reporting";
 import { isPlayBillingAvailable } from "@/lib/play-billing";
-import { readCachedEntitlements, refreshPurchases } from "@/lib/subscriptions";
+import {
+  ENTITLEMENTS_CHANGED_EVENT,
+  readCachedEntitlements,
+  refreshPurchases,
+} from "@/lib/subscriptions";
 
 type LaunchCardKind = "update" | "feedback" | "support" | null;
 
@@ -75,6 +80,21 @@ const LaunchCard: React.FC = () => {
     setCard(null);
   }, []);
 
+  // The card was picked from what this device last remembered, so a Supporter on
+  // a new install (or after clearing data) isn't known until Play answers. Drop
+  // the card as soon as it does.
+  useEffect(() => {
+    if (card !== "support") return;
+    const dropIfSupporter = () => {
+      if (!readCachedEntitlements().supporter) return;
+      launchCard = null;
+      setLeaving(true);
+    };
+    dropIfSupporter();
+    window.addEventListener(ENTITLEMENTS_CHANGED_EVENT, dropIfSupporter);
+    return () => window.removeEventListener(ENTITLEMENTS_CHANGED_EVENT, dropIfSupporter);
+  }, [card]);
+
   // A remount within the delay (e.g. a layout switch) re-arms it; the launch is
   // only used up once the dialog actually opens.
   useEffect(() => {
@@ -96,28 +116,28 @@ const LaunchCard: React.FC = () => {
     <>
       {card === "update" && (
         <PromptCard
-          title="App updated"
+          title={t("App updated")}
           leaving={leaving}
           onLeft={left}
-          secondaryLabel="Dismiss"
+          secondaryLabel={t("Dismiss")}
           onSecondary={closeUpdate}
-          primaryLabel="What's New"
+          primaryLabel={t("What's New")}
           onPrimary={() => {
             closeUpdate();
             setIsChangelogOpen(true);
           }}
         >
-          Open Keep was just updated to {__APP_VERSION__}. Would you like to see the release notes?
+          {t("Open Keep was just updated to {{version}}. Would you like to see the release notes?", { version: __APP_VERSION__ })}
         </PromptCard>
       )}
       {card === "support" && (
         <PromptCard
-          title="Enjoying Open Keep?"
+          title={t("Enjoying Open Keep?")}
           leaving={leaving}
           onLeft={left}
-          secondaryLabel="Maybe later"
+          secondaryLabel={t("Maybe later")}
           onSecondary={hide}
-          primaryLabel={isPlayBillingAvailable() ? "Support" : "Donate"}
+          primaryLabel={isPlayBillingAvailable() ? t("Support") : t("Donate")}
           onPrimary={() => {
             snoozeLaunchPrompt(SUPPORT_PROMPT, AFTER_DONATE_DELAY_MS);
             hide();
@@ -127,8 +147,8 @@ const LaunchCard: React.FC = () => {
           }}
         >
           {isPlayBillingAvailable()
-            ? "Open Keep is free and open source. Becoming a Supporter helps keep it that way."
-            : "Open Keep is free and open source. A donation helps keep it that way."}
+            ? t("Open Keep is free and open source. Becoming a Supporter helps keep it that way.")
+            : t("Open Keep is free and open source. A donation helps keep it that way.")}
         </PromptCard>
       )}
       <ChangelogDialog

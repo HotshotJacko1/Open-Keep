@@ -649,11 +649,13 @@ class NoteStoragePlugin : Plugin() {
         val options = WidgetOptions(
             theme = call.getString("theme") ?: WidgetOptions.THEME_SYSTEM,
             sort = call.getString("sort") ?: WidgetOptions.SORT_RECENT,
+            language = call.getString("language") ?: WidgetOptions.LANGUAGE_SYSTEM,
         )
         if (options != WidgetOptions.load(context)) {
             options.save(context)
             refreshWidgets()
-            // Not in refreshWidgets: the New Note widget shows no notes.
+            // Not in refreshWidgets: the New Note widget shows no notes, but has
+            // a theme and text in the app's language.
             sendWidgetUpdate(NewNoteWidget::class.java)
         }
         call.resolve()

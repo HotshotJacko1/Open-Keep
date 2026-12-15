@@ -81,7 +81,11 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                 }
             }
 
-            WidgetContent(context, WidgetPalette(context, WidgetOptions.observe(context).theme), loaded.note, loaded.noteId)
+            val options = WidgetOptions.observe(context)
+            val text = AppLanguage.localized(context, options.language)
+            AppLanguage.InDirection(context, text) {
+                WidgetContent(context, text, WidgetPalette(context, options.theme), loaded.note, loaded.noteId)
+            }
         }
     }
 
@@ -105,19 +109,26 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val text = AppLanguage.localized(context)
+        val content = text.getString(R.string.widget_preview_this_is_a_preview) +
+            "\n- [ ] " + text.getString(R.string.widget_preview_milk) +
+            "\n- [x] " + text.getString(R.string.widget_preview_eggs)
         val fakeNote = NoteEntity(
-            id = "preview", title = "Shopping List", content = "This is a preview\n- [ ] Milk\n- [x] Eggs",
+            id = "preview", title = text.getString(R.string.widget_preview_shopping_list), content = content,
             type = "list", createdAt = 0L, updatedAt = 0L, tags = "[]", isPinned = false,
             isArchived = false, deleted = false, syncState = "", images = "[]",
             reminder = null, recurrence = null
         )
         provideContent {
-            WidgetContent(context, WidgetPalette(context, WidgetOptions.THEME_SYSTEM), fakeNote, "preview")
+            AppLanguage.InDirection(context, text) {
+                WidgetContent(context, text, WidgetPalette(context, WidgetOptions.THEME_SYSTEM), fakeNote, "preview")
+            }
         }
     }
 
+    /** [text] is an [AppLanguage.localized] context: the widget's own words are in the app's language. */
     @Composable
-    private fun WidgetContent(context: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
+    private fun WidgetContent(context: Context, text: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -126,13 +137,13 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                 .cornerRadius(16.dp),
             contentAlignment = Alignment.BottomEnd
         ) {
-            NoteColumn(context, palette, note, noteId)
-            NewNoteButton(context, palette)
+            NoteColumn(context, text, palette, note, noteId)
+            NewNoteButton(context, text, palette)
         }
     }
 
     @Composable
-    private fun NoteColumn(context: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
+    private fun NoteColumn(context: Context, text: Context, palette: WidgetPalette, note: NoteEntity?, noteId: String?) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -149,18 +160,18 @@ class SingleNoteGlanceWidget : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = if (noteId == null) "Not Configured" else "Note Unavailable",
+                        text = text.getString(if (noteId == null) R.string.widget_not_configured else R.string.widget_note_unavailable),
                         style = TextStyle(fontSize = 14.sp, color = palette.color(R.color.widget_heading), fontWeight = FontWeight.Bold)
                     )
                     Text(
-                        text = "Tap to open Open Keep",
+                        text = text.getString(R.string.widget_tap_to_open),
                         style = TextStyle(fontSize = 12.sp, color = palette.color(R.color.widget_text_secondary))
                     )
                 }
                 return@Column
             }
 
-            val title = WidgetText.displayTitle(note)
+            val title = WidgetText.displayTitle(note, text.getString(R.string.widget_untitled))
             val openNoteIntent = Intent(Intent.ACTION_VIEW).apply {
                 data = Uri.parse("openkeep://open-note/$noteId")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP

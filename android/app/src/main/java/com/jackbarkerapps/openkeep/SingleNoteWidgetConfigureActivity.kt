@@ -27,6 +27,11 @@ class SingleNoteWidgetConfigureActivity : AppCompatActivity() {
     private var appWidgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val notes = mutableListOf<NoteEntity>()
 
+    /** In the app's language, which may not be the phone's. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguage.localized(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.widget_configure_activity)
@@ -58,7 +63,7 @@ class SingleNoteWidgetConfigureActivity : AppCompatActivity() {
 
             if (masterKey == null) {
                 // App hasn't been unlocked yet
-                emptyView.text = "Please open Open Keep first to unlock the database"
+                emptyView.text = getString(R.string.widget_config_unlock_first)
                 return
             }
 
@@ -78,7 +83,7 @@ class SingleNoteWidgetConfigureActivity : AppCompatActivity() {
                         notes.addAll(allNotes)
 
                         if (allNotes.isEmpty()) {
-                            emptyView.text = "No notes yet. Create one first!"
+                            emptyView.text = getString(R.string.widget_config_no_notes)
                             return@runOnUiThread
                         }
 
@@ -101,7 +106,7 @@ class SingleNoteWidgetConfigureActivity : AppCompatActivity() {
                                             ?.let { formatPreviewLine(it) }
                                             ?.takeIf { it.isNotBlank() }
                                             ?.take(60)
-                                            ?: "Untitled"
+                                            ?: getString(R.string.widget_untitled)
                                     }
                                     text1.text = title
                                     val preview = buildPreview(note)
@@ -117,13 +122,13 @@ class SingleNoteWidgetConfigureActivity : AppCompatActivity() {
                 } catch (e: Exception) {
                     android.util.Log.e("SingleNoteWidgetConfig", "Failed to load notes", e)
                     runOnUiThread {
-                        emptyView.text = "Failed to load notes. Try again."
+                        emptyView.text = getString(R.string.widget_config_notes_failed)
                     }
                 }
             }
         } catch (e: Exception) {
             android.util.Log.e("SingleNoteWidgetConfig", "Config error", e)
-            emptyView.text = "Error: ${e.message}"
+            emptyView.text = getString(R.string.widget_config_error, e.message ?: "")
         }
 
         // Handle note selection

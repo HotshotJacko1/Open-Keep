@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
+import { t } from "@/i18n";
 import { consumeOAuthState, handleAuthRedirect, initDropbox } from "@/lib/dropbox";
 import { isDropboxOAuthUrl, registerOAuthRedirectHandler } from "@/lib/oauth-redirect";
 import { usesAppSignInRedirect } from "@/lib/platform";
@@ -34,10 +35,10 @@ const completeDropboxLogin = async (redirectUrl: string): Promise<void> => {
         initDropbox(token);
         window.dispatchEvent(new Event("dropbox-token-updated"));
         window.dispatchEvent(new CustomEvent("dropbox-oauth-success", { detail: { token } }));
-        showSuccess("Connected to Dropbox!");
+        showSuccess(t("Connected to Dropbox!"));
     } catch (error) {
         console.error("Dropbox OAuth redirect error:", error);
-        showError("Failed to finalize Dropbox login.");
+        showError(t("Failed to finalize Dropbox login."));
     } finally {
         authInProgress = false;
     }

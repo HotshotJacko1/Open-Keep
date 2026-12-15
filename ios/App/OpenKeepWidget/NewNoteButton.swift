@@ -6,6 +6,13 @@ import WidgetKit
 /// New Note widget's link). Put it in an overlay(alignment: .bottomTrailing).
 /// Android's is NewNoteButton in WidgetNewNoteButton.kt; keep them alike.
 struct NewNoteButton: View {
+    /// The app's language, for the button's spoken name.
+    let text: AppText
+
+    // Spelt out: the private property below would make the synthesized one fileprivate.
+    init(text: AppText) {
+        self.text = text
+    }
     // iOS 18's tinted home screen draws everything in one tint by opacity, so a
     // solid fill would hide the plus. Outside full colour, keep only the outline.
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -26,6 +33,6 @@ struct NewNoteButton: View {
                         .strokeBorder(renderingMode == .fullColor ? Color.clear : WidgetPalette.cardStroke, lineWidth: 1)
                 )
         }
-        .accessibilityLabel("New note")
+        .accessibilityLabel(text("New note"))
     }
 }

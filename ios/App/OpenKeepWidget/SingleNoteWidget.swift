@@ -110,6 +110,7 @@ private func fetchAllNotes() -> [(id: String, title: String, preview: String)] {
     defer { sqlite3_finalize(stmt) }
 
     var notes: [(id: String, title: String, preview: String)] = []
+    let text = AppText.current
     while sqlite3_step(stmt) == SQLITE_ROW {
         let id = stringColumn(stmt, index: 0)
         let title = stringColumn(stmt, index: 1)
@@ -119,7 +120,7 @@ private func fetchAllNotes() -> [(id: String, title: String, preview: String)] {
         // checklist items shown as ☐ / ☑ rather than raw "- [ ]" markdown or HTML.
         notes.append((
             id: id,
-            title: WidgetText.pickerTitle(title: title, content: content),
+            title: WidgetText.pickerTitle(title: title, content: content, untitled: text("Untitled")),
             preview: WidgetText.pickerPreview(content)
         ))
     }
@@ -288,16 +289,19 @@ struct SingleNoteWidgetEntry: TimelineEntry {
     let content: String
     let isUnconfigured: Bool
     let isUnavailable: Bool
+    /// The app's language, read when the entry is made.
+    var text = AppText.current
 }
 
 struct SingleNoteWidgetProvider: AppIntentTimelineProvider {
 
     func placeholder(in context: Context) -> SingleNoteWidgetEntry {
-        SingleNoteWidgetEntry(
+        let text = AppText.current
+        return SingleNoteWidgetEntry(
             date: Date(),
             noteId: nil,
-            title: "My Note",
-            content: "Loading...",
+            title: text("My Note"),
+            content: text("Loading..."),
             isUnconfigured: false,
             isUnavailable: false
         )
@@ -351,7 +355,8 @@ struct SingleNoteWidgetProvider: AppIntentTimelineProvider {
 // MARK: - Content parsing
 
 private func displayTitle(title: String, content: String) -> String {
-    WidgetText.displayTitle(title: title, content: content)
+    let text = AppText.current
+    return WidgetText.displayTitle(title: title, content: content, untitled: text("Untitled"))
 }
 
 private enum NoteLineContent: Identifiable {
@@ -420,7 +425,7 @@ struct SingleNoteWidgetEntryView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            NewNoteButton()
+            NewNoteButton(text: entry.text)
         }
         .containerBackground(for: .widget) {
             WidgetPalette.background
@@ -434,10 +439,10 @@ struct SingleNoteWidgetEntryView: View {
                 Image(systemName: "note.text")
                     .font(.system(size: 28))
                     .foregroundColor(WidgetPalette.icon)
-                Text("Not Configured")
+                Text(entry.text("Not Configured"))
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(WidgetPalette.heading)
-                Text("Tap to open Open Keep")
+                Text(entry.text("Tap to open Open Keep"))
                     .font(.system(size: 12))
                     .foregroundColor(WidgetPalette.textSecondary)
             }
@@ -452,10 +457,10 @@ struct SingleNoteWidgetEntryView: View {
                 Image(systemName: "exclamationmark.triangle")
                     .font(.system(size: 24))
                     .foregroundColor(WidgetPalette.icon)
-                Text("Note Unavailable")
+                Text(entry.text("Note Unavailable"))
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(WidgetPalette.heading)
-                Text("Tap to open Open Keep")
+                Text(entry.text("Tap to open Open Keep"))
                     .font(.system(size: 12))
                     .foregroundColor(WidgetPalette.textSecondary)
             }
@@ -541,7 +546,7 @@ struct SingleNoteWidget: Widget {
             intent: SelectNoteIntent.self,
             provider: SingleNoteWidgetProvider()
         ) { entry in
-            SingleNoteWidgetEntryView(entry: entry)
+            SingleNoteWidgetEntryView(entry: entry).inDirection(of: entry.text)
         }
         .configurationDisplayName("Single Note")
         .description("Pin a specific note or list to your home screen")

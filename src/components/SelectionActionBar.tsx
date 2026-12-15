@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
 import { X, Pin, Archive, Trash2, Upload, Tag, RotateCcw, MoreVertical, Info } from "lucide-react";
+import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import NoteLabels from "@/components/NoteLabels";
 import { cn } from "@/lib/utils";
@@ -62,11 +63,11 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
     return (
         <div className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border px-2 pb-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] flex items-center justify-between animate-in slide-in-from-top duration-md3-short4 ease-md3-decelerate">
             <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={onClearSelection}>
+                <Button variant="ghost" size="icon" onClick={onClearSelection} aria-label={t("Clear selection")}>
                     <X className="h-5 w-5 text-primary-foreground" />
                 </Button>
                 <span className="text-lg font-medium text-primary-foreground">
-                    {selectedCount} selected
+                    {t("{{count}} selected", { count: selectedCount })}
                 </span>
             </div>
 
@@ -76,7 +77,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={onRestore}
-                        title="Restore"
+                        title={t("Restore")}
                         className="text-foreground hover:text-primary-foreground"
                     >
                         <RotateCcw className="h-5 w-5" />
@@ -87,7 +88,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={onPin}
-                        title="Pin"
+                        title={t("Pin")}
                         className="text-foreground hover:text-primary-foreground"
                     >
                         <Pin className="h-5 w-5" />
@@ -98,7 +99,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={onArchive}
-                        title="Archive"
+                        title={t("Archive")}
                         className="hidden sm:inline-flex text-foreground hover:text-primary-foreground"
                     >
                         <Archive className="h-5 w-5" />
@@ -109,7 +110,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={onUnarchive}
-                        title="Unarchive"
+                        title={t("Unarchive")}
                         className="hidden sm:inline-flex text-foreground hover:text-primary-foreground"
                     >
                         <Archive className="h-5 w-5" />
@@ -119,7 +120,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                     variant="ghost"
                     size="icon"
                     onClick={onDelete}
-                    title="Delete"
+                    title={t("Delete")}
                     className="text-foreground hover:text-primary-foreground"
                 >
                     <Trash2 className="h-5 w-5" />
@@ -128,7 +129,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                 <Button
                     variant="ghost"
                     size="icon"
-                    title="Change labels"
+                    title={t("Change labels")}
                     className="text-foreground hover:text-primary-foreground"
                     onClick={() => setIsLabelsOpen(true)}
                 >
@@ -147,7 +148,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                     variant="ghost"
                     size="icon"
                     onClick={onExport}
-                    title="Export"
+                    title={t("Export")}
                     className="hidden sm:inline-flex text-foreground hover:text-primary-foreground"
                 >
                     <Upload className="h-5 w-5" />
@@ -158,7 +159,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={onFileInfo}
-                        title="Note Info"
+                        title={t("Note Info")}
                         className="hidden sm:inline-flex text-foreground hover:text-primary-foreground"
                     >
                         <Info className="h-5 w-5" />
@@ -171,20 +172,20 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                         variant="ghost"
                         size="icon"
                         onClick={() => setIsOverflowOpen((o) => !o)}
-                        title="More options"
+                        title={t("More options")}
                         className="text-foreground hover:text-primary-foreground"
                     >
                         <MoreVertical className="h-5 w-5" />
                     </Button>
 
                     {isOverflowOpen && (
-                        <div className="absolute right-0 top-full mt-1 w-44 rounded-md border border-border bg-background shadow-elevation-2 z-50 py-1 animate-in fade-in slide-in-from-top-1 duration-md3-short3 ease-md3-standard-decelerate">
+                        <div className="absolute end-0 top-full mt-1 w-44 rounded-md border border-border bg-background shadow-elevation-2 z-50 py-1 animate-in fade-in slide-in-from-top-1 duration-md3-short3 ease-md3-standard-decelerate">
                             {!hideArchive && (
                                 <button
                                     className="press-feedback flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted"
                                     onClick={() => { onArchive(); setIsOverflowOpen(false); }}
                                 >
-                                    <Archive className="h-4 w-4" /> Archive
+                                    <Archive className="h-4 w-4" />{" "}{t("Archive")}
                                 </button>
                             )}
                             {showUnarchive && (
@@ -192,21 +193,21 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                                     className="press-feedback flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted"
                                     onClick={() => { onUnarchive?.(); setIsOverflowOpen(false); }}
                                 >
-                                    <Archive className="h-4 w-4" /> Unarchive
+                                    <Archive className="h-4 w-4" />{" "}{t("Unarchive")}
                                 </button>
                             )}
                             <button
                                 className="press-feedback flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted"
                                 onClick={() => { onExport(); setIsOverflowOpen(false); }}
                             >
-                                <Upload className="h-4 w-4" /> Export
+                                <Upload className="h-4 w-4" />{" "}{t("Export")}
                             </button>
                             {onFileInfo && selectedCount === 1 && (
                                 <button
                                     className="press-feedback flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted"
                                     onClick={() => { onFileInfo(); setIsOverflowOpen(false); }}
                                 >
-                                    <Info className="h-4 w-4" /> Note Info
+                                    <Info className="h-4 w-4" />{" "}{t("Note Info")}
                                 </button>
                             )}
                         </div>

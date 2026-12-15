@@ -16,7 +16,7 @@
         android:fontFamily="sans-serif-medium"
         android:maxLines="1"
         android:ellipsize="end"
-        android:text="Preview Note"
+        android:text="@string/widget_initial_note_title"
         android:paddingBottom="4dp" />
 
     <!-- Divider -->
@@ -41,7 +41,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="top|start"
-        android:text="- [ ] Task 1\n- [x] Task 2"
+        android:text="@string/widget_initial_note_text"
         android:textSize="14sp"
         android:textColor="@color/widget_text_secondary"
         android:visibility="visible" />

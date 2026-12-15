@@ -1,4 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+import { t } from "@/i18n";
 import {
   canDecryptCloudMasterKey,
   importMasterKey,
@@ -64,10 +65,10 @@ export const resolveCloudKeyImport = async (
   if (!canDecrypt) {
     // If we couldn't decrypt, check if we need to request a PIN
     if (!providedPin && !localPin) {
-      showError("Please enter your App Lock PIN to restore cloud data.");
+      showError(t("Please enter your App Lock PIN to restore cloud data."));
       return { ok: false, reason: "missing_pin" };
     }
-    showError("Incorrect PIN. Enter the App Lock PIN from your other device.");
+    showError(t("Incorrect PIN. Enter the App Lock PIN from your other device."));
     return { ok: false, reason: "invalid_pin" };
   }
 

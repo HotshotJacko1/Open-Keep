@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic for values/widget_preview_strings.xml. -->
+<resources>
+    <!-- Sample notes for the widget picker's previews (the launcher draws those in the phone's language)
+         and the moment before a widget is first drawn. Checked items are struck through, as in the app:
+         a layout can only do that through a styled string. -->
+    <string name="widget_preview_note_count">3 ملاحظات</string>
+    <string name="widget_preview_meeting_notes">ملاحظات الاجتماع</string>
+    <string name="widget_preview_meeting_text">مناقشة الجدول الزمني للمشروع</string>
+    <string name="widget_preview_groceries">البقالة</string>
+    <string name="widget_preview_milk">حليب</string>
+    <string name="widget_preview_eggs">بيض</string>
+    <string name="widget_preview_checked_bread"><strike>خبز</strike></string>
+    <string name="widget_preview_books">كتب مقترحة</string>
+    <string name="widget_preview_books_text">الكتاب المقدس، العادات الذرية</string>
+    <string name="widget_preview_shopping_list">قائمة التسوق</string>
+    <string name="widget_preview_oat_milk">حليب الشوفان</string>
+    <string name="widget_preview_sourdough">خبز العجين المخمّر</string>
+    <string name="widget_preview_checked_coffee"><strike>حبوب القهوة</strike></string>
+    <string name="widget_preview_checked_olive_oil"><strike>زيت الزيتون</strike></string>
+    <string name="widget_preview_remember">تذكير</string>
+    <string name="widget_preview_call_mum">الاتصال بأمي</string>
+    <string name="widget_preview_this_is_a_preview">هذه معاينة</string>
+    <string name="widget_initial_note_title">معاينة الملاحظة</string>
+    <string name="widget_initial_note_text">- [ ] مهمة 1\n- [x] مهمة 2</string>
+    <string name="widget_initial_collection_text">ملاحظات الاجتماع\nمناقشة الجدول الزمني للمشروع\n\nالبقالة\n- [ ] حليب\n- [ ] بيض\n- [x] خبز</string>
+</resources>

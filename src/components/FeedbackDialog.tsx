@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { t } from "@/i18n";
 import {
   Dialog,
   DialogContent,
@@ -74,22 +75,24 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
       >
         <DialogHeader className="flex flex-row items-center justify-between">
           <DialogTitle className="">
-            {isSubmitted ? "Thank you!" : "Would you recommend Open Keep?"}
+            {isSubmitted ? t("Thank you!") : t("Would you recommend Open Keep?")}
           </DialogTitle>
           <Button variant="ghost" size="icon" onClick={handleClose} className="touch-target h-8 w-8">
             <X className="h-5 w-5" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("Close")}</span>
           </Button>
         </DialogHeader>
 
         <div className="flex flex-col gap-6 py-4">
           {isSubmitted ? (
             <div className="flex flex-col items-center gap-4 text-center animate-in fade-in zoom-in duration-md3-medium2 ease-md3-decelerate">
-              <p className="text-lg">Thank you for your feedback!</p>
+              <p className="text-lg">{t("Thank you for your feedback!")}</p>
               {isMobile && (
                 <>
                   <p className="text-muted-foreground text-sm">
-                    Would you mind leaving us a review on the {platform === 'ios' ? 'App Store' : 'Google Play'}? It really helps!
+                    {platform === 'ios'
+                      ? t("Would you mind leaving us a review on the App Store? It really helps!")
+                      : t("Would you mind leaving us a review on Google Play? It really helps!")}
                   </p>
                   <Button 
                     className="w-full mt-2" 
@@ -101,12 +104,12 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
                       handleClose();
                     }}
                   >
-                    Leave a Review
+                    {t("Leave a Review")}
                   </Button>
                 </>
               )}
               <Button variant="outline" className="w-full" onClick={handleClose}>
-                {isMobile ? "Maybe Later" : "Close"}
+                {isMobile ? t("Maybe Later") : t("Close")}
               </Button>
             </div>
           ) : (
@@ -118,7 +121,7 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
                   onClick={() => setFeedback("happy")}
                 >
                   <ThumbsUp className="h-8 w-8" />
-                  <span>Yes</span>
+                  <span>{t("Yes")}</span>
                 </Button>
                 <Button
                   variant={feedback === "sad" ? "default" : "outline"}
@@ -126,7 +129,7 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
                   onClick={() => setFeedback("sad")}
                 >
                   <ThumbsDown className="h-8 w-8" />
-                  <span>No</span>
+                  <span>{t("No")}</span>
                 </Button>
               </div>
 
@@ -134,19 +137,20 @@ const FeedbackDialog: React.FC<FeedbackDialogProps> = ({ isOpen, onClose, onSubm
                 <div className="flex flex-col gap-3 animate-in fade-in slide-in-from-bottom-2 duration-md3-short4 ease-md3-standard-decelerate">
                   <label htmlFor="comments" className="text-sm font-medium">
                     {feedback === "happy"
-                      ? "What do you like about it? (Optional)"
-                      : "What could we improve? (Optional)"}
+                      ? t("What do you like about it? (Optional)")
+                      : t("What could we improve? (Optional)")}
                   </label>
                   <Textarea
                     id="comments"
-                    placeholder="Leave your comments here..."
+                    placeholder={t("Leave your comments here...")}
+                    dir="auto"
                     value={comments}
                     onChange={(e) => setComments(e.target.value)}
                     className="resize-none"
                     rows={4}
                   />
                   <Button onClick={handleSubmit} className="w-full mt-2">
-                    Submit Feedback
+                    {t("Submit Feedback")}
                   </Button>
                 </div>
               )}

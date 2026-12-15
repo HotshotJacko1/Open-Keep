@@ -20,7 +20,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Note Collection"
+            android:text="@string/widget_note_collection_name"
             android:textSize="16sp"
             android:textColor="@color/widget_heading"
             android:fontFamily="sans-serif-medium"
@@ -59,7 +59,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="top|start"
-        android:text="Meeting Notes\nDiscuss project timeline\n\nGroceries\n- [ ] Milk\n- [ ] Eggs\n- [x] Bread"
+        android:text="@string/widget_initial_collection_text"
         android:textSize="14sp"
         android:textColor="@color/widget_text_secondary"
         android:visibility="visible" />
@@ -71,7 +71,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:gravity="center"
-        android:text="Open Keep to unlock"
+        android:text="@string/widget_open_to_unlock"
         android:textSize="13sp"
         android:textColor="@color/widget_text_count"
         android:visibility="gone" />

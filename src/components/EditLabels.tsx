@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState } from "react";
+import { t } from "@/i18n";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -54,12 +55,12 @@ const EditLabels: React.FC<EditLabelsProps> = ({
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
             <DialogContent className="w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] m-0 !rounded-none sm:!rounded-dialog overflow-hidden bg-background sm:bg-surface-container-high border-0 sm:border px-4 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1rem)] pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1rem)] sm:p-6 flex flex-col text-foreground">
-                <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-left shrink-0">
+                <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start shrink-0">
                     <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
-                        <ArrowLeft className="h-5 w-5 text-secondary" />
-                        <span className="sr-only">Back</span>
+                        <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
+                        <span className="sr-only">{t("Back")}</span>
                     </Button>
-                    <DialogTitle>Edit Labels</DialogTitle>
+                    <DialogTitle>{t("Edit Labels")}</DialogTitle>
                 </DialogHeader>
 
                 <div className="py-4 space-y-2 flex flex-col flex-1 min-h-0">
@@ -76,9 +77,9 @@ const EditLabels: React.FC<EditLabelsProps> = ({
                         <Input
                             value={newLabel}
                             onChange={(e) => setNewLabel(e.target.value)}
-                            placeholder="Create new label"
+                            placeholder={t("Create new label")}
                             dir="auto"
-                            className="border-none shadow-none focus-visible:ring-0 px-0 placeholder:text-foreground"
+                            className="own-words border-none shadow-none focus-visible:ring-0 px-0 placeholder:text-foreground"
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') handleCreate();
                             }}
@@ -125,7 +126,7 @@ const EditLabels: React.FC<EditLabelsProps> = ({
                                             value={editValue}
                                             onChange={(e) => setEditValue(e.target.value)}
                                             dir="auto"
-                                            className="h-8 py-1 px-2"
+                                            className="own-words h-8 py-1 px-2"
                                             autoFocus
                                             onBlur={submitEdit}
                                             onKeyDown={(e) => {
@@ -135,7 +136,7 @@ const EditLabels: React.FC<EditLabelsProps> = ({
                                     ) : (
                                         <span
                                             dir="auto"
-                                            className="text-sm font-medium truncate block text-left cursor-pointer"
+                                            className="own-words text-sm font-medium truncate block cursor-pointer"
                                             title={tag}
                                             onClick={() => startEditing(tag)}
                                         >

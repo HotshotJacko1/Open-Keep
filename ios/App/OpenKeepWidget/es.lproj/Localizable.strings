@@ -1,0 +1,47 @@
+/* Spanish. The key is the English. src/i18n/native-i18n.test.ts checks that every text the widgets
+   use is here. */
+
+/* Plurals */
+"%lld notes_one" = "%lld nota";
+"%lld notes_other" = "%lld notas";
+"+%lld more items_one" = "+%lld elemento más";
+"+%lld more items_other" = "+%lld elementos más";
+
+/* On the widgets, in the app's language (AppText) */
+"New Note" = "Nueva nota";
+"New List" = "Nueva lista";
+"New note" = "Nueva nota";
+"All Notes" = "Todas las notas";
+"Pinned Notes" = "Notas fijadas";
+"By Label" = "Por etiqueta";
+"Label: %@" = "Etiqueta: %@";
+"Tap to configure" = "Toca para configurar";
+"Open Keep to unlock" = "Abre Open Keep para desbloquear";
+"No notes found" = "No se encontraron notas";
+"Could not locate database" = "No se encontró la base de datos";
+"Unable to open database" = "No se puede abrir la base de datos";
+"Untitled" = "Sin título";
+"Not Configured" = "Sin configurar";
+"Note Unavailable" = "Nota no disponible";
+"Tap to open Open Keep" = "Toca para abrir Open Keep";
+"My Note" = "Mi nota";
+"Loading..." = "Cargando…";
+
+/* Shown by iOS itself, in the phone's language: the widget gallery and Edit Widget */
+"Quickly create new text or list notes" = "Crea rápidamente notas de texto o listas";
+"Note Collection" = "Colección de notas";
+"View a set of notes" = "Ve un conjunto de notas";
+"Single Note" = "Nota individual";
+"Pin a specific note or list to your home screen" = "Fija una nota o lista en tu pantalla de inicio";
+"Choose notes to display" = "Elige las notas que quieres mostrar";
+"Choose a note to display" = "Elige la nota que quieres mostrar";
+"Select Note" = "Seleccionar nota";
+"Show" = "Mostrar";
+"Filter" = "Filtro";
+"Label" = "Etiqueta";
+"Note" = "Nota";
+"Toggle Checkbox" = "Marcar o desmarcar casilla";
+"Mark a checkbox as done or undone" = "Marcar una casilla como hecha o pendiente";
+"Toggle a checklist item" = "Marcar o desmarcar un elemento de la lista";
+"Note ID" = "ID de la nota";
+"Line Index" = "Número de línea";

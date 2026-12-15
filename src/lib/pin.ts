@@ -20,6 +20,7 @@
 // plugin's Keystore/Keychain credential. Anything that turns biometrics off goes
 // through disableBiometrics(), so that copy goes too (C2-34).
 
+import { t } from "@/i18n";
 import { Biometrics } from "@/lib/biometrics";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
 
@@ -68,18 +69,25 @@ export const setSessionPin = (pin: string | null): void => {
 
 // ── PIN rules (shared by every dialog that sets a PIN) ────────────
 
-/** Returns an error message, or null if the new PIN is acceptable. */
+/**
+ * Returns a translated error message, or null if the new PIN is acceptable.
+ * Given `currentPin` (a PIN change), the messages say "New PIN".
+ */
 export const validateNewPin = (
     newPin: string,
     confirmPin: string,
-    options: { currentPin?: string; label?: string } = {}
+    options: { currentPin?: string } = {}
 ): string | null => {
-    const label = options.label ?? "PIN";
-    if (newPin.length < 4 || newPin.length > 6) return `${label} must be 4-6 digits long`;
-    if (!/^\d+$/.test(newPin)) return `${label} must contain only numbers`;
-    if (newPin !== confirmPin) return `${label}s do not match`;
-    if (options.currentPin !== undefined && newPin === options.currentPin) {
-        return "New PIN must be different from current PIN";
+    const changing = options.currentPin !== undefined;
+    if (newPin.length < 4 || newPin.length > 6) {
+        return changing ? t("New PIN must be 4-6 digits long") : t("PIN must be 4-6 digits long");
+    }
+    if (!/^\d+$/.test(newPin)) {
+        return changing ? t("New PIN must contain only numbers") : t("PIN must contain only numbers");
+    }
+    if (newPin !== confirmPin) return changing ? t("New PINs do not match") : t("PINs do not match");
+    if (changing && newPin === options.currentPin) {
+        return t("New PIN must be different from current PIN");
     }
     return null;
 };

@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState, useRef, useEffect, useCallback } from "react";
+import { t } from "@/i18n";
 import { Note } from "@/types/note";
 import { cn, safeRandomUUID } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -168,7 +169,8 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ link: false }),
-      Placeholder.configure({ placeholder: "Take a note..." }),
+      // A function, so it follows a change of language.
+      Placeholder.configure({ placeholder: () => t("Take a note...") }),
       CustomLink.configure(LINK_OPTIONS),
       CharacterCount.configure({ limit: BODY_MAX }),
       HardBreakOnEnter,
@@ -411,18 +413,18 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
 
   const handlePastedImages = async ({ files, denied }: PastedImages) => {
     if (files.length === 0) {
-      if (denied) toast.error(PASTE_DENIED_MESSAGE);
+      if (denied) toast.error(t(PASTE_DENIED_MESSAGE));
       return;
     }
     const room = IMAGES_PER_NOTE_MAX - images.length;
-    if (files.length > room) toast.error(`Maximum ${IMAGES_PER_NOTE_MAX} images per note`);
+    if (files.length > room) toast.error(t("Maximum {{count}} images per note", { count: IMAGES_PER_NOTE_MAX }));
     for (const file of files.slice(0, Math.max(room, 0))) {
       try {
         const imgPath = await saveImage(file);
         setImages((prev) => [...prev, imgPath]);
       } catch (err) {
         console.error("Failed to save pasted image:", err);
-        toast.error("Failed to add image");
+        toast.error(t("Failed to add image"));
       }
     }
   };
@@ -478,7 +480,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
         )}
       >
         <span className="text-muted-foreground font-medium text-sm sm:text-base select-none">
-          Take a note...
+          {t("Take a note...")}
         </span>
 
         <div className="flex items-center">
@@ -494,11 +496,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                 }}
               >
                 <SquareCheck className="h-5 w-5" />
-                <span className="sr-only">New list</span>
+                <span className="sr-only">{t("New list")}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>New list</p>
+              <p>{t("New list")}</p>
             </TooltipContent>
           </Tooltip>
         </div>
@@ -536,18 +538,18 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
             >
               <img
                 src={imageUrls[img] || ""}
-                alt="Attachment"
+                alt={t("Attachment")}
                 className="object-cover h-32 w-auto max-w-xs"
               />
               <button
                 type="button"
                 onClick={() => handleRemoveImage(img)}
-                className="group/remove absolute top-0 right-0 h-12 w-12 flex items-start justify-end p-1"
+                className="group/remove absolute top-0 end-0 h-12 w-12 flex items-start justify-end p-1"
               >
                 <span className="bg-scrim/60 group-hover/remove:bg-scrim/80 text-on-scrim rounded-full p-1 opacity-80 group-hover:opacity-100 transition-[opacity,background-color]">
                   <X className="h-3.5 w-3.5" />
                 </span>
-                <span className="sr-only">Remove image</span>
+                <span className="sr-only">{t("Remove image")}</span>
               </button>
             </div>
           ))}
@@ -562,9 +564,9 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
           value={title}
           maxLength={TITLE_MAX}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Title"
+          placeholder={t("Title")}
           dir="auto"
-          className="bg-transparent border-none outline-none focus:outline-none focus-visible:ring-0 text-text-primary dark:text-text-primary placeholder:text-muted-foreground text-base sm:text-lg font-semibold flex-1 min-w-0"
+          className="own-words bg-transparent border-none outline-none focus:outline-none focus-visible:ring-0 text-text-primary dark:text-text-primary placeholder:text-muted-foreground text-base sm:text-lg font-semibold flex-1 min-w-0"
         />
 
         <UndoRedoButtons editor={editor} isListMode={isListMode} list={checklistHistory} />
@@ -582,12 +584,12 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                 className={cn("h-5 w-5", isPinned && "fill-highlight")}
               />
               <span className="sr-only">
-                {isPinned ? "Unpin note" : "Pin note"}
+                {isPinned ? t("Unpin note") : t("Pin note")}
               </span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            <p>{isPinned ? "Unpin note" : "Pin note"}</p>
+            <p>{isPinned ? t("Unpin note") : t("Pin note")}</p>
           </TooltipContent>
         </Tooltip>
 
@@ -603,11 +605,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
               <Bell
                 className={cn("h-5 w-5", reminder && "fill-highlight")}
               />
-              <span className="sr-only">Remind me</span>
+              <span className="sr-only">{t("Remind me")}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            <p>Remind me</p>
+            <p>{t("Remind me")}</p>
           </TooltipContent>
         </Tooltip>
 
@@ -622,12 +624,12 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
             >
               <Archive className="h-5 w-5" />
               <span className="sr-only">
-                {isArchived ? "Unarchive" : "Archive"}
+                {isArchived ? t("Unarchive") : t("Archive")}
               </span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>
-            <p>{isArchived ? "Unarchive" : "Archive"}</p>
+            <p>{isArchived ? t("Unarchive") : t("Archive")}</p>
           </TooltipContent>
         </Tooltip>
       </div>
@@ -666,10 +668,10 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                   setReminder(undefined);
                   setRecurrence(undefined);
                 }}
-                className="hover:text-text-primary ml-0.5"
+                className="hover:text-text-primary ms-0.5"
               >
                 <X className="h-3 w-3" />
-                <span className="sr-only">Remove reminder</span>
+                <span className="sr-only">{t("Remove reminder")}</span>
               </button>
             </span>
           )}
@@ -683,12 +685,12 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
               <button
                 type="button"
                 onClick={() =>
-                  setSelectedTags((prev) => prev.filter((t) => t !== tag))
+                  setSelectedTags((prev) => prev.filter((other) => other !== tag))
                 }
-                className="hover:text-text-primary ml-0.5"
+                className="hover:text-text-primary ms-0.5"
               >
                 <X className="h-3 w-3" />
-                <span className="sr-only">Remove label</span>
+                <span className="sr-only">{t("Remove label")}</span>
               </button>
             </span>
           ))}
@@ -709,11 +711,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                 className="text-secondary"
               >
                 <ImageIcon className="h-5 w-5" />
-                <span className="sr-only">Add image</span>
+                <span className="sr-only">{t("Add image")}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Add image</p>
+              <p>{t("Add image")}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -732,12 +734,12 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                     className="text-secondary"
                   >
                     <Palette className="h-5 w-5" />
-                    <span className="sr-only">Colour options</span>
+                    <span className="sr-only">{t("Colour options")}</span>
                   </Button>
                 </PopoverTrigger>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Colour options</p>
+                <p>{t("Colour options")}</p>
               </TooltipContent>
             </Tooltip>
             <PopoverContent
@@ -767,12 +769,12 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
               >
                 <ListChecks className="h-5 w-5" />
                 <span className="sr-only">
-                  {isListMode ? "Hide checkboxes" : "Show checkboxes"}
+                  {isListMode ? t("Hide checkboxes") : t("Show checkboxes")}
                 </span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>{isListMode ? "Hide checkboxes" : "Show checkboxes"}</p>
+              <p>{isListMode ? t("Hide checkboxes") : t("Show checkboxes")}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -787,11 +789,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                 className="text-secondary"
               >
                 <Tag className="h-5 w-5" />
-                <span className="sr-only">Labels</span>
+                <span className="sr-only">{t("Labels")}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Labels</p>
+              <p>{t("Labels")}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -810,11 +812,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                 className={cn("text-secondary", showFormatting && "bg-brand-container text-brand-container-foreground")}
               >
                 <Type className="h-5 w-5" />
-                <span className="sr-only">Formatting</span>
+                <span className="sr-only">{t("Formatting")}</span>
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Formatting</p>
+              <p>{t("Formatting")}</p>
             </TooltipContent>
           </Tooltip>
 
@@ -833,11 +835,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                     onClick={() => editor.chain().focus().toggleBold().run()}
                   >
                     <Bold className="h-4 w-4" />
-                    <span className="sr-only">Bold</span>
+                    <span className="sr-only">{t("Bold")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Bold</p>
+                  <p>{t("Bold")}</p>
                 </TooltipContent>
               </Tooltip>
 
@@ -854,11 +856,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                     onClick={() => editor.chain().focus().toggleItalic().run()}
                   >
                     <Italic className="h-4 w-4" />
-                    <span className="sr-only">Italic</span>
+                    <span className="sr-only">{t("Italic")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Italic</p>
+                  <p>{t("Italic")}</p>
                 </TooltipContent>
               </Tooltip>
 
@@ -877,11 +879,11 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
                     }
                   >
                     <Underline className="h-4 w-4" />
-                    <span className="sr-only">Underline</span>
+                    <span className="sr-only">{t("Underline")}</span>
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>Underline</p>
+                  <p>{t("Underline")}</p>
                 </TooltipContent>
               </Tooltip>
             </>
@@ -899,7 +901,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
           onClick={handleSaveAndClose}
           className="text-sm font-semibold px-4 py-1.5 hover:bg-muted/50 rounded text-text-primary hover:text-text-primary"
         >
-          Close
+          {t("Close")}
         </Button>
       </div>
 
@@ -932,7 +934,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
         )}
         onTagToggle={(tag) => {
           setSelectedTags((prev) =>
-            prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+            prev.includes(tag) ? prev.filter((other) => other !== tag) : [...prev, tag]
           );
         }}
         onCreateTag={onCreateTag}

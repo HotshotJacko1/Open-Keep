@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 
+import { t } from "@/i18n";
 import { readCustomTags } from "@/lib/custom-tags";
 import {
     loadNotes,
@@ -50,10 +51,11 @@ export interface CloudSyncRequest {
  */
 export interface CloudSyncAdapter {
     provider: CloudSyncProvider;
-    /** Human-readable name, used in logs and toasts ("Dropbox", "Google Drive"). */
+    /** The provider's name, used in logs and toasts ("Dropbox", "Google Drive"). Not translated. */
     label: string;
     /** localStorage key holding the last successful sync time. */
     lastSyncedKey: string;
+    /** These three are shown as they are: translate them (t) when building the adapter. */
     successMessage: string;
     failureMessage: string;
     /** Shown when the provider denies access to the files the app needs (missing scope/consent). */
@@ -192,7 +194,7 @@ export const runCloudSync = async (
         // Answer to a pin_required prompt: this device's own PIN, not another's.
         if (pin === null && providedPin && !forceResolution) {
             if (!(await verifyEncryptionPin(providedPin))) {
-                showError("Incorrect PIN");
+                showError(t("Incorrect PIN"));
                 return pinRequired(cloudPayload ?? "");
             }
             pin = providedPin;
@@ -418,7 +420,8 @@ export const runCloudSync = async (
         // Unless the PIN changed while this sync ran: what it uploaded has the old wrap.
         if (getCloudKeyPushRevision() === keyRevision) setCloudKeyPushPending(false);
 
-        const now = new Date().toLocaleString();
+        // ISO, so it can be shown in whatever language the app is in later (SyncDialog).
+        const now = new Date().toISOString();
         localStorage.setItem(adapter.lastSyncedKey, now);
         localStorage.setItem(syncStartedKey(adapter.provider), String(syncStartedAt));
         adapter.onSynced(now);
@@ -433,7 +436,7 @@ export const runCloudSync = async (
             // notes back, under whichever key the DB now has.
             if (!(await restoreLocalNotes(restoreOnFailure, logTag))) {
                 unrestoredNotes = restoreOnFailure;
-                showError("Sync failed and your local notes couldn't be saved back yet. Keep the app open and sync again.");
+                showError(t("Sync failed and your local notes couldn't be saved back yet. Keep the app open and sync again."));
             }
         }
         const message = (error as Error)?.message || "";
@@ -444,7 +447,7 @@ export const runCloudSync = async (
         }
         // Check for local DB errors first — don't confuse them with cloud issues
         if (isLocalDatabaseError(message)) {
-            if (!silent) showError("Local database access failed. Notes are safe — please restart the app.");
+            if (!silent) showError(t("Local database access failed. Notes are safe — please restart the app."));
             return { status: "error", message: "Local database access failed" };
         }
         if (kind === "permission") {
@@ -455,11 +458,11 @@ export const runCloudSync = async (
         if (kind === "auth") {
             console.warn(`${adapter.label} sync needs re-authentication:`, error);
             if (adapter.onAuthError) return adapter.onAuthError(silent);
-            if (!silent) showError(`${adapter.label} session expired. Please reconnect.`);
+            if (!silent) showError(t("{{provider}} session expired. Please reconnect.", { provider: adapter.label }));
             return { status: "error", message: "Auth required" };
         }
         if (isDecryptError(message)) {
-            if (!silent) showError("Cloud notes could not be decrypted. They may be locked with an old, unknown key.");
+            if (!silent) showError(t("Cloud notes could not be decrypted. They may be locked with an old, unknown key."));
             try {
                 const cloudKey = await adapter.checkMasterKey();
                 if (cloudKey.payload) {

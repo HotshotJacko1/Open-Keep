@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
+import { t } from "@/i18n";
 import {
   Dialog,
   DialogContent,
@@ -24,20 +25,20 @@ const WelcomeMessage: React.FC<WelcomeMessageProps> = ({ isOpen, onClose }) => {
           <div className="flex items-center gap-2 mb-1">
             <AlertCircle className="h-5 w-5 text-info" />
             <DialogTitle className="text-text-primary dark:text-text-primary">
-              Local Storage Only
+              {t("Local Storage Only")}
             </DialogTitle>
           </div>
           <DialogDescription asChild>
             <div className="pt-2 text-sm text-text-primary dark:text-text-primary space-y-3">
               <p>
-                Notes are stored in this browser only. Connect cloud sync or export regularly.
+                {t("Notes are stored in this browser only. Connect cloud sync or export regularly.")}
               </p>
             </div>
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-row justify-end pt-4">
           <Button variant="text" onClick={onClose}>
-            Got it
+            {t("Got it")}
           </Button>
         </DialogFooter>
       </DialogContent>

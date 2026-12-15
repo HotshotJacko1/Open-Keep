@@ -19,7 +19,7 @@ const Paragraph = ({ text }: { text: string }) => {
 
 /** The text of the privacy policy or terms of use, shared by the in-app dialog and the public web page. */
 const LegalDocument = ({ doc, showTitle = true }: { doc: LegalDoc; showTitle?: boolean }) => (
-  <article className="text-left">
+  <article dir="ltr" lang="en" className="text-start">
     {showTitle && <h1 className="text-2xl font-bold text-text-primary">Open Keep {doc.title}</h1>}
     <p className="mt-2 text-sm text-muted-foreground">Last updated {doc.updated}</p>
     <p className="mt-4 text-base text-text-primary">{doc.intro}</p>

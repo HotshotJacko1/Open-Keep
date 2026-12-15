@@ -1,6 +1,8 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useEffect, useState } from "react";
 import { MonitorDown, Download, Smartphone } from "lucide-react";
+import { msg, t } from "@/i18n";
+import { Rich } from "@/i18n/react";
 import {
     Dialog,
     DialogContent,
@@ -19,7 +21,7 @@ import {
     WINDOWS_APP_URL,
 } from "@/lib/pwa";
 
-const SYNC_NOTE = "The installed app keeps its own copy of your notes: turn on sync to bring them across.";
+const SYNC_NOTE = msg("The installed app keeps its own copy of your notes: turn on sync to bring them across.");
 
 /**
  * The box the install link (app.openkeep.net/install, e.g. from the website)
@@ -51,35 +53,39 @@ const InstallAppDialog = () => {
 
     switch (help.kind) {
         case "prompt":
-            body = <p>Open Keep gets its own window and icon, and opens even when you're offline.</p>;
-            action = <Button onClick={() => void installWebApp(help.install)}>Install</Button>;
+            body = <p>{t("Open Keep gets its own window and icon, and opens even when you're offline.")}</p>;
+            action = <Button onClick={() => void installWebApp(help.install)}>{t("Install")}</Button>;
             break;
         case "windows":
             icon = <Download className="h-5 w-5 text-brand" />;
             body = (
                 <>
                     <p>
-                        The Windows app keeps your notes in an encrypted file on your PC, and can connect
-                        to AI tools.
+                        {t("The Windows app keeps your notes in an encrypted file on your PC, and can connect to AI tools.")}
                     </p>
                     {help.install && (
                         <p>
-                            Or{" "}
-                            <Button
-                                variant="link"
-                                onClick={() => void installWebApp(help.install!)}
-                                className="h-auto p-0 align-baseline text-brand underline"
-                            >
-                                install the web app
-                            </Button>{" "}
-                            from this browser instead.
+                            <Rich
+                                text={t("Or <link>install the web app</link> from this browser instead.")}
+                                tags={{
+                                    link: (text) => (
+                                        <Button
+                                            variant="link"
+                                            onClick={() => void installWebApp(help.install!)}
+                                            className="h-auto p-0 align-baseline text-brand underline"
+                                        >
+                                            {text}
+                                        </Button>
+                                    ),
+                                }}
+                            />
                         </p>
                     )}
                 </>
             );
             action = (
                 <Button onClick={() => { window.open(WINDOWS_APP_URL, "_blank"); close(); }}>
-                    Get the Windows App
+                    {t("Get the Windows App")}
                 </Button>
             );
             break;
@@ -87,10 +93,12 @@ const InstallAppDialog = () => {
             body = (
                 <>
                     <p>
-                        In Safari's menu bar, choose <strong>File → Add to Dock</strong>. Open Keep gets its own
-                        window and icon, and opens even when you're offline.
+                        <Rich
+                            text={t("In Safari's menu bar, choose <b>File → Add to Dock</b>. Open Keep gets its own window and icon, and opens even when you're offline.")}
+                            tags={{ b: (text) => <strong>{text}</strong> }}
+                        />
                     </p>
-                    <p className="text-muted-foreground">{SYNC_NOTE}</p>
+                    <p className="text-muted-foreground">{t(SYNC_NOTE)}</p>
                 </>
             );
             break;
@@ -98,8 +106,7 @@ const InstallAppDialog = () => {
             body = (
                 <>
                     <p>
-                        Click the install icon at the right of the address bar. If there isn't one, Open Keep
-                        may already be installed: look for it in your apps.
+                        {t("Click the install icon at the right of the address bar. If there isn't one, Open Keep may already be installed: look for it in your apps.")}
                     </p>
                 </>
             );
@@ -107,17 +114,22 @@ const InstallAppDialog = () => {
         case "firefox":
             body = (
                 <p>
-                    Firefox can't install web apps. Open this page in Chrome or Edge to install Open Keep,
-                    or keep using it here in Firefox.
+                    {t("Firefox can't install web apps. Open this page in Chrome or Edge to install Open Keep, or keep using it here in Firefox.")}
                 </p>
             );
             break;
         case "phone":
             icon = <Smartphone className="h-5 w-5 text-brand" />;
-            body = <p>On phones and tablets, get Open Keep from {help.storeName}.</p>;
+            body = (
+                <p>
+                    {help.store === "google-play"
+                        ? t("On phones and tablets, get Open Keep from Google Play.")
+                        : t("On phones and tablets, get Open Keep from the App Store.")}
+                </p>
+            );
             action = (
                 <Button onClick={() => { window.open(help.storeUrl, "_blank"); close(); }}>
-                    Open {help.storeName}
+                    {help.store === "google-play" ? t("Open Google Play") : t("Open the App Store")}
                 </Button>
             );
             break;
@@ -129,7 +141,7 @@ const InstallAppDialog = () => {
                 <DialogHeader>
                     <div className="flex items-center gap-2 mb-1">
                         {icon}
-                        <DialogTitle className="text-text-primary dark:text-text-primary">Install Open Keep</DialogTitle>
+                        <DialogTitle className="text-text-primary dark:text-text-primary">{t("Install Open Keep")}</DialogTitle>
                     </div>
                     <DialogDescription asChild>
                         <div className="pt-2 text-sm text-text-primary dark:text-text-primary space-y-3">{body}</div>
@@ -137,7 +149,7 @@ const InstallAppDialog = () => {
                 </DialogHeader>
                 <DialogFooter className="flex-row justify-end gap-2 pt-4">
                     <Button variant="text" onClick={close}>
-                        {action ? "Not now" : "Got it"}
+                        {action ? t("Not now") : t("Got it")}
                     </Button>
                     {action}
                 </DialogFooter>

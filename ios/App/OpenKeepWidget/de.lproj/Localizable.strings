@@ -1,0 +1,47 @@
+/* German. The key is the English. src/i18n/native-i18n.test.ts checks that every text the widgets
+   use is here. */
+
+/* Plurals */
+"%lld notes_one" = "%lld Notiz";
+"%lld notes_other" = "%lld Notizen";
+"+%lld more items_one" = "+%lld weiterer Eintrag";
+"+%lld more items_other" = "+%lld weitere Einträge";
+
+/* On the widgets, in the app's language (AppText) */
+"New Note" = "Neue Notiz";
+"New List" = "Neue Liste";
+"New note" = "Neue Notiz";
+"All Notes" = "Alle Notizen";
+"Pinned Notes" = "Angeheftete Notizen";
+"By Label" = "Nach Label";
+"Label: %@" = "Label: %@";
+"Tap to configure" = "Zum Einrichten tippen";
+"Open Keep to unlock" = "Zum Entsperren Open Keep öffnen";
+"No notes found" = "Keine Notizen gefunden";
+"Could not locate database" = "Datenbank nicht gefunden";
+"Unable to open database" = "Datenbank kann nicht geöffnet werden";
+"Untitled" = "Ohne Titel";
+"Not Configured" = "Nicht eingerichtet";
+"Note Unavailable" = "Notiz nicht verfügbar";
+"Tap to open Open Keep" = "Tippen, um Open Keep zu öffnen";
+"My Note" = "Meine Notiz";
+"Loading..." = "Wird geladen…";
+
+/* Shown by iOS itself, in the phone's language: the widget gallery and Edit Widget */
+"Quickly create new text or list notes" = "Schnell neue Text- oder Listennotizen erstellen";
+"Note Collection" = "Notizsammlung";
+"View a set of notes" = "Eine Auswahl von Notizen anzeigen";
+"Single Note" = "Einzelne Notiz";
+"Pin a specific note or list to your home screen" = "Eine bestimmte Notiz oder Liste auf dem Startbildschirm anzeigen";
+"Choose notes to display" = "Anzuzeigende Notizen wählen";
+"Choose a note to display" = "Anzuzeigende Notiz wählen";
+"Select Note" = "Notiz wählen";
+"Show" = "Anzeigen";
+"Filter" = "Filter";
+"Label" = "Label";
+"Note" = "Notiz";
+"Toggle Checkbox" = "Kontrollkästchen umschalten";
+"Mark a checkbox as done or undone" = "Einen Eintrag als erledigt oder offen markieren";
+"Toggle a checklist item" = "Einen Listeneintrag abhaken oder freigeben";
+"Note ID" = "Notiz-ID";
+"Line Index" = "Zeilennummer";

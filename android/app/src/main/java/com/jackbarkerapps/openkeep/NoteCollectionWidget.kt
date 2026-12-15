@@ -122,7 +122,10 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                 }
             }
 
-            WidgetContent(context, WidgetPalette(context, options.theme), loaded.prefs, loaded.notes)
+            val text = AppLanguage.localized(context, options.language)
+            AppLanguage.InDirection(context, text) {
+                WidgetContent(context, text, WidgetPalette(context, options.theme), loaded.prefs, loaded.notes)
+            }
         }
     }
 
@@ -133,18 +136,25 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
     }
 
     override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val text = AppLanguage.localized(context)
         val fakePrefs = FilterPrefs(FilterPrefs.FILTER_ALL, "")
+        val shopping = listOf(R.string.widget_preview_milk, R.string.widget_preview_eggs)
+            .joinToString("\n") { "- [ ] " + text.getString(it) } +
+            "\n- [x] " + text.getString(R.string.widget_preview_checked_bread)
         val fakeNotes = listOf(
-            NoteEntity(id = "1", title = "Remember", content = "Call Mum", type = "TEXT", createdAt = 0L, updatedAt = 0L, tags = "[]", isPinned = false, isArchived = false, deleted = false, syncState = "", images = "[]", reminder = null, recurrence = null),
-            NoteEntity(id = "2", title = "Shopping List", content = "- [ ] Milk\n- [ ] Eggs\n- [x] Bread", type = "LIST", createdAt = 0L, updatedAt = 0L, tags = "[]", isPinned = false, isArchived = false, deleted = false, syncState = "", images = "[]", reminder = null, recurrence = null)
+            NoteEntity(id = "1", title = text.getString(R.string.widget_preview_remember), content = text.getString(R.string.widget_preview_call_mum), type = "TEXT", createdAt = 0L, updatedAt = 0L, tags = "[]", isPinned = false, isArchived = false, deleted = false, syncState = "", images = "[]", reminder = null, recurrence = null),
+            NoteEntity(id = "2", title = text.getString(R.string.widget_preview_shopping_list), content = shopping, type = "LIST", createdAt = 0L, updatedAt = 0L, tags = "[]", isPinned = false, isArchived = false, deleted = false, syncState = "", images = "[]", reminder = null, recurrence = null)
         )
         provideContent {
-            WidgetContent(context, WidgetPalette(context, WidgetOptions.THEME_SYSTEM), fakePrefs, fakeNotes)
+            AppLanguage.InDirection(context, text) {
+                WidgetContent(context, text, WidgetPalette(context, WidgetOptions.THEME_SYSTEM), fakePrefs, fakeNotes)
+            }
         }
     }
 
+    /** [text] is an [AppLanguage.localized] context: the widget's own words are in the app's language. */
     @Composable
-    private fun WidgetContent(context: Context, palette: WidgetPalette, prefs: FilterPrefs?, notes: List<NoteEntity>?) {
+    private fun WidgetContent(context: Context, text: Context, palette: WidgetPalette, prefs: FilterPrefs?, notes: List<NoteEntity>?) {
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -153,13 +163,13 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                 .cornerRadius(16.dp),
             contentAlignment = Alignment.BottomEnd
         ) {
-            NotesColumn(context, palette, prefs, notes)
-            NewNoteButton(context, palette)
+            NotesColumn(context, text, palette, prefs, notes)
+            NewNoteButton(context, text, palette)
         }
     }
 
     @Composable
-    private fun NotesColumn(context: Context, palette: WidgetPalette, prefs: FilterPrefs?, notes: List<NoteEntity>?) {
+    private fun NotesColumn(context: Context, text: Context, palette: WidgetPalette, prefs: FilterPrefs?, notes: List<NoteEntity>?) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -175,28 +185,28 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = prefs?.displayName() ?: "All Notes",
+                    text = (prefs ?: FilterPrefs(FilterPrefs.FILTER_ALL, "")).displayName(text),
                     style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = palette.color(R.color.widget_heading)),
                     modifier = GlanceModifier.defaultWeight()
                 )
                 if (notes != null && notes.isNotEmpty()) {
                     Text(
-                        text = if (notes.size == 1) "1 note" else "${notes.size} notes",
+                        text = text.resources.getQuantityString(R.plurals.widget_note_count, notes.size, notes.size),
                         style = TextStyle(fontSize = 12.sp, color = palette.color(R.color.widget_text_count))
                     )
                 }
             }
 
             if (prefs == null) {
-                EmptyState("Tap to configure", context, palette)
+                EmptyState(text.getString(R.string.widget_tap_to_configure), context, palette)
             } else if (notes == null) {
-                EmptyState("Open Keep to unlock", context, palette)
+                EmptyState(text.getString(R.string.widget_open_to_unlock), context, palette)
             } else if (notes.isEmpty()) {
-                EmptyState("No notes found", context, palette)
+                EmptyState(text.getString(R.string.widget_no_notes_found), context, palette)
             } else {
                 LazyColumn(modifier = GlanceModifier.fillMaxSize()) {
                     items(notes) { note ->
-                        NoteItem(context, palette, note)
+                        NoteItem(context, text, palette, note)
                     }
                     item { NewNoteButtonClearance() }
                 }
@@ -223,7 +233,7 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
     }
 
     @Composable
-    private fun NoteItem(context: Context, palette: WidgetPalette, note: NoteEntity) {
+    private fun NoteItem(context: Context, text: Context, palette: WidgetPalette, note: NoteEntity) {
         val openNoteIntent = Intent(Intent.ACTION_VIEW).apply {
             data = Uri.parse("openkeep://open-note/${note.id}")
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -240,7 +250,7 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                     .padding(12.dp)
                     .clickable(actionStartActivity(openNoteIntent))
             ) {
-                val title = WidgetText.displayTitle(note)
+                val title = WidgetText.displayTitle(note, text.getString(R.string.widget_untitled))
                 Text(
                     text = title,
                     style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold, color = palette.color(R.color.widget_text_primary)),
@@ -270,7 +280,7 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                 } else {
                     val visibleCount = minOf(checkboxLines.size, 3)
                     for (i in 0 until visibleCount) {
-                        val (lineIdx, checked, text) = checkboxLines[i]
+                        val (lineIdx, checked, itemText) = checkboxLines[i]
                         val actionParamNoteId = ActionParameters.Key<String>("noteId")
                         val actionParamLineIndex = ActionParameters.Key<Int>("lineIndex")
                     
@@ -287,7 +297,7 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                             )
                             Spacer(modifier = GlanceModifier.width(8.dp))
                             Text(
-                                text = text,
+                                text = itemText,
                                 style = TextStyle(fontSize = 14.sp, color = palette.color(if (checked) R.color.widget_text_checked else R.color.widget_text_list), textDecoration = if (checked) TextDecoration.LineThrough else TextDecoration.None),
                                 maxLines = 1
                             )
@@ -295,7 +305,7 @@ class NoteCollectionGlanceWidget : GlanceAppWidget() {
                     }
                     if (checkboxLines.size > 3) {
                         Text(
-                            text = "+${checkboxLines.size - 3} more items",
+                            text = text.resources.getQuantityString(R.plurals.widget_more_items, checkboxLines.size - 3, checkboxLines.size - 3),
                             style = TextStyle(fontSize = 12.sp, color = palette.color(R.color.widget_text_secondary)),
                             modifier = GlanceModifier.padding(top = 4.dp)
                         )

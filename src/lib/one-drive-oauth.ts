@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
+import { t } from "@/i18n";
 import { isOneDriveOAuthUrl, registerOAuthRedirectHandler } from "@/lib/oauth-redirect";
 import { usesAppSignInRedirect } from "@/lib/platform";
 import { showError, showSuccess } from "@/utils/toast";
@@ -32,7 +33,7 @@ const completeOneDriveLogin = async (redirectUrl: string): Promise<void> => {
         localStorage.setItem("onedrive-user-email", account.username);
         window.dispatchEvent(new Event("onedrive-user-updated"));
         window.dispatchEvent(new CustomEvent("onedrive-oauth-success", { detail: { username: account.username } }));
-        showSuccess(`Connected to OneDrive as ${account.username}`);
+        showSuccess(t("Connected to {{provider}} as {{account}}", { provider: "OneDrive", account: account.username }));
     } catch (error: unknown) {
         const err = error as { errorCode?: string; message?: string; errorMessage?: string };
         // Harmless when another handler already consumed this redirect.
@@ -49,7 +50,7 @@ const completeOneDriveLogin = async (redirectUrl: string): Promise<void> => {
         }
 
         console.error("OneDrive OAuth redirect error:", error);
-        showError("Failed to finalize OneDrive login.");
+        showError(t("Failed to finalize OneDrive login."));
     } finally {
         authInProgress = false;
     }

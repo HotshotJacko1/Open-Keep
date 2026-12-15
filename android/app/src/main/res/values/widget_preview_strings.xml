@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Checked items in the widget picker previews. The app strikes checked items
-    through, and a layout can only do that through styled string resources.
--->
+<!-- Sample text for the widget previews. Translated in values-xx/widget_preview_strings.xml. -->
 <resources>
-    <string name="widget_preview_checked_bread" translatable="false"><strike>Bread</strike></string>
-    <string name="widget_preview_checked_coffee" translatable="false"><strike>Coffee beans</strike></string>
-    <string name="widget_preview_checked_olive_oil" translatable="false"><strike>Olive oil</strike></string>
+    <!-- Sample notes for the widget picker's previews (the launcher draws those in the phone's language)
+         and the moment before a widget is first drawn. Checked items are struck through, as in the app:
+         a layout can only do that through a styled string. -->
+    <string name="widget_preview_note_count">3 notes</string>
+    <string name="widget_preview_meeting_notes">Meeting notes</string>
+    <string name="widget_preview_meeting_text">Discuss project timeline</string>
+    <string name="widget_preview_groceries">Groceries</string>
+    <string name="widget_preview_milk">Milk</string>
+    <string name="widget_preview_eggs">Eggs</string>
+    <string name="widget_preview_checked_bread"><strike>Bread</strike></string>
+    <string name="widget_preview_books">Book recommendations</string>
+    <string name="widget_preview_books_text">The Bible, Atomic Habits</string>
+    <string name="widget_preview_shopping_list">Shopping list</string>
+    <string name="widget_preview_oat_milk">Oat milk</string>
+    <string name="widget_preview_sourdough">Sourdough loaf</string>
+    <string name="widget_preview_checked_coffee"><strike>Coffee beans</strike></string>
+    <string name="widget_preview_checked_olive_oil"><strike>Olive oil</strike></string>
+    <string name="widget_preview_remember">Remember</string>
+    <string name="widget_preview_call_mum">Call Mum</string>
+    <string name="widget_preview_this_is_a_preview">This is a preview</string>
+    <string name="widget_initial_note_title">Preview Note</string>
+    <string name="widget_initial_note_text">- [ ] Task 1\n- [x] Task 2</string>
+    <string name="widget_initial_collection_text">Meeting notes\nDiscuss project timeline\n\nGroceries\n- [ ] Milk\n- [ ] Eggs\n- [x] Bread</string>
 </resources>

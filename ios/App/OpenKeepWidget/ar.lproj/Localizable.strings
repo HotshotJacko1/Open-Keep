@@ -1,0 +1,55 @@
+/* Arabic. The key is the English. src/i18n/native-i18n.test.ts checks that every text the widgets
+   use is here. */
+
+/* Plurals */
+"%lld notes_zero" = "%lld ملاحظة";
+"%lld notes_one" = "%lld ملاحظة";
+"%lld notes_two" = "%lld ملاحظة";
+"%lld notes_few" = "%lld ملاحظات";
+"%lld notes_many" = "%lld ملاحظة";
+"%lld notes_other" = "%lld ملاحظة";
+"+%lld more items_zero" = "+%lld عنصر آخر";
+"+%lld more items_one" = "+%lld عنصر آخر";
+"+%lld more items_two" = "+%lld عنصر آخر";
+"+%lld more items_few" = "+%lld عناصر أخرى";
+"+%lld more items_many" = "+%lld عنصرًا آخر";
+"+%lld more items_other" = "+%lld عنصر آخر";
+
+/* On the widgets, in the app's language (AppText) */
+"New Note" = "ملاحظة جديدة";
+"New List" = "قائمة جديدة";
+"New note" = "ملاحظة جديدة";
+"All Notes" = "كل الملاحظات";
+"Pinned Notes" = "الملاحظات المثبّتة";
+"By Label" = "حسب التصنيف";
+"Label: %@" = "التصنيف: %@";
+"Tap to configure" = "اضغط للإعداد";
+"Open Keep to unlock" = "افتح Open Keep لإلغاء القفل";
+"No notes found" = "لم يتم العثور على ملاحظات";
+"Could not locate database" = "تعذّر العثور على قاعدة البيانات";
+"Unable to open database" = "تعذّر فتح قاعدة البيانات";
+"Untitled" = "بلا عنوان";
+"Not Configured" = "لم يتم الإعداد";
+"Note Unavailable" = "الملاحظة غير متاحة";
+"Tap to open Open Keep" = "اضغط لفتح Open Keep";
+"My Note" = "ملاحظتي";
+"Loading..." = "جارٍ التحميل…";
+
+/* Shown by iOS itself, in the phone's language: the widget gallery and Edit Widget */
+"Quickly create new text or list notes" = "أنشئ ملاحظات نصية أو قوائم بسرعة";
+"Note Collection" = "مجموعة ملاحظات";
+"View a set of notes" = "اعرض مجموعة من الملاحظات";
+"Single Note" = "ملاحظة واحدة";
+"Pin a specific note or list to your home screen" = "ثبّت ملاحظة أو قائمة على الشاشة الرئيسية";
+"Choose notes to display" = "اختر الملاحظات المراد عرضها";
+"Choose a note to display" = "اختر الملاحظة المراد عرضها";
+"Select Note" = "اختيار ملاحظة";
+"Show" = "عرض";
+"Filter" = "عامل التصفية";
+"Label" = "التصنيف";
+"Note" = "ملاحظة";
+"Toggle Checkbox" = "تبديل مربع الاختيار";
+"Mark a checkbox as done or undone" = "تحديد مربع اختيار كمنجز أو غير منجز";
+"Toggle a checklist item" = "تبديل عنصر في القائمة";
+"Note ID" = "معرّف الملاحظة";
+"Line Index" = "رقم السطر";

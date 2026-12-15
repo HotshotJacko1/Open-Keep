@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
 import { Ban, Check } from "lucide-react";
+import { t } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { DEFAULT_NOTE_COLOR, NOTE_COLORS } from "@/lib/note-colors";
 
@@ -21,7 +22,7 @@ const NoteColorPicker: React.FC<NoteColorPickerProps> = ({ value, onChange, disa
     return (
         <div
             role="radiogroup"
-            aria-label="Note colour"
+            aria-label={t("Note colour")}
             className="flex flex-wrap items-center gap-2 p-1"
         >
             {NOTE_COLORS.map((color) => {
@@ -34,8 +35,8 @@ const NoteColorPicker: React.FC<NoteColorPickerProps> = ({ value, onChange, disa
                         type="button"
                         role="radio"
                         aria-checked={isSelected}
-                        aria-label={color.label}
-                        title={color.label}
+                        aria-label={t(color.label)}
+                        title={t(color.label)}
                         disabled={disabled}
                         onClick={() => onChange(color.id)}
                         style={
@@ -59,7 +60,7 @@ const NoteColorPicker: React.FC<NoteColorPickerProps> = ({ value, onChange, disa
                             <Ban className="absolute inset-0 m-auto h-4 w-4 text-muted-foreground" />
                         )}
                         {isSelected && (
-                            <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-secondary-foreground">
+                            <span className="absolute -end-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-secondary-foreground">
                                 <Check className="h-3 w-3 text-secondary" />
                             </span>
                         )}

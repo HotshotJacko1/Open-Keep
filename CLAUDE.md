@@ -119,6 +119,10 @@ The Play build sells two Google Play subscriptions, set up in Play Console: `sup
 
 Text or links shared from another app become a new note ([src/lib/share-intent.ts](src/lib/share-intent.ts)): on Android through an `ACTION_SEND` `text/plain` filter and [ShareIntentPlugin.kt](android/app/src/main/java/com/jackbarkerapps/openkeep/ShareIntentPlugin.kt) (registered in both flavors' `MainActivity`), and in the installed web app through the manifest's `share_target` (`/share?title=&text=&url=`, caught in `startPwa()`). The text stays in memory, never in localStorage, until Index saves it once the notes have loaded, so it waits behind the lock screen. iOS would need a Share Extension and isn't done.
 
+### Translations
+
+The app is in English, Arabic, German, Spanish, French and Brazilian Portuguese ([docs/I18N.md](docs/I18N.md)). Every text a user sees goes through `t()` from [src/i18n](src/i18n/), with the English sentence as its key; each language's file is `src/i18n/locales/<language>.json`. Changing or adding English text means adding it to all five files: `pnpm test` (`src/i18n/i18n.test.ts`) and `pnpm i18n:check` fail until you do. Arabic is right to left, so use `ms-`/`me-`/`start-`/`end-`/`text-start` rather than left and right. Anything stored, exported or synced stays English. Widgets and the Windows tray have their own texts (`res/values-<language>/`, `<language>.lproj`, `src-tauri/src/lang.rs`), checked by `src/i18n/native-i18n.test.ts`.
+
 ### Importers/exporters
 
 [src/utils/import-manager.ts](src/utils/import-manager.ts) dispatches to format-specific importers in `src/utils/importers/` (`google-keep.ts`, `markdown.ts`). `src/components/GoogleKeepMigrationGuide.tsx` is the Google Keep migration guide referenced in the README's "DeGoogled" positioning, opened from Settings → "Google Keep Import Guide".

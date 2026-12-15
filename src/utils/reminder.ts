@@ -1,13 +1,16 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { currentLanguage, dateLocale, dayNames, t } from "@/i18n";
 import { Note } from "@/types/note";
 import { saveNote } from "@/lib/note-storage";
 import { isAppLockEnabled, isEncryptionEnabled } from "@/lib/pin";
 import { openNoteFromNotification } from "@/hooks/use-widget-deep-link";
 
 export interface ReminderOption {
-  label: string;   // e.g. "Later today"
+  /** Stable, untranslated: for React keys and element ids. */
+  id: "later-today" | "tomorrow-morning" | "next-weekday" | "custom";
+  label: string;   // e.g. "Later today", translated
   time: string;    // e.g. "18:00" or "Thu, 8 May"
   ts: number | null; // null = "Choose a date and time"
 }
@@ -34,7 +37,8 @@ export function getReminderOptions(now: Date): ReminderOption[] {
   // Only offer "Later today" if it is actually still today and still in the future
   if (sameDay && laterToday.getTime() > now.getTime()) {
     options.push({
-      label: "Later today",
+      id: "later-today",
+      label: t("Later today"),
       time: formatTime(laterToday),
       ts: laterToday.getTime(),
     });
@@ -45,7 +49,8 @@ export function getReminderOptions(now: Date): ReminderOption[] {
   tomorrowMorning.setDate(tomorrowMorning.getDate() + 1);
   tomorrowMorning.setHours(8, 0, 0, 0);
   options.push({
-    label: "Tomorrow morning",
+    id: "tomorrow-morning",
+    label: t("Tomorrow morning"),
     time: formatTime(tomorrowMorning),
     ts: tomorrowMorning.getTime(),
   });
@@ -54,16 +59,17 @@ export function getReminderOptions(now: Date): ReminderOption[] {
   const nextWeekday = new Date(now);
   nextWeekday.setDate(nextWeekday.getDate() + 7);
   nextWeekday.setHours(8, 0, 0, 0);
-  const weekdayName = nextWeekday.toLocaleDateString("en-GB", { weekday: "long" });
   options.push({
-    label: `Next ${weekdayName}`,
+    id: "next-weekday",
+    label: t("Next {{weekday}}", { weekday: dayNames("long")[nextWeekday.getDay()] }),
     time: formatTime(nextWeekday),
     ts: nextWeekday.getTime(),
   });
 
   // --- Choose a date and time ---
   options.push({
-    label: "Choose a date and time",
+    id: "custom",
+    label: t("Choose a date and time"),
     time: "",
     ts: null,
   });
@@ -76,13 +82,19 @@ export function getReminderOptions(now: Date): ReminderOption[] {
  * Lock or encryption on, a note's title must not appear there (C3-30).
  */
 function reminderTitle(note: Note): string {
-  if (isAppLockEnabled() || isEncryptionEnabled()) return "Open Keep reminder";
-  return note.title || "Reminder";
+  if (isAppLockEnabled() || isEncryptionEnabled()) return t("Open Keep reminder");
+  return note.title || t("Reminder");
 }
 
-/** Format a Date as HH:MM */
+/**
+ * Reminder times and dates in the app's language. English keeps the British
+ * form it always had (18:30, "Mon 5 Jan"); the others use their own.
+ */
+const reminderLocale = (): string => (currentLanguage() === "en" ? "en-GB" : dateLocale());
+
+/** The time of day: 18:30 in English, as that language writes it in the others. */
 function formatTime(d: Date): string {
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString(reminderLocale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** Format a reminder timestamp into a human-readable chip label */
@@ -105,18 +117,16 @@ export function formatReminderLabel(ts: number): string {
     );
   })();
 
-  const timeStr = d.toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const time = formatTime(d);
 
-  if (isToday) return `Today, ${timeStr}`;
-  if (isTomorrow) return `Tomorrow, ${timeStr}`;
-  return d.toLocaleDateString("en-GB", {
+  if (isToday) return t("Today, {{time}}", { time });
+  if (isTomorrow) return t("Tomorrow, {{time}}", { time });
+  const date = d.toLocaleDateString(reminderLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
-  }) + `, ${timeStr}`;
+  });
+  return t("{{date}}, {{time}}", { date, time });
 }
 
 /** Schedule (or reschedule) a local notification for a note reminder.
@@ -173,7 +183,7 @@ export async function scheduleReminderNotification(note: Note): Promise<boolean 
         notifications: occurrences.map((at, i) => ({
           id: occurrenceNotificationId(note.id, i),
           title: reminderTitle(note),
-          body: "You have a note reminder.",
+          body: t("You have a note reminder."),
           schedule: { at: new Date(at) },
           sound: undefined,
           attachments: undefined,
@@ -304,7 +314,7 @@ function showWebReminder(note: Note, dueAt: number): void {
   markWebReminderFired(note.id, dueAt);
   try {
     const notification = new Notification(reminderTitle(note), {
-      body: "You have a note reminder.",
+      body: t("You have a note reminder."),
       // Same tag across tabs, so duplicates replace rather than stack.
       tag: `open-keep-reminder-${note.id}`,
     });

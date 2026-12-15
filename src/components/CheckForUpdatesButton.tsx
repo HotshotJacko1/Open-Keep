@@ -1,12 +1,13 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useEffect, useState } from "react";
+import { msg, t, type Message } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { canCheckForUpdates, findUpdate, type UpdateCheckResult } from "@/lib/desktop-updater";
 
-const MESSAGES: Record<Exclude<UpdateCheckResult["status"], "available">, string> = {
-    none: "You're on the latest version.",
-    failed: "Couldn't check for updates. Are you online?",
-    installing: "The update is downloading.",
+const MESSAGES: Record<Exclude<UpdateCheckResult["status"], "available">, Message> = {
+    none: msg("You're on the latest version."),
+    failed: msg("Couldn't check for updates. Are you online?"),
+    installing: msg("The update is downloading."),
 };
 
 /**
@@ -47,14 +48,14 @@ const CheckForUpdatesButton = () => {
         <div className="flex items-center justify-between gap-4 mt-1">
             <span className="text-xs text-muted-foreground" aria-live="polite">
                 {result?.status === "available"
-                    ? `Version ${result.version} is available.`
-                    : result ? MESSAGES[result.status] : ""}
+                    ? t("Version {{version}} is available.", { version: result.version })
+                    : result ? t(MESSAGES[result.status]) : ""}
             </span>
             {result?.status === "available" ? (
-                <Button size="sm" onClick={() => void handleInstall()}>Restart to update</Button>
+                <Button size="sm" onClick={() => void handleInstall()}>{t("Restart to update")}</Button>
             ) : (
                 <Button size="sm" variant="outline" onClick={handleCheck} disabled={checking || result?.status === "installing"}>
-                    {checking ? "Checking…" : "Check for updates"}
+                    {checking ? t("Checking…") : t("Check for updates")}
                 </Button>
             )}
         </div>

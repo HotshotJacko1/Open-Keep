@@ -8,6 +8,7 @@
 // run the worker, so every entry point checks isBrowserTab() first.
 import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
+import { t } from "@/i18n";
 import { isDesktopApp } from "./platform";
 import { FULL_BUILD_PLAY_URL } from "./build-flavor";
 import { captureWebShare } from "./share-intent";
@@ -90,15 +91,15 @@ export type InstallHelp =
     | { kind: "safari" }
     | { kind: "firefox" }
     /** Phones and tablets: the store apps. */
-    | { kind: "phone"; storeName: string; storeUrl: string };
+    | { kind: "phone"; store: "google-play" | "app-store"; storeUrl: string };
 
 export const getInstallHelp = (): InstallHelp | null => {
     if (!isBrowserTab() || isRunningInstalled()) return null;
     const ua = navigator.userAgent;
     if (isMobileDevice()) {
         return /Android/i.test(ua)
-            ? { kind: "phone", storeName: "Google Play", storeUrl: FULL_BUILD_PLAY_URL }
-            : { kind: "phone", storeName: "the App Store", storeUrl: APP_STORE_URL };
+            ? { kind: "phone", store: "google-play", storeUrl: FULL_BUILD_PLAY_URL }
+            : { kind: "phone", store: "app-store", storeUrl: APP_STORE_URL };
     }
     const install = installPrompt ? promptInstall : undefined;
     if (isWindows()) return { kind: "windows", install };
@@ -169,9 +170,9 @@ export const startPwa = (): void => {
             // own, because reloading could interrupt a note being typed; it starts
             // when the user reloads here, or the next time the app is opened.
             onNeedRefresh() {
-                toast("A new version of Open Keep is ready", {
+                toast(t("A new version of Open Keep is ready"), {
                     duration: Infinity,
-                    action: { label: "Reload", onClick: () => void updateSW() },
+                    action: { label: t("Reload"), onClick: () => void updateSW() },
                 });
             },
             // Tabs and installed windows can stay open for days: look for a new

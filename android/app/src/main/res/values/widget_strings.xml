@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The widgets' text, in English. Each other language of src/i18n/languages.ts has its own
+    values-xx/widget_strings.xml; src/i18n/native-i18n.test.ts checks they all have every text.
+    Code reads them through AppLanguage.localized, so they follow the app's Language setting.
+-->
+<resources>
+    <!-- The system's widget picker shows these in the phone's language, whatever the app's Language setting. -->
+    <string name="widget_new_note_name">New Note</string>
+    <string name="widget_new_note_description">Quickly create new text or list notes</string>
+    <string name="widget_single_note_name">Single Note</string>
+    <string name="widget_single_note_description">Pin a specific note or list to your home screen</string>
+    <string name="widget_note_collection_name">Note Collection</string>
+    <string name="widget_note_collection_description">View a set of notes</string>
+
+    <!-- On the widgets, in the app's language (AppLanguage.localized). -->
+    <string name="widget_new_note">New Note</string>
+    <string name="widget_new_list">New List</string>
+    <string name="widget_new_text_note">New text note</string>
+    <string name="widget_new_list_note">New list note</string>
+    <string name="widget_new_note_button">New note</string>
+    <string name="widget_all_notes">All Notes</string>
+    <string name="widget_pinned_notes">Pinned Notes</string>
+    <string name="widget_label_filter">Label: %1$s</string>
+    <plurals name="widget_note_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">%1$d notes</item>
+    </plurals>
+    <plurals name="widget_more_items">
+        <item quantity="one">+%1$d more item</item>
+        <item quantity="other">+%1$d more items</item>
+    </plurals>
+    <string name="widget_tap_to_configure">Tap to configure</string>
+    <string name="widget_open_to_unlock">Open Keep to unlock</string>
+    <string name="widget_no_notes_found">No notes found</string>
+    <string name="widget_untitled">Untitled</string>
+    <string name="widget_not_configured">Not Configured</string>
+    <string name="widget_note_unavailable">Note Unavailable</string>
+    <string name="widget_tap_to_open">Tap to open Open Keep</string>
+    <string name="widget_checkbox">Checkbox</string>
+
+    <!-- The widgets' setup screens. -->
+    <string name="widget_config_choose_notes">Choose notes to display</string>
+    <string name="widget_config_choose_filter">Select a filter for this widget:</string>
+    <string name="widget_config_all_notes_description">Show all non-archived notes</string>
+    <string name="widget_config_pinned_notes_description">Show only pinned notes</string>
+    <string name="widget_config_by_label">By Label</string>
+    <string name="widget_config_save">Save</string>
+    <string name="widget_config_unlock_for_labels">Open the Open Keep app once to unlock your notes, then add this widget again to filter by label.</string>
+    <string name="widget_config_labels_failed">Could not load labels: %1$s</string>
+    <string name="widget_config_choose_note">Choose a note to display</string>
+    <string name="widget_config_loading_notes">Loading notes…</string>
+    <string name="widget_config_unlock_first">Please open Open Keep first to unlock the database</string>
+    <string name="widget_config_no_notes">No notes yet. Create one first!</string>
+    <string name="widget_config_notes_failed">Failed to load notes. Try again.</string>
+    <string name="widget_config_error">Error: %1$s</string>
+</resources>

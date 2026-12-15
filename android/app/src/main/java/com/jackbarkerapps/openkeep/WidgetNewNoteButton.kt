@@ -24,11 +24,12 @@ private val FAB_MARGIN = 12.dp
  * The + button in the bottom corner of the Note Collection and Single Note
  * widgets, like Google Keep's: it opens a new note (openkeep://new-text, the
  * New Note widget's link). Draw it last in a Box with
- * contentAlignment = Alignment.BottomEnd so it sits on top of the notes.
+ * contentAlignment = Alignment.BottomEnd so it sits on top of the notes. [text]
+ * is an [AppLanguage.localized] context, for its description.
  * iOS's is ios/App/OpenKeepWidget/NewNoteButton.swift; keep them alike.
  */
 @Composable
-fun NewNoteButton(context: Context, palette: WidgetPalette) {
+fun NewNoteButton(context: Context, text: Context, palette: WidgetPalette) {
     val newNoteIntent = Intent(Intent.ACTION_VIEW).apply {
         data = Uri.parse("openkeep://new-text")
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -45,7 +46,7 @@ fun NewNoteButton(context: Context, palette: WidgetPalette) {
             palette.Icon(
                 drawable = R.drawable.ic_widget_fab_plus,
                 colorId = R.color.widget_fab_icon,
-                contentDescription = "New note",
+                contentDescription = text.getString(R.string.widget_new_note_button),
                 modifier = GlanceModifier.size(24.dp)
             )
         }

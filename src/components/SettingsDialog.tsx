@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState, useRef, useEffect } from "react";
+import { formatNumber, t } from "@/i18n";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +33,7 @@ import {
   Bot
 } from "lucide-react";
 import SyncDialog from "./SyncDialog";
+import LanguageSettings from "./LanguageSettings";
 import AiAssistantDialog from "./AiAssistantDialog";
 import { McpBridgeState } from "@/hooks/use-mcp-bridge";
 import ChangePinDialog from "./ChangePinDialog";
@@ -181,14 +183,14 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
       // archive fails with a clear message instead of freezing the WebView.
       const addInputFile = (name: string, content: string) => {
         if (inputFiles.length >= IMPORT_MAX_FILES) {
-          throw new Error(`Too many files to import (limit ${IMPORT_MAX_FILES.toLocaleString()}).`);
+          throw new Error(t("Too many files to import (limit {{limit}}).", { limit: formatNumber(IMPORT_MAX_FILES) }));
         }
         if (content.length > IMPORT_MAX_FILE_CHARS) {
-          throw new Error(`"${name}" is too large to import.`);
+          throw new Error(t("\"{{file}}\" is too large to import.", { file: name }));
         }
         totalBytes += content.length;
         if (totalBytes > IMPORT_MAX_TOTAL_CHARS) {
-          throw new Error("Import is too large. Try importing it in smaller parts.");
+          throw new Error(t("Import is too large. Try importing it in smaller parts."));
         }
         inputFiles.push({ name, content });
       };
@@ -198,7 +200,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
         const file = files[i];
         if (file.name.endsWith('.md') || file.name.endsWith('.json')) {
           if (file.size > IMPORT_MAX_FILE_CHARS) {
-            throw new Error(`"${file.name}" is too large to import.`);
+            throw new Error(t("\"{{file}}\" is too large to import.", { file: file.name }));
           }
           addInputFile(file.name, await file.text());
         } else if (file.name.endsWith('.zip')) {
@@ -210,7 +212,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
               && !/(^|\/)(__MACOSX\/|\._)/.test(zipEntry.name)
           );
           if (inputFiles.length + entries.length > IMPORT_MAX_FILES) {
-            throw new Error(`Too many files to import (limit ${IMPORT_MAX_FILES.toLocaleString()}).`);
+            throw new Error(t("Too many files to import (limit {{limit}}).", { limit: formatNumber(IMPORT_MAX_FILES) }));
           }
 
           // Reject on the sizes the zip declares before inflating anything.
@@ -222,12 +224,12 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
           for (const zipEntry of entries) {
             const size = declaredSize(zipEntry);
             if (size > IMPORT_MAX_FILE_CHARS) {
-              throw new Error(`"${zipEntry.name}" is too large to import.`);
+              throw new Error(t("\"{{file}}\" is too large to import.", { file: zipEntry.name }));
             }
             declaredTotal += size;
           }
           if (declaredTotal > IMPORT_MAX_TOTAL_CHARS) {
-            throw new Error("Import is too large. Try importing it in smaller parts.");
+            throw new Error(t("Import is too large. Try importing it in smaller parts."));
           }
 
           for (const zipEntry of entries) {
@@ -246,6 +248,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
         const mappedNotes: Note[] = result.notes.map(n => ({
           ...n,
           id: n.id || safeRandomUUID(),
+          // Stored and synced, so English like the rest of a note.
           title: n.title || "Untitled",
           content: n.content || "",
           tags: n.tags || [],
@@ -256,16 +259,20 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
         }));
 
         onImportNotes(mappedNotes);
-        const skipped = result.report.filesSkipped > 0
-          ? ` Skipped ${result.report.filesSkipped} unrecognised file${result.report.filesSkipped === 1 ? "" : "s"}.`
-          : "";
-        showSuccess(`Imported ${result.report.notesImported} notes from ${result.report.source}. Created ${result.report.tagsCreated} tags.${skipped}`);
+        const sentences = [
+          t("Imported {{count}} notes from {{source}}.", { count: result.report.notesImported, source: result.report.source }),
+          t("Created {{count}} tags.", { count: result.report.tagsCreated }),
+        ];
+        if (result.report.filesSkipped > 0) {
+          sentences.push(t("Skipped {{count}} unrecognised files.", { count: result.report.filesSkipped }));
+        }
+        showSuccess(sentences.join(" "));
       } else {
-        showError("No valid notes found to import.");
+        showError(t("No valid notes found to import."));
       }
     } catch (error: unknown) {
       console.error("Import error:", error);
-      showError(`Import Error: ${(error as Error).message || 'Failed to import notes'}`);
+      showError(t("Import Error: {{message}}", { message: (error as Error).message || t("Failed to import notes") }));
     } finally {
       setIsImporting(false);
       // Reset input
@@ -285,7 +292,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
     const binnedCount = notes.length - exportableNotes.length;
 
     if (exportableNotes.length === 0) {
-      showError("No notes to export");
+      showError(t("No notes to export"));
       return;
     }
 
@@ -309,30 +316,30 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
         });
 
         await Share.share({
-          title: 'Export All Notes',
-          text: 'Exporting all notes',
+          title: t("Export All Notes"),
+          text: t("Exporting all notes"),
           url: result.uri,
-          dialogTitle: 'Export All Notes'
+          dialogTitle: t("Export All Notes")
         });
 
         showSuccess(
           binnedCount > 0
-            ? `Export ready (${binnedCount} in the bin were not included)`
-            : `Export ready`
+            ? t("Export ready ({{count}} in the bin were not included)", { count: binnedCount })
+            : t("Export ready")
         );
       } else {
         const content = await zip.generateAsync({ type: "blob" });
         // False when the desktop Save As dialog was cancelled: nothing was exported.
-        if (!await saveFile(content, filename, [{ name: "Zip archive", extensions: ["zip"] }])) return;
+        if (!await saveFile(content, filename, [{ name: t("Zip archive"), extensions: ["zip"] }])) return;
         showSuccess(
           binnedCount > 0
-            ? `All notes exported (${binnedCount} in the bin were not included)`
-            : "All notes exported successfully"
+            ? t("All notes exported ({{count}} in the bin were not included)", { count: binnedCount })
+            : t("All notes exported successfully")
         );
       }
     } catch (error) {
       console.error("Export error:", error);
-      showError("Failed to export notes");
+      showError(t("Failed to export notes"));
     } finally {
       setIsExporting(false);
     }
@@ -344,6 +351,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
       const isNative = Capacitor.isNativePlatform();
       const info = isNative ? await Device.getInfo() : null;
       const appInfo = isNative ? await App.getInfo() : null;
+      // The email stays English: the developer reads it.
       const subject = "Open Keep App";
       const emailRecipient = "jack@openkeep.net";
 
@@ -357,7 +365,7 @@ PIN code: ${pinCode || 'Not set'}`;
 
       // Copy to clipboard
       await navigator.clipboard.writeText(emailRecipient);
-      showSuccess('Email address copied to clipboard');
+      showSuccess(t("Email address copied to clipboard"));
 
       // Open mail client
       window.location.href = mailtoUrl;
@@ -376,16 +384,16 @@ PIN code: ${pinCode || 'Not set'}`;
           aria-describedby={undefined}
           className="w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1.5rem)] pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6"
         >
-          <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-left">
+          <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start">
             <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
-              <ArrowLeft className="h-5 w-5 text-secondary" />
-              <span className="sr-only">Back</span>
+              <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
+              <span className="sr-only">{t("Back")}</span>
             </Button>
-            <DialogTitle>Settings</DialogTitle>
+            <DialogTitle>{t("Settings")}</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4 min-h-0 overflow-y-auto -mx-6 px-6">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="theme">Theme</Label>
+              <Label htmlFor="theme">{t("Theme")}</Label>
               <ToggleGroup
                 type="single"
                 value={theme}
@@ -395,23 +403,25 @@ PIN code: ${pinCode || 'Not set'}`;
                 className="justify-start"
               >
                 <ToggleGroupItem value="light"
-                  aria-label="Toggle light theme">
-                  <Sun className="h-4 w-4 mr-2" /> Light
+                  aria-label={t("Toggle light theme")}>
+                  <Sun className="h-4 w-4 me-2" />{" "}{t("Light")}
                 </ToggleGroupItem>
                 <ToggleGroupItem value="dark"
-                  aria-label="Toggle dark theme">
-                  <Moon className="h-4 w-4 mr-2" /> Dark
+                  aria-label={t("Toggle dark theme")}>
+                  <Moon className="h-4 w-4 me-2" />{" "}{t("Dark")}
                 </ToggleGroupItem>
                 <ToggleGroupItem value="system"
-                  aria-label="Toggle system theme">
-                  <Monitor className="h-4 w-4 mr-2" /> System
+                  aria-label={t("Toggle system theme")}>
+                  <Monitor className="h-4 w-4 me-2" />{" "}{t("System")}
                 </ToggleGroupItem>
               </ToggleGroup>
             </div>
 
+            <LanguageSettings />
+
             {Capacitor.isNativePlatform() && (
               <div className="flex flex-col gap-2 mt-4">
-                <Label htmlFor="widget-theme">Widget Theme</Label>
+                <Label htmlFor="widget-theme">{t("Widget Theme")}</Label>
                 <ToggleGroup
                   id="widget-theme"
                   type="single"
@@ -424,23 +434,23 @@ PIN code: ${pinCode || 'Not set'}`;
                   className="justify-start"
                 >
                   <ToggleGroupItem value="light"
-                    aria-label="Light widgets">
-                    <Sun className="h-4 w-4 mr-2" /> Light
+                    aria-label={t("Light widgets")}>
+                    <Sun className="h-4 w-4 me-2" />{" "}{t("Light")}
                   </ToggleGroupItem>
                   <ToggleGroupItem value="dark"
-                    aria-label="Dark widgets">
-                    <Moon className="h-4 w-4 mr-2" /> Dark
+                    aria-label={t("Dark widgets")}>
+                    <Moon className="h-4 w-4 me-2" />{" "}{t("Dark")}
                   </ToggleGroupItem>
                   <ToggleGroupItem value="system"
-                    aria-label="Widgets follow the phone's theme">
-                    <Monitor className="h-4 w-4 mr-2" /> System
+                    aria-label={t("Widgets follow the phone's theme")}>
+                    <Monitor className="h-4 w-4 me-2" />{" "}{t("System")}
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
             )}
 
             <div className="flex flex-col gap-2 mt-4">
-              <Label>Security</Label>
+              <Label>{t("Security")}</Label>
               <div className="flex flex-col gap-2">
                 <Button
                   variant="outline"
@@ -449,24 +459,24 @@ PIN code: ${pinCode || 'Not set'}`;
                   }}
                   className="w-full justify-start"
                 >
-                  <Fingerprint className="h-4 w-4 mr-2" />
-                  App Lock & Biometrics
+                  <Fingerprint className="h-4 w-4 me-2" />
+                  {t("App Lock & Biometrics")}
                 </Button>
                 {isEncryptionEnabled ? (
                   <>
                     <Button variant="outline" onClick={() => setIsChangePinDialogOpen(true)} className="w-full justify-start">
-                      <Hash className="h-4 w-4 mr-2" />
-                      Change Encryption PIN
+                      <Hash className="h-4 w-4 me-2" />
+                      {t("Change Encryption PIN")}
                     </Button>
                     <Button variant="outline" onClick={() => setIsDisableEncryptionDialogOpen(true)} className="w-full justify-start text-destructive hover:text-destructive">
-                      <Shield className="h-4 w-4 mr-2" />
-                      Disable Encryption
+                      <Shield className="h-4 w-4 me-2" />
+                      {t("Disable Encryption")}
                     </Button>
                   </>
                 ) : (
                   <Button variant="outline" onClick={() => setIsEnableEncryptionDialogOpen(true)} className="w-full justify-start">
-                    <Shield className="h-4 w-4 mr-2" />
-                    Enable Encryption
+                    <Shield className="h-4 w-4 me-2" />
+                    {t("Enable Encryption")}
                   </Button>
                 )}
               </div>
@@ -474,7 +484,7 @@ PIN code: ${pinCode || 'Not set'}`;
 
             {/* Data Management */}
             <div className="flex flex-col gap-2 mt-4">
-              <Label>Data Management</Label>
+              <Label>{t("Data Management")}</Label>
               <div className="flex flex-col gap-2">
                 <input
                   type="file"
@@ -489,8 +499,8 @@ PIN code: ${pinCode || 'Not set'}`;
                   onClick={() => setIsKeepGuideOpen(true)}
                   className="justify-start"
                 >
-                  <FileText className="h-4 w-4 mr-2" />
-                  Google Keep Import Guide
+                  <FileText className="h-4 w-4 me-2" />
+                  {t("Google Keep Import Guide")}
                 </Button>
                 <Button
                   variant="outline"
@@ -498,8 +508,8 @@ PIN code: ${pinCode || 'Not set'}`;
                   disabled={isImporting}
                   className="justify-start"
                 >
-                  {isImporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
-                  Import Notes
+                  {isImporting ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Download className="h-4 w-4 me-2" />}
+                  {t("Import Notes")}
                 </Button>
                 <Button
                   variant="outline"
@@ -507,8 +517,8 @@ PIN code: ${pinCode || 'Not set'}`;
                   disabled={isExporting || notes.length === 0}
                   className="justify-start"
                 >
-                  {isExporting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
-                  Export All Notes
+                  {isExporting ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Upload className="h-4 w-4 me-2" />}
+                  {t("Export All Notes")}
                 </Button>
               </div>
             </div>
@@ -538,10 +548,10 @@ PIN code: ${pinCode || 'Not set'}`;
             />
 
             <div className="flex flex-col gap-2 mt-4">
-              <Label>Sync</Label>
-              <Button variant="outline" onClick={() => setIsSyncDialogOpen(true)} className="w-full justify-start text-left">
-                <CloudSync className="h-4 w-4 mr-2" />
-                Open Sync Options
+              <Label>{t("Sync")}</Label>
+              <Button variant="outline" onClick={() => setIsSyncDialogOpen(true)} className="w-full justify-start text-start">
+                <CloudSync className="h-4 w-4 me-2" />
+                {t("Open Sync Options")}
               </Button>
             </div>
 
@@ -549,20 +559,20 @@ PIN code: ${pinCode || 'Not set'}`;
                 the same machine, which a phone can't provide. */}
             {!Capacitor.isNativePlatform() && (
               <div className="flex flex-col gap-2 mt-4">
-                <Label>AI</Label>
-                <Button variant="outline" onClick={() => setIsAiAssistantOpen(true)} className="w-full justify-start text-left">
-                  <Bot className="h-4 w-4 mr-2" />
-                  AI Assistant Access
+                <Label>{t("AI")}</Label>
+                <Button variant="outline" onClick={() => setIsAiAssistantOpen(true)} className="w-full justify-start text-start">
+                  <Bot className="h-4 w-4 me-2" />
+                  {t("AI Assistant Access")}
                 </Button>
               </div>
             )}
 
             <div className="flex flex-col gap-2 mt-4">
-              <Label>Options</Label>
+              <Label>{t("Options")}</Label>
               <div className="flex items-center justify-between w-full rounded-md border border-input bg-transparent px-4 py-2 h-10 text-sm font-medium">
                 <span className="flex items-center gap-2">
-                  <Type className="h-4 w-4 mr-2" />
-                  Default Typing Area
+                  <Type className="h-4 w-4 me-2" />
+                  {t("Default Typing Area")}
                 </span>
                 <ToggleGroup
                   type="single"
@@ -572,10 +582,10 @@ PIN code: ${pinCode || 'Not set'}`;
                   }}
                 >
                   <ToggleGroupItem value="title" className="h-7 px-3 text-xs">
-                    Title
+                    {t("Title")}
                   </ToggleGroupItem>
                   <ToggleGroupItem value="body" className="h-7 px-3 text-xs">
-                    Body
+                    {t("Body")}
                   </ToggleGroupItem>
                 </ToggleGroup>
               </div>
@@ -586,13 +596,13 @@ PIN code: ${pinCode || 'Not set'}`;
             {isDesktopApp() && <DesktopStartupSettings />}
 
             <div className="flex flex-col gap-2 mt-4">
-              <Label>About</Label>
+              <Label>{t("About")}</Label>
               <Button
                 variant="outline"
                 onClick={handleFeedbackEmail}
                 className="w-full justify-start"
               >
-                <Mail className="h-4 w-4 mr-2" /> Feedback, Suggestions, & Support
+                <Mail className="h-4 w-4 me-2" />{" "}{t("Feedback, Suggestions, & Support")}
               </Button>
               <ChangelogDialog />
               <Button
@@ -600,7 +610,7 @@ PIN code: ${pinCode || 'Not set'}`;
                 onClick={() => window.open("https://www.reddit.com/r/OpenKeep/", "_blank")}
                 className="w-full justify-start"
               >
-                <MessageSquare className="h-4 w-4 mr-2" /> Join the Reddit Community
+                <MessageSquare className="h-4 w-4 me-2" />{" "}{t("Join the Reddit Community")}
               </Button>
               {/* Play's payments policy: in the Play build, support goes through Play Billing. */}
               {isPlayBillingAvailable() ? (
@@ -614,9 +624,9 @@ PIN code: ${pinCode || 'Not set'}`;
                   <img
                     src={kofiLogo}
                     alt="Ko-fi"
-                    className="h-4 w-4 mr-2 object-contain"
+                    className="h-4 w-4 me-2 object-contain"
                   />
-                  Donate to Support the Project
+                  {t("Donate to Support the Project")}
                 </Button>
               )}
               <Button
@@ -624,7 +634,7 @@ PIN code: ${pinCode || 'Not set'}`;
                 onClick={() => window.open("https://openkeep.net/", "_blank")}
                 className="w-full justify-start"
               >
-                <Laptop className="h-4 w-4 mr-2" /> Website
+                <Laptop className="h-4 w-4 me-2" />{" "}{t("Website")}
               </Button>
               <LegalDialog docId="privacy" />
               <LegalDialog docId="terms" />
@@ -633,7 +643,7 @@ PIN code: ${pinCode || 'Not set'}`;
             {/* Supabase User PIN */}
             {pinCode && (
               <div className="flex items-center justify-between mt-4">
-                <Label className="text-sm font-medium">PIN Code</Label>
+                <Label className="text-sm font-medium">{t("PIN Code")}</Label>
                 <span className="text-sm font-mono font-semibold tracking-widest text-foreground bg-muted px-2 py-1 rounded">
                   {pinCode}
                 </span>
@@ -641,7 +651,7 @@ PIN code: ${pinCode || 'Not set'}`;
             )}
 
             <div className="flex items-center justify-between mt-2">
-              <Label className="text-sm text-text-primary font-medium">App Version</Label>
+              <Label className="text-sm text-text-primary font-medium">{t("App Version")}</Label>
               <span className="text-xs text-text-primary max-w-[60%] truncate">
                 {appVersion}
               </span>
@@ -651,7 +661,7 @@ PIN code: ${pinCode || 'Not set'}`;
             {/* Supabase User ID */}
             {user?.id && (
               <div className="flex items-center justify-between mt-2">
-                <Label className="text-sm text-text-primary font-medium">User ID</Label>
+                <Label className="text-sm text-text-primary font-medium">{t("User ID")}</Label>
                 <span className="text-xs text-text-primary max-w-[60%] truncate">
                   {user.id}
                 </span>

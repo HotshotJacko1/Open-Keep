@@ -1,0 +1,5 @@
+/* Spanish for the permission prompts in Info.plist. iOS shows them in the phone's language. */
+
+"NSCameraUsageDescription" = "Esta app usa la cámara para que puedas hacer fotos para tus notas.";
+"NSFaceIDUsageDescription" = "Usar Face ID para desbloquear la app";
+"NSPhotoLibraryUsageDescription" = "Esta app necesita acceso a tu fototeca para que puedas adjuntar y gestionar imágenes en tus notas.";

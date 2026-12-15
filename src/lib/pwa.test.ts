@@ -99,13 +99,13 @@ describe("install help (the install link's box)", () => {
     });
 
     it.each([
-        ["Android", UA.android, 0, "Google Play"],
-        ["iPhone", UA.iphone, 5, "the App Store"],
-        ["iPad (reports itself as a Mac)", UA.macSafari, 5, "the App Store"],
-    ])("%s: the store app", async (_name, ua, touchPoints, storeName) => {
+        ["Android", UA.android, 0, "google-play"],
+        ["iPhone", UA.iphone, 5, "app-store"],
+        ["iPad (reports itself as a Mac)", UA.macSafari, 5, "app-store"],
+    ])("%s: the store app", async (_name, ua, touchPoints, store) => {
         setBrowser(ua, { touchPoints });
         const pwa = await loadPwa();
-        expect(pwa.getInstallHelp()).toMatchObject({ kind: "phone", storeName });
+        expect(pwa.getInstallHelp()).toMatchObject({ kind: "phone", store });
     });
 
     it("already running installed: nothing", async () => {

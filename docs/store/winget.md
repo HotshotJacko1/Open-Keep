@@ -7,8 +7,8 @@ YAML manifests, added by pull request.
 Best done after the installer is code-signed: winget's validation scans every
 installer, and users installing an unsigned one still meet SmartScreen.
 
-Status: 6.0.0 submitted 2026-11-26, changed to 6.2.0 on 2026-12-01 (the 6.0.0
-release had been deleted), as
+Status: 6.0.0 submitted 2026-11-26, changed to 6.2.0 on 2026-12-01 and to 6.4.4
+on 2026-12-14 (each time the older release had been deleted), as
 [microsoft/winget-pkgs#489879](https://github.com/microsoft/winget-pkgs/pull/489879),
 from the fork HotshotJacko1/winget-pkgs (manifests written by hand to schema
 1.28.0 and checked with `winget validate`, rather than with `wingetcreate new`).

@@ -9,7 +9,7 @@ import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClient.ProductType
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
-import com.android.billingclient.api.BillingFlowParams.SubscriptionUpdateParams.ReplacementMode
+import com.android.billingclient.api.BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
@@ -140,7 +140,11 @@ class PlayBillingPlugin : Plugin(), PurchasesUpdatedListener {
     /**
      * Opens Play's purchase screen for one base plan or offer. With
      * oldPurchaseToken it switches an existing subscription of the same product
-     * to this plan straight away, crediting the time left on the old one.
+     * to this plan. Between base plans of one subscription Play only accepts
+     * CHARGE_FULL_PRICE (switch now, charge the new price now) or
+     * WITHOUT_PRORATION (switch now, new price from the next renewal); any other
+     * mode fails with DEVELOPER_ERROR. replacementMode picks one of those two;
+     * without it Play uses the base plan's default from Play Console.
      */
     @PluginMethod
     fun purchase(call: PluginCall) {
@@ -169,19 +173,24 @@ class PlayBillingPlugin : Plugin(), PurchasesUpdatedListener {
                 rejectWith(call, connection)
                 return@withConnection
             }
-            val builder = BillingFlowParams.newBuilder().setProductDetailsParamsList(
-                listOf(
-                    BillingFlowParams.ProductDetailsParams.newBuilder()
-                        .setProductDetails(product)
-                        .setOfferToken(offerToken)
+            val oldPurchaseToken = call.getString("oldPurchaseToken")?.takeIf { it.isNotEmpty() }
+            val replacementMode = replacementModeOf(call.getString("replacementMode"))
+            val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
+                .setProductDetails(product)
+                .setOfferToken(offerToken)
+            if (oldPurchaseToken != null && replacementMode != null) {
+                productParams.setSubscriptionProductReplacementParams(
+                    SubscriptionProductReplacementParams.newBuilder()
+                        .setOldProductId(productId)
+                        .setReplacementMode(replacementMode)
                         .build(),
-                ),
-            )
-            call.getString("oldPurchaseToken")?.takeIf { it.isNotEmpty() }?.let { old ->
+                )
+            }
+            val builder = BillingFlowParams.newBuilder().setProductDetailsParamsList(listOf(productParams.build()))
+            if (oldPurchaseToken != null) {
                 builder.setSubscriptionUpdateParams(
                     BillingFlowParams.SubscriptionUpdateParams.newBuilder()
-                        .setOldPurchaseToken(old)
-                        .setSubscriptionReplacementMode(ReplacementMode.WITH_TIME_PRORATION)
+                        .setOldPurchaseToken(oldPurchaseToken)
                         .build(),
                 )
             }
@@ -306,6 +315,13 @@ class PlayBillingPlugin : Plugin(), PurchasesUpdatedListener {
     }
 
     companion object {
+        /** The two modes Play allows between base plans of one subscription; anything else is left to Play. */
+        private fun replacementModeOf(name: String?): Int? = when (name) {
+            "charge_full_price" -> SubscriptionProductReplacementParams.ReplacementMode.CHARGE_FULL_PRICE
+            "without_proration" -> SubscriptionProductReplacementParams.ReplacementMode.WITHOUT_PRORATION
+            else -> null
+        }
+
         private fun codeName(code: Int): String = when (code) {
             BillingResponseCode.USER_CANCELED -> "cancelled"
             BillingResponseCode.ITEM_ALREADY_OWNED -> "already_owned"

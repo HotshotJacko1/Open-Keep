@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arabic for values/widget_strings.xml. -->
+<resources>
+    <!-- The system's widget picker shows these in the phone's language, whatever the app's Language setting. -->
+    <string name="widget_new_note_name">ملاحظة جديدة</string>
+    <string name="widget_new_note_description">أنشئ ملاحظات نصية أو قوائم بسرعة</string>
+    <string name="widget_single_note_name">ملاحظة واحدة</string>
+    <string name="widget_single_note_description">ثبّت ملاحظة أو قائمة على الشاشة الرئيسية</string>
+    <string name="widget_note_collection_name">مجموعة ملاحظات</string>
+    <string name="widget_note_collection_description">اعرض مجموعة من الملاحظات</string>
+
+    <!-- On the widgets, in the app's language (AppLanguage.localized). -->
+    <string name="widget_new_note">ملاحظة جديدة</string>
+    <string name="widget_new_list">قائمة جديدة</string>
+    <string name="widget_new_text_note">ملاحظة نصية جديدة</string>
+    <string name="widget_new_list_note">ملاحظة قائمة جديدة</string>
+    <string name="widget_new_note_button">ملاحظة جديدة</string>
+    <string name="widget_all_notes">كل الملاحظات</string>
+    <string name="widget_pinned_notes">الملاحظات المثبّتة</string>
+    <string name="widget_label_filter">التصنيف: %1$s</string>
+    <plurals name="widget_note_count">
+        <item quantity="zero">%1$d ملاحظة</item>
+        <item quantity="one">%1$d ملاحظة</item>
+        <item quantity="two">%1$d ملاحظة</item>
+        <item quantity="few">%1$d ملاحظات</item>
+        <item quantity="many">%1$d ملاحظة</item>
+        <item quantity="other">%1$d ملاحظة</item>
+    </plurals>
+    <plurals name="widget_more_items">
+        <item quantity="zero">+%1$d عنصر آخر</item>
+        <item quantity="one">+%1$d عنصر آخر</item>
+        <item quantity="two">+%1$d عنصر آخر</item>
+        <item quantity="few">+%1$d عناصر أخرى</item>
+        <item quantity="many">+%1$d عنصرًا آخر</item>
+        <item quantity="other">+%1$d عنصر آخر</item>
+    </plurals>
+    <string name="widget_tap_to_configure">اضغط للإعداد</string>
+    <string name="widget_open_to_unlock">افتح Open Keep لإلغاء القفل</string>
+    <string name="widget_no_notes_found">لم يتم العثور على ملاحظات</string>
+    <string name="widget_untitled">بلا عنوان</string>
+    <string name="widget_not_configured">لم يتم الإعداد</string>
+    <string name="widget_note_unavailable">الملاحظة غير متاحة</string>
+    <string name="widget_tap_to_open">اضغط لفتح Open Keep</string>
+    <string name="widget_checkbox">مربع اختيار</string>
+
+    <!-- The widgets' setup screens. -->
+    <string name="widget_config_choose_notes">اختر الملاحظات المراد عرضها</string>
+    <string name="widget_config_choose_filter">اختر عامل تصفية لهذه الأداة:</string>
+    <string name="widget_config_all_notes_description">عرض كل الملاحظات غير المؤرشفة</string>
+    <string name="widget_config_pinned_notes_description">عرض الملاحظات المثبّتة فقط</string>
+    <string name="widget_config_by_label">حسب التصنيف</string>
+    <string name="widget_config_save">حفظ</string>
+    <string name="widget_config_unlock_for_labels">افتح تطبيق Open Keep مرة واحدة لإلغاء قفل ملاحظاتك، ثم أضف هذه الأداة مجددًا للتصفية حسب التصنيف.</string>
+    <string name="widget_config_labels_failed">تعذّر تحميل التصنيفات: %1$s</string>
+    <string name="widget_config_choose_note">اختر الملاحظة المراد عرضها</string>
+    <string name="widget_config_loading_notes">جارٍ تحميل الملاحظات…</string>
+    <string name="widget_config_unlock_first">افتح Open Keep أولًا لإلغاء قفل قاعدة البيانات</string>
+    <string name="widget_config_no_notes">لا توجد ملاحظات بعد. أنشئ واحدة أولًا!</string>
+    <string name="widget_config_notes_failed">تعذّر تحميل الملاحظات. حاول مرة أخرى.</string>
+    <string name="widget_config_error">خطأ: %1$s</string>
+</resources>

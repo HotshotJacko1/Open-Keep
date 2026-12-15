@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useEffect, useState } from "react";
 import { Power, PanelBottomClose } from "lucide-react";
+import { t } from "@/i18n";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { showError } from "@/utils/toast";
@@ -27,7 +28,7 @@ const DesktopStartupSettings = () => {
             const next = await setAutostart(enabled);
             setState(next);
             if (next.enabled !== enabled && next.managedByWindows) {
-                showError("Windows Settings controls this. Change it in Settings → Apps → Startup.");
+                showError(t("Windows Settings controls this. Change it in Settings → Apps → Startup."));
             }
         } catch (e) {
             showError(e instanceof Error ? e.message : String(e));
@@ -48,17 +49,17 @@ const DesktopStartupSettings = () => {
 
     return (
         <div className="flex flex-col gap-2 mt-4">
-            <Label>Startup</Label>
+            <Label>{t("Startup")}</Label>
             <div className="flex flex-col rounded-md border border-input text-sm font-medium">
                 <div className="flex items-center justify-between gap-4 px-4 py-2 min-h-10">
                     <div className="space-y-0.5">
                         <label htmlFor="launch-at-startup" className="flex items-center gap-2 cursor-pointer">
-                            <Power className="h-4 w-4 mr-2" />
-                            Launch at Startup
+                            <Power className="h-4 w-4 me-2" />
+                            {t("Launch at Startup")}
                         </label>
                         {state.managedByWindows && (
-                            <p className="text-xs font-normal text-muted-foreground ml-8">
-                                Set in Windows Settings → Apps → Startup
+                            <p className="text-xs font-normal text-muted-foreground ms-8">
+                                {t("Set in Windows Settings → Apps → Startup")}
                             </p>
                         )}
                     </div>
@@ -70,13 +71,13 @@ const DesktopStartupSettings = () => {
                     />
                 </div>
                 <div className="flex items-center justify-between gap-4 px-4 py-2 min-h-10 border-t border-input">
-                    <div className={`space-y-0.5 pl-6 ${state.enabled ? "" : "opacity-50"}`}>
+                    <div className={`space-y-0.5 ps-6 ${state.enabled ? "" : "opacity-50"}`}>
                         <label htmlFor="start-minimised" className="flex items-center gap-2 cursor-pointer">
-                            <PanelBottomClose className="h-4 w-4 mr-2" />
-                            Start Minimised
+                            <PanelBottomClose className="h-4 w-4 me-2" />
+                            {t("Start Minimised")}
                         </label>
-                        <p className="text-xs font-normal text-muted-foreground ml-8">
-                            Start in the system tray, without opening the window
+                        <p className="text-xs font-normal text-muted-foreground ms-8">
+                            {t("Start in the system tray, without opening the window")}
                         </p>
                     </div>
                     <Switch

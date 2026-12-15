@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState, useEffect, useRef } from "react";
 
+import { t } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Fingerprint, Lock, AlertTriangle } from "lucide-react";
@@ -12,6 +13,7 @@ import {
     recordFailedAttempt,
     clearFailedAttempts,
     formatLockRemaining,
+    lockoutMessage,
 } from "@/lib/pin-attempts";
 import { verifyAppLockPin, BIOMETRICS_ENABLED_KEY } from "@/lib/pin";
 import { resetAppState } from "@/lib/reset-app-state";
@@ -82,8 +84,8 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
     const handleBiometricUnlock = async () => {
         try {
             await Biometrics.verifyIdentity({
-                reason: "Unlock App",
-                title: "Unlock App",
+                reason: t("Unlock App"),
+                title: t("Unlock App"),
                 subtitle: "",
                 description: "",
             });
@@ -92,13 +94,13 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                 try {
                     const success = await onUnlock();
                     if (success === false) {
-                        showError("Biometric unlock failed to initialize database.");
+                        showError(t("Biometric unlock failed to initialize database."));
                     } else {
                         clearFailedAttempts();
                     }
                 } catch (e) {
                     console.error("Unlock failed", e);
-                    showError("Biometric unlock failed to initialize database.");
+                    showError(t("Biometric unlock failed to initialize database."));
                 }
             } else {
                 // Try to get credentials if native encryption is on
@@ -111,14 +113,14 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                         if (success) {
                             clearFailedAttempts();
                         } else {
-                            showError("Biometric unlock failed: PIN mismatch. Please enter manually.");
+                            showError(t("Biometric unlock failed: PIN mismatch. Please enter manually."));
                         }
                     } else {
-                        showError("Biometrics ready, but PIN not found. Please enter manually.");
+                        showError(t("Biometrics ready, but PIN not found. Please enter manually."));
                     }
                 } catch (e) {
                     console.error("Failed to get credentials", e);
-                    showError("Biometric verification succeeded, but failed to retrieve PIN.");
+                    showError(t("Biometric verification succeeded, but failed to retrieve PIN."));
                 }
             }
         } catch (error) {
@@ -136,7 +138,7 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
             setLockRemainingMs(remaining);
             setErrorPing(true);
             setTimeout(() => setErrorPing(false), 500);
-            showError(`Too many attempts. Try again in ${formatLockRemaining(remaining)}.`);
+            showError(lockoutMessage(remaining));
             return;
         }
 
@@ -148,18 +150,21 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
 
         setIsLoading(true);
 
-        const onWrongPin = (message: string) => {
+        const onWrongPin = (kind: "pin" | "passcode") => {
             setPasscode("");
             setErrorPing(true);
             setTimeout(() => setErrorPing(false), 500);
             const state = recordFailedAttempt();
             if (state.locked) {
                 setLockRemainingMs(state.remainingMs);
-                showError(`Too many attempts. Try again in ${formatLockRemaining(state.remainingMs)}.`);
+                showError(lockoutMessage(state.remainingMs));
             } else if (state.attemptsRemaining <= 2) {
-                showError(`${message} — ${state.attemptsRemaining} attempt${state.attemptsRemaining === 1 ? "" : "s"} left.`);
+                const count = state.attemptsRemaining;
+                showError(kind === "pin"
+                    ? t("Incorrect PIN — {{count}} attempts left.", { count })
+                    : t("Incorrect passcode — {{count}} attempts left.", { count }));
             } else {
-                showError(message);
+                showError(kind === "pin" ? t("Incorrect PIN") : t("Incorrect passcode"));
             }
         };
 
@@ -169,7 +174,7 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                 if (success) {
                     clearFailedAttempts();
                 } else {
-                    onWrongPin("Incorrect PIN");
+                    onWrongPin("pin");
                 }
             } else {
                 // App Lock only: the notes aren't encrypted, the PIN just gates the UI.
@@ -177,7 +182,7 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                     clearFailedAttempts();
                     await onUnlock(passcode);
                 } else {
-                    onWrongPin("Incorrect passcode");
+                    onWrongPin("passcode");
                 }
             }
         } finally {
@@ -198,10 +203,10 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
 
             if (onReset) onReset();
 
-            showSuccess("App reset successfully");
+            showSuccess(t("App reset successfully"));
         } catch (e) {
             console.error(e);
-            showError("Failed to reset app");
+            showError(t("Failed to reset app"));
         } finally {
             setIsResetting(false);
             setIsResetDialogOpen(false);
@@ -212,15 +217,15 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
         <div className="fixed inset-0 z-[40] bg-background flex flex-col items-center justify-center p-4">
             <div className="flex flex-col items-center gap-6 max-w-sm w-full animate-in fade-in zoom-in duration-md3-medium2 ease-md3-decelerate">
                 <div className="bg-primary/10 p-4 rounded-full mb-4">
-                    <img src="/favicon.svg" alt="App Icon" className="w-12 h-12" />
+                    <img src="/favicon.svg" alt={t("App Icon")} className="w-12 h-12" />
                 </div>
 
                 <div className="text-center space-y-2">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">App Locked</h1>
+                    <h1 className="text-2xl font-bold tracking-tight text-foreground">{t("App Locked")}</h1>
                     <p className="text-muted-foreground">
                         {lockRemainingMs > 0
-                            ? `Too many attempts. Try again in ${formatLockRemaining(lockRemainingMs)}.`
-                            : "Enter your 4-6 digit PIN to unlock"}
+                            ? lockoutMessage(lockRemainingMs)
+                            : t("Enter your 4-6 digit PIN to unlock")}
                     </p>
                 </div>
 
@@ -229,12 +234,13 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                         <Input
                             ref={inputRef}
                             type="password"
+                            dir="ltr"
                             inputMode="numeric"
                             pattern="[0-9]*"
                             className="text-center text-lg tracking-widest"
                             value={passcode}
                             onChange={(e) => setPasscode(e.target.value)}
-                            placeholder="PIN"
+                            placeholder={t("PIN")}
                             maxLength={6}
                             disabled={lockRemainingMs > 0}
                         />
@@ -245,10 +251,10 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                         disabled={isLoading || passcode.length < 4 || lockRemainingMs > 0}
                     >
                         {isLoading
-                            ? "Unlocking..."
+                            ? t("Unlocking...")
                             : lockRemainingMs > 0
-                                ? `Locked — ${formatLockRemaining(lockRemainingMs)}`
-                                : "Unlock"}
+                                ? t("Locked — {{time}}", { time: formatLockRemaining(lockRemainingMs) })
+                                : t("Unlock")}
                     </Button>
                 </form>
 
@@ -263,12 +269,12 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                         onClick={handleBiometricUnlock}
                     >
                         <Fingerprint className="w-6 h-6" />
-                        Unlock with biometrics
+                        {t("Unlock with biometrics")}
                     </Button>
                 )}
 
                 <Button variant="link" className="mt-2 text-muted-foreground text-sm" onClick={handleForgotPin}>
-                    Forgot PIN?
+                    {t("Forgot PIN?")}
                 </Button>
             </div>
 

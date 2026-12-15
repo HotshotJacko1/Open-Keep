@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useRef, useState, useEffect } from "react";
 import { Bell, Clock, Calendar, X, RotateCcw } from "lucide-react";
+import { t } from "@/i18n";
 import { getReminderOptions, ReminderOption } from "@/utils/reminder";
 import { Note } from "@/types/note";
 import { cn } from "@/lib/utils";
@@ -100,9 +101,9 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Set reminder"
+        aria-label={t("Set reminder")}
         className={cn(
-          "fixed bottom-0 left-0 right-0 z-[110] bg-popover text-popover-foreground rounded-t-sheet shadow-elevation-1",
+          "fixed bottom-0 inset-x-0 z-[110] bg-popover text-popover-foreground rounded-t-sheet shadow-elevation-1",
           // Slides only (no fade), per M3 bottom sheets. Visibility is transitioned
           // too so the sheet flips hidden only after sliding out: that keeps its
           // shadow from peeking above the screen edge and its buttons out of the
@@ -124,10 +125,11 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
           <div className="flex items-center justify-between py-3 border-b border-border mb-1">
             <span className="text-text-primary font-semibold flex items-center gap-2">
               <Bell className="h-4 w-4" />
-              Remind me
+              {t("Remind me")}
             </span>
-            <button 
-              onClick={onClose} 
+            <button
+              onClick={onClose}
+              aria-label={t("Close")}
               className="touch-target press-feedback h-8 w-8 flex items-center justify-center hover:bg-foreground/5 rounded-full transition-colors"
             >
               <X className="h-4 w-4 text-muted-foreground" />
@@ -137,10 +139,10 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
           {/* Quick-pick options */}
           <ul className="divide-y divide-border">
             {options.map((option) => (
-              <li key={option.label}>
+              <li key={option.id}>
                 <button
-                  id={`reminder-option-${option.label.toLowerCase().replace(/\s+/g, "-")}`}
-                  className="press-feedback w-full flex items-center gap-4 py-3.5 px-1 hover:bg-foreground/5 rounded-lg transition-colors text-left"
+                  id={`reminder-option-${option.id}`}
+                  className="press-feedback w-full flex items-center gap-4 py-3.5 px-1 hover:bg-foreground/5 rounded-lg transition-colors text-start"
                   onClick={() => handleOptionClick(option)}
                 >
                   {option.ts === null ? (
@@ -166,7 +168,7 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
                 <div className="flex items-center gap-4">
                   <RotateCcw className="h-5 w-5 text-muted-foreground shrink-0" />
                   <div className="flex-1 flex items-center justify-between">
-                    <span className="text-sm font-medium text-text-primary">Repeat</span>
+                    <span className="text-sm font-medium text-text-primary">{t("Repeat")}</span>
                     <select
                       value={repeatType?.type || 'none'}
                       onChange={(e) => {
@@ -174,22 +176,22 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
                         if (val === 'none') setRepeatType(undefined);
                         else setRepeatType({ type: val });
                       }}
-                      className="bg-transparent text-sm text-muted-foreground focus:outline-none cursor-pointer text-right"
+                      className="bg-transparent text-sm text-muted-foreground focus:outline-none cursor-pointer text-end"
                     >
-                      <option value="none">Does not repeat</option>
-                      <option value="daily">Daily</option>
-                      <option value="weekly">Weekly</option>
-                      <option value="monthly">Monthly</option>
-                      <option value="yearly">Yearly</option>
-                      <option value="custom">Custom...</option>
+                      <option value="none">{t("Does not repeat")}</option>
+                      <option value="daily">{t("Daily")}</option>
+                      <option value="weekly">{t("Weekly")}</option>
+                      <option value="monthly">{t("Monthly")}</option>
+                      <option value="yearly">{t("Yearly")}</option>
+                      <option value="custom">{t("Custom...")}</option>
                     </select>
                   </div>
                 </div>
 
                 {/* Custom Repeat Fields */}
                 {repeatType?.type === 'custom' && (
-                  <div className="ml-9 flex items-center gap-2 py-2 animate-in fade-in slide-in-from-top-1 duration-md3-short4 ease-md3-standard-decelerate">
-                    <span className="text-xs text-muted-foreground">Repeat every</span>
+                  <div className="ms-9 flex items-center gap-2 py-2 animate-in fade-in slide-in-from-top-1 duration-md3-short4 ease-md3-standard-decelerate">
+                    <span className="text-xs text-muted-foreground">{t("Repeat every")}</span>
                     <input
                       type="number"
                       min="1"
@@ -202,10 +204,11 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
                       onChange={(e) => setCustomUnit(e.target.value as NonNullable<Note['recurrence']>['unit'])}
                       className="bg-transparent text-xs text-muted-foreground focus:outline-none cursor-pointer"
                     >
-                      <option value="day">day{customInterval !== 1 ? 's' : ''}</option>
-                      <option value="week">week{customInterval !== 1 ? 's' : ''}</option>
-                      <option value="month">month{customInterval !== 1 ? 's' : ''}</option>
-                      <option value="year">year{customInterval !== 1 ? 's' : ''}</option>
+                      {/* Only the unit: the number is the box before it. */}
+                      <option value="day">{t("days", { count: customInterval })}</option>
+                      <option value="week">{t("weeks", { count: customInterval })}</option>
+                      <option value="month">{t("months", { count: customInterval })}</option>
+                      <option value="year">{t("years", { count: customInterval })}</option>
                     </select>
                   </div>
                 )}
@@ -217,12 +220,12 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
               <li>
                 <button
                   id="reminder-remove"
-                  className="press-feedback w-full flex items-center gap-4 py-3.5 px-1 hover:bg-destructive/10 rounded-lg transition-colors text-left"
+                  className="press-feedback w-full flex items-center gap-4 py-3.5 px-1 hover:bg-destructive/10 rounded-lg transition-colors text-start"
                   onClick={handleRemove}
                 >
                   <X className="h-5 w-5 text-destructive shrink-0" />
                   <span className="flex-1 text-sm font-medium text-destructive">
-                    Remove reminder
+                    {t("Remove reminder")}
                   </span>
                 </button>
               </li>

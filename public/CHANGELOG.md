@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.4.5] - 2026-12-15
+
+### Added
+- Arabic, German, Spanish, French and Brazilian Portuguese translations.
+- Choose the app's language in Settings.
+- Widgets and the Windows tray follow the app's language.
+
+### Fixed
+- Android: changing your Supporter amount no longer fails.
+
 ## [6.4.4] - 2026-12-14
 
 ### Fixed

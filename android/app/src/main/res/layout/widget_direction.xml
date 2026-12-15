@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Wraps a widget's content when the Language setting's direction isn't the phone's
+    (AppLanguage.InDirection): its children inherit the layout direction set on it.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_direction"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" />

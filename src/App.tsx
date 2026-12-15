@@ -1,4 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+import { t } from "@/i18n";
+import { LanguageBoundary } from "@/i18n/react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -281,7 +283,7 @@ const App = () => {
   };
 
   const handleHardReset = async () => {
-    if (window.confirm("Are you sure you want to reset all app data? This will wipe your local database and settings, but any notes synced to the cloud will remain there.")) {
+    if (window.confirm(t("Are you sure you want to reset all app data? This will wipe your local database and settings, but any notes synced to the cloud will remain there."))) {
       try {
         await clearAllData();
         localStorage.clear();
@@ -293,7 +295,7 @@ const App = () => {
   };
 
   if (appState === 'loading') {
-    return <div className="min-h-screen bg-background flex items-center justify-center text-text-primary">Loading...</div>;
+    return <div className="min-h-screen bg-background flex items-center justify-center text-text-primary">{t("Loading...")}</div>;
   }
 
   // The 'setup' state is no longer used for initial load, as we auto-initialize transparently.
@@ -301,14 +303,14 @@ const App = () => {
   if (appState === 'setup') {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4 text-center">
-        <h2 className="text-xl font-bold text-destructive mb-2">Database Error</h2>
+        <h2 className="text-xl font-bold text-destructive mb-2">{t("Database Error")}</h2>
         <p className="text-muted-foreground mb-4">
-          The app failed to initialize its local database.<br/><br/>
-          Don't worry, your notes are likely still safely stored on your device.
+          {t("The app failed to initialize its local database.")}<br/><br/>
+          {t("Don't worry, your notes are likely still safely stored on your device.")}
         </p>
         <div className="flex gap-4 mt-4">
-          <Button onClick={() => window.location.reload()}>Retry</Button>
-          <Button variant="destructive" onClick={handleHardReset}>Reset app data</Button>
+          <Button onClick={() => window.location.reload()}>{t("Retry")}</Button>
+          <Button variant="destructive" onClick={handleHardReset}>{t("Reset app data")}</Button>
         </div>
       </div>
     );
@@ -316,6 +318,8 @@ const App = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Redraws the screens when the language changes. Inside App, so the lock state survives. */}
+      <LanguageBoundary>
       {(appState === 'locked') && (
         <LockScreen
           onUnlock={async (pin) => {
@@ -357,6 +361,7 @@ const App = () => {
       )}
       {/* Vercel analytics is web-only; on native its script 404s on every launch. */}
       {/* openkeep.net page views (Vercel). Not in the apps, nor when self-hosted. */}
+      </LanguageBoundary>
       {!isNative && isUsageReportingEnabled && <Analytics beforeSend={stripQueryForAnalytics} />}
     </QueryClientProvider>
   );

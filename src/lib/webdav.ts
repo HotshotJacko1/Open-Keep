@@ -6,6 +6,7 @@ import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes }
 import { configuredWebDavUrl, getRuntimeConfig } from "@/lib/runtime-config";
 import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { isDesktopApp } from "@/lib/platform";
+import { t } from "@/i18n";
 
 /**
  * WebDAV sync (Nextcloud, ownCloud, Synology, Koofr, rclone serve, Apache...).
@@ -66,6 +67,17 @@ class WebDavPreconditionError extends Error {
     }
 }
 
+/**
+ * A problem the user can act on, already worded (and translated) for them. Code
+ * that needs to tell errors apart checks this class, never the message text.
+ */
+export class WebDavUserError extends Error {
+    constructor(message: string, options?: ErrorOptions) {
+        super(message, options);
+        this.name = "WebDavUserError";
+    }
+}
+
 // --- Config -----------------------------------------------------------------
 
 /**
@@ -74,18 +86,18 @@ class WebDavPreconditionError extends Error {
  */
 export const normalizeServerUrl = (input: string): string => {
     const trimmed = input.trim();
-    if (!trimmed) throw new Error("Enter your server's WebDAV address.");
+    if (!trimmed) throw new WebDavUserError(t("Enter your server's WebDAV address."));
     let url: URL;
     try {
         url = new URL(trimmed);
     } catch {
-        throw new Error("That doesn't look like a web address. It should start with https://");
+        throw new WebDavUserError(t("That doesn't look like a web address. It should start with https://"));
     }
     if (url.protocol !== "https:" && url.protocol !== "http:") {
-        throw new Error("The WebDAV address must start with https://");
+        throw new WebDavUserError(t("The WebDAV address must start with https://"));
     }
     if (url.username || url.password) {
-        throw new Error("Put the username and password in their own fields, not in the address.");
+        throw new WebDavUserError(t("Put the username and password in their own fields, not in the address."));
     }
     url.hash = "";
     url.search = "";
@@ -97,7 +109,7 @@ export const normalizeServerUrl = (input: string): string => {
 export const normalizeFolder = (input: string): string => {
     const segments = input.split("/").map((s) => s.trim()).filter(Boolean);
     if (segments.some((s) => s === "." || s === "..")) {
-        throw new Error("The folder name can't contain \".\" or \"..\".");
+        throw new WebDavUserError(t("The folder name can't contain \".\" or \"..\"."));
     }
     return segments.join("/");
 };
@@ -243,7 +255,10 @@ const webDavRequest = async (
         } catch (error) {
             if (method === "MKCOL") throw error;
             const detail = (error as Error | undefined)?.message;
-            throw new Error(`Couldn't reach the WebDAV server.${detail ? ` (${detail})` : ""}`, { cause: error });
+            throw new WebDavUserError(
+                detail ? t("Couldn't reach the WebDAV server. ({{detail}})", { detail }) : t("Couldn't reach the WebDAV server."),
+                { cause: error }
+            );
         }
         return {
             status: response.status,
@@ -269,10 +284,10 @@ const webDavRequest = async (
             credentials: "omit",
         });
     } catch (error) {
-        throw new Error(
+        throw new WebDavUserError(
             isDesktopApp()
-                ? "Couldn't reach the WebDAV server. Check the address and your connection."
-                : "Couldn't reach the WebDAV server. Check the address, and that the server allows requests from this site (CORS).",
+                ? t("Couldn't reach the WebDAV server. Check the address and your connection.")
+                : t("Couldn't reach the WebDAV server. Check the address, and that the server allows requests from this site (CORS)."),
             { cause: error }
         );
     }
@@ -294,8 +309,10 @@ const strongEtag = (etag: string | null): string | null =>
 // --- Folder -----------------------------------------------------------------
 
 const missingFolderError = (config: WebDavConfig): Error =>
-    new Error(
-        `The folder "${normalizeFolder(config.folder) || "/"}" doesn't exist on your WebDAV server. Create it there, then sync again.`
+    new WebDavUserError(
+        t("The folder \"{{folder}}\" doesn't exist on your WebDAV server. Create it there, then sync again.", {
+            folder: normalizeFolder(config.folder) || "/",
+        })
     );
 
 /**
@@ -353,12 +370,12 @@ const requireConfig = (): WebDavConfig => {
 export const probeWebDav = async (config: WebDavConfig): Promise<void> => {
     const response = await webDavRequest(config, "GET", folderUrlFor(config) + ENCRYPTED_KEY_FILE_NAME);
     if (isOk(response.status) || response.status === 404) return;
-    if (response.status === 401) throw new Error("The server didn't accept that username and password.");
-    if (response.status === 403) throw new Error("That account isn't allowed to use this folder.");
+    if (response.status === 401) throw new WebDavUserError(t("The server didn't accept that username and password."));
+    if (response.status === 403) throw new WebDavUserError(t("That account isn't allowed to use this folder."));
     if (response.status === 405 || response.status === 501) {
-        throw new Error("That address isn't a WebDAV folder. Check it in your server's settings.");
+        throw new WebDavUserError(t("That address isn't a WebDAV folder. Check it in your server's settings."));
     }
-    throw new Error(`The WebDAV server answered with an error (${response.status}).`);
+    throw new WebDavUserError(t("The WebDAV server answered with an error ({{status}}).", { status: response.status }));
 };
 
 export const checkWebDavMasterKey = async (): Promise<{ exists: boolean; payload: string | null }> => {
@@ -503,14 +520,14 @@ export const syncNotesWithWebDav = async (
 /** A message worth showing the user for errors the generic "sync failed" would hide. */
 export const describeWebDavError = (error: unknown): string | null => {
     if (error instanceof WebDavPreconditionError) {
-        return "Another device kept changing your notes during sync. Try again in a moment.";
+        return t("Another device kept changing your notes during sync. Try again in a moment.");
     }
     if (error instanceof WebDavHttpError) {
-        if (error.status === 404) return "Couldn't find the folder on your WebDAV server. Check the address and folder.";
-        if (error.status === 507) return "Your WebDAV server is out of space.";
+        if (error.status === 404) return t("Couldn't find the folder on your WebDAV server. Check the address and folder.");
+        if (error.status === 507) return t("Your WebDAV server is out of space.");
         return null;
     }
-    const message = (error as Error | undefined)?.message ?? "";
-    if (message.startsWith("Couldn't reach the WebDAV server") || message.startsWith("The folder \"")) return message;
+    // Already worded for the user: can't reach the server, missing folder.
+    if (error instanceof WebDavUserError) return error.message;
     return null;
 };

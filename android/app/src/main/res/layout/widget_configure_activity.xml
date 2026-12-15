@@ -20,7 +20,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Choose a note to display"
+            android:text="@string/widget_config_choose_note"
             android:textSize="22sp"
             android:textColor="@color/widget_heading"
             android:fontFamily="sans-serif-medium"
@@ -30,7 +30,7 @@
             android:id="@+id/config_empty_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Loading notes..."
+            android:text="@string/widget_config_loading_notes"
             android:textSize="14sp"
             android:textColor="@color/widget_text_secondary"
             android:gravity="center"

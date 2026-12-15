@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
+import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 
 interface AppErrorBoundaryProps {
@@ -33,11 +34,11 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, App
     if (!this.state.hasError) return this.props.children;
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center gap-4 p-6 bg-background text-text-primary text-center">
-        <h1 className="text-xl font-medium">Something went wrong</h1>
+        <h1 className="text-xl font-medium">{t("Something went wrong")}</h1>
         <p className="max-w-sm text-muted-foreground">
-          Open Keep hit an unexpected error. Your notes are safe. Reload to carry on.
+          {t("Open Keep hit an unexpected error. Your notes are safe. Reload to carry on.")}
         </p>
-        <Button onClick={() => window.location.reload()}>Reload</Button>
+        <Button onClick={() => window.location.reload()}>{t("Reload")}</Button>
       </div>
     );
   }

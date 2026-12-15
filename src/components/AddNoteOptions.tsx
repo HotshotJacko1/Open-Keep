@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState } from "react";
+import { t } from "@/i18n";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,12 +35,12 @@ const AddNoteOptions: React.FC<AddNoteOptionsProps> = ({
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
         <Button
-          aria-label={open ? "Close" : "New note"}
+          aria-label={open ? t("Close") : t("New note")}
           // M3 FAB: a 56px rounded square in the tinted container colour. While
           // its menu is open it morphs into a round close button in the
           // stronger brand colour, per the M3 FAB menu pattern.
           className={cn(
-            "fixed bottom-[calc(2rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] right-8 z-50 h-14 w-14",
+            "fixed bottom-[calc(2rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] end-8 z-50 h-14 w-14",
             "shadow-elevation-3 hover:shadow-elevation-4",
             "transition-[background-color,color,box-shadow,border-radius] duration-md3-medium2 ease-md3-standard",
             open
@@ -75,11 +76,11 @@ const AddNoteOptions: React.FC<AddNoteOptionsProps> = ({
       >
         <DropdownMenuItem onClick={onNewTextNote} className={cn(menuItemClass, "[animation-delay:50ms]")}>
           <Type className="h-5 w-5" aria-hidden="true" />
-          Text
+          {t("Text")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={onNewListNote} className={menuItemClass}>
           <ListChecks className="h-5 w-5" aria-hidden="true" />
-          List
+          {t("List")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

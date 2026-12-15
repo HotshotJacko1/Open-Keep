@@ -19,7 +19,7 @@ const Legal = ({ docId }: { docId: LegalDocId }) => {
 
   return (
     <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
-      <div className="h-[100dvh] overflow-y-auto bg-background text-text-primary px-5 py-10">
+      <div dir="ltr" lang="en" className="h-[100dvh] overflow-y-auto bg-background text-text-primary px-5 py-10">
         <div className="mx-auto max-w-2xl">
           <LegalDocument doc={doc} />
           <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">

@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t } from "@/i18n";
 import { PlayBilling, isPlayBillingAvailable, type BillingPurchase } from "@/lib/play-billing";
 import {
     activePurchaseFor,
@@ -11,6 +12,9 @@ import {
     readCachedEntitlements,
     recordPurchases,
     refreshPurchases,
+    rememberBasePlan,
+    rememberedBasePlan,
+    replacementModeFor,
     type Entitlements,
     type PlanOption,
 } from "@/lib/subscriptions";
@@ -35,6 +39,8 @@ export interface SubscriptionState {
     plans: PlanOption[];
     /** The active purchase of this product, when there is one. */
     active: BillingPurchase | undefined;
+    /** The active purchase's plan, when this device bought it (Play doesn't say). */
+    currentPlan: PlanOption | undefined;
     pending: boolean;
     error: string | null;
     /** Play's purchase screen is open. */
@@ -42,6 +48,7 @@ export interface SubscriptionState {
     subscribe: (plan: PlanOption) => Promise<SubscribeOutcome>;
     manage: () => void;
     reload: () => void;
+    clearError: () => void;
 }
 
 interface Loaded {
@@ -114,10 +121,12 @@ export const useSubscription = (productId: string, enabled = true): Subscription
     }, [available, enabled]);
 
     const active = activePurchaseFor(purchases, productId);
+    const currentBasePlan = rememberedBasePlan(productId, active?.purchaseToken);
+    const currentPlan = currentBasePlan ? plans.find((p) => p.basePlanId === currentBasePlan) : undefined;
 
     const subscribe = useCallback(
         async (plan: PlanOption): Promise<SubscribeOutcome> => {
-            if (!available || busy) return "failed";
+            if (!available || busy || plan.basePlanId === currentPlan?.basePlanId) return "failed";
             setBusy(true);
             setError(null);
             try {
@@ -125,9 +134,15 @@ export const useSubscription = (productId: string, enabled = true): Subscription
                     productId: plan.productId,
                     offerToken: plan.offerToken,
                     oldPurchaseToken: active?.purchaseToken,
+                    replacementMode: active ? replacementModeFor(currentPlan, plan) : undefined,
                 });
                 const all = await refreshPurchases();
-                if (mounted.current) setPurchases(all ?? result.purchases);
+                const now = all ?? result.purchases;
+                if (result.outcome === "purchased") {
+                    const bought = activePurchaseFor(result.purchases, productId) ?? activePurchaseFor(now, productId);
+                    if (bought) rememberBasePlan(productId, bought.purchaseToken, plan.basePlanId);
+                }
+                if (mounted.current) setPurchases(now);
                 return result.outcome;
             } catch (err) {
                 const code = billingErrorCode(err);
@@ -135,13 +150,19 @@ export const useSubscription = (productId: string, enabled = true): Subscription
                     const all = await refreshPurchases();
                     if (mounted.current && all) setPurchases(all);
                 }
-                if (mounted.current) setError(billingErrorMessage(code));
+                if (mounted.current) {
+                    // A switch Play refuses is most likely to the plan already held,
+                    // when this device doesn't know which that is.
+                    setError(active && code === "developer_error"
+                        ? t("Google Play couldn't change your plan. If you chose the amount you already have, there's nothing to change.")
+                        : billingErrorMessage(code));
+                }
                 return "failed";
             } finally {
                 if (mounted.current) setBusy(false);
             }
         },
-        [available, busy, active],
+        [available, busy, active, currentPlan, productId],
     );
 
     const manage = useCallback(() => {
@@ -155,6 +176,7 @@ export const useSubscription = (productId: string, enabled = true): Subscription
         status,
         plans,
         active,
+        currentPlan,
         pending: hasPendingPurchase(purchases, productId),
         error,
         busy,
@@ -165,5 +187,6 @@ export const useSubscription = (productId: string, enabled = true): Subscription
             setError(null);
             load();
         },
+        clearError: () => setError(null),
     };
 };

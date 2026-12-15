@@ -2,6 +2,7 @@
 
 mod autostart;
 mod hello;
+mod lang;
 // Used by release builds only (dev builds always register themselves).
 #[cfg(windows)]
 #[cfg_attr(debug_assertions, allow(dead_code))]
@@ -40,8 +41,8 @@ fn tray_hint_once(app: &AppHandle) {
   let _ = app
     .notification()
     .builder()
-    .title("Open Keep is still running")
-    .body("It keeps running in the system tray so reminders still arrive. Right-click the tray icon to quit.")
+    .title(lang::text_for(app, lang::Key::StillRunningTitle))
+    .body(lang::text_for(app, lang::Key::StillRunningBody))
     .show();
 }
 
@@ -103,11 +104,16 @@ pub fn run() {
       // %LOCALAPPDATA%\com.jackbarkerapps.openkeep, beside WebView2's profile.
       // Local, not roaming: the auto-unlock key in Credential Manager stays on this PC.
       let dir = app.path().app_local_data_dir()?;
+      // The tray's language: the web app's last, until it loads and says (lang.rs).
+      let language = lang::Language::new(&dir);
       app.manage(storage::Storage::new(dir));
 
       // Tray: closing the window hides it here, so reminder timers keep running.
-      let open = MenuItem::with_id(app, "open", "Open Open Keep", true, None::<&str>)?;
-      let quit = MenuItem::with_id(app, "quit", "Quit Open Keep", true, None::<&str>)?;
+      let open = MenuItem::with_id(app, "open", language.text(lang::Key::OpenApp), true, None::<&str>)?;
+      let quit = MenuItem::with_id(app, "quit", language.text(lang::Key::QuitApp), true, None::<&str>)?;
+      language.keep_updated(open.clone(), lang::Key::OpenApp);
+      language.keep_updated(quit.clone(), lang::Key::QuitApp);
+      app.manage(language);
       let menu = Menu::with_items(app, &[&open, &quit])?;
       let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Open Keep")
@@ -149,6 +155,7 @@ pub fn run() {
     })
     .invoke_handler(tauri::generate_handler![
       store_package::desktop_is_store_package,
+      lang::desktop_set_language,
       autostart::autostart_get,
       autostart::autostart_set,
       autostart::autostart_set_minimised,

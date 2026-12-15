@@ -20,6 +20,9 @@ import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { startPwa } from "./lib/pwa";
 import { legalDocForPath } from "./lib/legal";
 import Legal from "./pages/Legal";
+import { setDeviceLanguages, setLanguage } from "./i18n";
+import { deviceLanguages } from "./i18n/device";
+import { getLanguageSetting, syncDesktopLanguage } from "./lib/language-setting";
 
 // Session Replay — 10% of sessions, 100% of sessions with errors.
 // CapacitorOptions omits these, but Sentry.init forwards every option to the
@@ -147,7 +150,9 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 // Vercel and the service worker serve index.html for every path.
 const legalDocId = Capacitor.isNativePlatform() || isDesktopApp() ? null : legalDocForPath(window.location.pathname);
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+// The language comes before the first screen, so nothing is drawn in English
+// first. On the web the browser answers at once; a phone is asked (i18n/device.ts).
+const render = () => ReactDOM.createRoot(document.getElementById("root")!).render(
   legalDocId ? (
     <React.StrictMode>
       <Legal docId={legalDocId} />
@@ -166,3 +171,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </React.StrictMode>
   )
 );
+
+void deviceLanguages()
+  .then(setDeviceLanguages, () => setDeviceLanguages(navigator.languages ?? []))
+  .then(() => setLanguage(getLanguageSetting()))
+  .finally(() => {
+    render();
+    syncDesktopLanguage();
+  });

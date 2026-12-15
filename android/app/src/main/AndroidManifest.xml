@@ -106,6 +106,15 @@
             </intent-filter>
         </activity>
 
+        <!-- The phone's language changed: the widgets' text may be following it. -->
+        <receiver
+            android:name=".LanguageChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

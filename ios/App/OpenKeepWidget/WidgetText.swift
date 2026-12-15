@@ -45,24 +45,25 @@ enum WidgetText {
         return String(lines.joined(separator: "   ").prefix(120))
     }
 
-    /// The note picker's title: the note title, else its first line, checkbox glyph included.
-    static func pickerTitle(title: String, content: String) -> String {
+    /// The note picker's title: the note title, else its first line, checkbox glyph included,
+    /// else `untitled` (in the app's language).
+    static func pickerTitle(title: String, content: String, untitled: String) -> String {
         if !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return title }
         let firstLine = content
             .components(separatedBy: "\n")
             .map(previewLine)
             .first(where: { !$0.isEmpty })
-        return firstLine.map { String($0.prefix(60)) } ?? "Untitled"
+        return firstLine.map { String($0.prefix(60)) } ?? untitled
     }
 
-    /// Title shown on widgets: the note title, else its first line of text.
-    static func displayTitle(title: String, content: String, maxLength: Int = 60) -> String {
+    /// Title shown on widgets: the note title, else its first line of text, else `untitled`.
+    static func displayTitle(title: String, content: String, untitled: String, maxLength: Int = 60) -> String {
         if !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return title }
         for line in content.components(separatedBy: "\n") {
             let text = checklistItem(line).map { plainLine($0.text) } ?? plainLines(line).first ?? ""
             if !text.isEmpty { return String(text.prefix(maxLength)) }
         }
-        return "Untitled"
+        return untitled
     }
 
     private static func checklistItem(_ line: String) -> (isChecked: Bool, text: String)? {

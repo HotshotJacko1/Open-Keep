@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
+import { t } from "@/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -89,28 +90,28 @@ const TopBar: React.FC<TopBarProps> = ({
     const showSyncButton = isWeb && activeService;
 
     return (
-        <div className={cn("flex items-center gap-2 px-4 py-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] border-b bg-background sticky top-0 z-50", className)}>
-            <div className="flex items-center gap-2 min-w-max">
+        <div className={cn("flex items-center gap-2 px-3 sm:px-4 py-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] border-b bg-background sticky top-0 z-50", className)}>
+            <div className="flex items-center gap-2 min-w-0">
                 {startAdornment}
             </div>
 
-            <div className="relative flex-grow max-w-3xl mx-auto">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+            <div className="relative flex-grow shrink-[100] min-w-[9rem] sm:min-w-[10rem] max-w-3xl mx-auto">
+                <Search className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
                     type="text"
-                    placeholder="Search"
+                    placeholder={t("Search")}
                     dir="auto"
-                    className="w-full h-14 rounded-full border-0 bg-surface-container-high text-card-foreground shadow-elevation-0 pl-12 pr-28 text-body-lg"
+                    className="w-full h-14 rounded-full border-0 bg-surface-container-high text-card-foreground shadow-elevation-0 own-words pl-12 pr-24 sm:pr-28 rtl:pl-24 sm:rtl:pl-28 rtl:pr-12 text-body-lg"
                     value={searchTerm}
                     onChange={(e) => onSearchChange(e.target.value)}
                 />
-                <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center">
+                <div className="absolute end-1 top-1/2 -translate-y-1/2 flex items-center">
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-12 w-12 text-muted-foreground hover:text-text-primary"
+                                className="h-11 w-11 sm:h-12 sm:w-12 text-muted-foreground hover:text-text-primary"
                             >
                                 <ArrowUpDown className="h-4 w-4" />
                             </Button>
@@ -120,14 +121,14 @@ const TopBar: React.FC<TopBarProps> = ({
                                 onClick={() => onSortModeChange?.("recent")}
                                 className="flex items-center justify-between"
                             >
-                                <span>Recent</span>
+                                <span>{t("Recent")}</span>
                                 {sortMode === "recent" && <Check className="h-4 w-4" />}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                                 onClick={() => onSortModeChange?.("alphabetical")}
                                 className="flex items-center justify-between"
                             >
-                                <span>Alphabetical</span>
+                                <span>{t("Alphabetical")}</span>
                                 {sortMode === "alphabetical" && <Check className="h-4 w-4" />}
                             </DropdownMenuItem>
                             <DropdownMenuItem
@@ -135,7 +136,7 @@ const TopBar: React.FC<TopBarProps> = ({
                                 className="flex items-center justify-between"
                             >
                                 {/* The order you dragged notes into (docs/plans/custom-note-order.md). */}
-                                <span>Custom</span>
+                                <span>{t("Custom", { context: "order" })}</span>
                                 {sortMode === "custom" && <Check className="h-4 w-4" />}
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -143,7 +144,7 @@ const TopBar: React.FC<TopBarProps> = ({
                     <Button
                         variant="ghost"
                         size="icon"
-                        className="h-12 w-12 text-muted-foreground hover:text-text-primary"
+                        className="h-11 w-11 sm:h-12 sm:w-12 text-muted-foreground hover:text-text-primary"
                         onClick={() => onViewModeChange(viewMode === "grid" ? "list" : "grid")}
                     >
                         {viewMode === "grid" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
@@ -164,19 +165,19 @@ const TopBar: React.FC<TopBarProps> = ({
                     )}
                 >
                     {activeService.isSyncing ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        <Loader2 className="me-2 h-4 w-4 animate-spin" />
                     ) : justSynced ? (
-                        <Check className="mr-2 h-4 w-4" />
+                        <Check className="me-2 h-4 w-4" />
                     ) : (
-                        <CloudSync className="mr-2 h-4 w-4" />
+                        <CloudSync className="me-2 h-4 w-4" />
                     )}
                     {activeService.isSyncing
-                        ? "Syncing..."
+                        ? t("Syncing...")
                         : justSynced
-                            ? "Synced"
+                            ? t("Synced")
                             : isTokenExpired(activeService)
-                                ? "Session Expired"
-                                : "Sync"}
+                                ? t("Session Expired")
+                                : t("Sync")}
                 </Button>
             )}
 

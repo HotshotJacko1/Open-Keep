@@ -60,6 +60,8 @@ export interface StoredNote {
 export interface WidgetOptions {
   theme: "system" | "light" | "dark";
   sort: "recent" | "alphabetical";
+  /** The Language setting: "system" (the phone's language) or a language code. */
+  language: string;
 }
 
 export interface NoteStoragePlugin {
@@ -131,6 +133,7 @@ const webSaveAllNotes = (notes: StoredNote[]): void => {
     localStorage.setItem(WEB_NOTES_KEY, JSON.stringify(notes));
   } catch (e) {                                        // G12, folded in — quota / private mode / blocked
     console.error("Failed to persist web notes", e);
+    // English on purpose: Index.tsx matches it and shows its own translated toast.
     throw new Error("Browser storage is full or unavailable; notes were not saved", { cause: e });
   }
 };

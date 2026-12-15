@@ -2,6 +2,7 @@
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Lightbulb, Tag, Archive, Pencil, Trash2 } from "lucide-react";
+import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,12 +18,12 @@ interface SidebarNavProps {
 }
 
 // Every item has the same fixed geometry whatever the sidebar's width: a 48px
-// row whose icon sits 26px in (nav p-3 + item pl-3.5), i.e. centred in the
+// row whose icon sits 26px in (nav p-3 + item ps-3.5), i.e. centred in the
 // 72px rail. So when the sidebar animates between drawer and rail nothing
 // reflows -- the width just clips -- and the selected pill shrinks into a
 // circle around the icon.
 const itemClass =
-  "h-12 w-full justify-start gap-0 rounded-full pl-3.5 pr-4 text-lg text-foreground select-none whitespace-nowrap overflow-hidden transition-colors [&_svg]:size-5";
+  "h-12 w-full justify-start gap-0 rounded-full ps-3.5 pe-4 text-lg text-foreground select-none whitespace-nowrap overflow-hidden transition-colors [&_svg]:size-5";
 const selectedClass =
   "bg-sidebar-foreground dark:bg-sidebar-foreground hover:bg-sidebar-foreground/90 dark:hover:bg-sidebar-foreground/90";
 
@@ -38,7 +39,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ uniqueTags, onClose, onEditLabe
 
   // Labels are single-line with an ellipsis (full text in the tooltip).
   const labelClass = cn(
-    "ml-4 min-w-0 flex-1 truncate text-left transition-opacity duration-md3-short4",
+    "ms-4 min-w-0 flex-1 truncate text-start transition-opacity duration-md3-short4",
     collapsed && "opacity-0 group-hover/sidebar:opacity-100"
   );
 
@@ -65,12 +66,12 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ uniqueTags, onClose, onEditLabe
         collapsed && "[scrollbar-width:none] group-hover/sidebar:[scrollbar-width:thin]"
       )}
     >
-      {navItem("/", <Lightbulb />, "Notes", !selectedTag)}
+      {navItem("/", <Lightbulb />, t("Notes"), !selectedTag)}
 
       <div className="pt-4 flex flex-col gap-1">
         {uniqueTags.length === 0 && (
           <p className={cn("text-sm text-muted-foreground px-4 whitespace-nowrap overflow-hidden", collapsed && "opacity-0 group-hover/sidebar:opacity-100 transition-opacity")}>
-            No labels yet.
+            {t("No labels yet.")}
           </p>
         )}
         {uniqueTags.map((tag) => (
@@ -92,18 +93,18 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ uniqueTags, onClose, onEditLabe
             variant="ghost"
             className={cn(itemClass, "mt-1")}
             onClick={onEditLabels}
-            title={collapsed ? "Edit labels" : undefined}
-            aria-label={collapsed ? "Edit labels" : undefined}
+            title={collapsed ? t("Edit labels") : undefined}
+            aria-label={collapsed ? t("Edit labels") : undefined}
           >
             <Pencil />
-            <span className={labelClass}>Edit labels</span>
+            <span className={labelClass}>{t("Edit labels")}</span>
           </Button>
         )}
       </div>
 
       <div className="pt-4 mt-2 mb-2 flex flex-col gap-1">
-        {navItem("/?tag=archive", <Archive />, "Archive", selectedTag === "archive")}
-        {navItem("/?tag=bin", <Trash2 />, "Bin", selectedTag === "bin")}
+        {navItem("/?tag=archive", <Archive />, t("Archive", { context: "section" }), selectedTag === "archive")}
+        {navItem("/?tag=bin", <Trash2 />, t("Bin"), selectedTag === "bin")}
       </div>
     </nav>
   );

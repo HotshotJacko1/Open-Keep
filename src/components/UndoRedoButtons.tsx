@@ -2,6 +2,7 @@
 import React from "react";
 import { Redo2, Undo2 } from "lucide-react";
 import { useEditorState, type Editor } from "@tiptap/react";
+import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -52,8 +53,9 @@ const UndoRedoButtons: React.FC<UndoRedoButtonsProps> = ({ editor, isListMode, l
 
   return (
     <>
-      {button("undo", "Undo", <Undo2 className="h-5 w-5" />, !!available?.canUndo)}
-      {button("redo", "Redo", <Redo2 className="h-5 w-5" />, !!available?.canRedo)}
+      {/* The arrows point along the line, so they turn round in right-to-left. */}
+      {button("undo", t("Undo"), <Undo2 className="h-5 w-5 rtl:-scale-x-100" />, !!available?.canUndo)}
+      {button("redo", t("Redo"), <Redo2 className="h-5 w-5 rtl:-scale-x-100" />, !!available?.canRedo)}
     </>
   );
 };

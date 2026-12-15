@@ -1,5 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 
+import { type Message, msg } from "@/i18n";
+
 /**
  * Per-note background colours.
  *
@@ -15,8 +17,10 @@
 export const DEFAULT_NOTE_COLOR = "default";
 
 export interface NoteColor {
+  /** Stored in the note: never translated. */
   id: string;
-  label: string;
+  /** Shown with `t(label)`. */
+  label: Message;
   /** CSS colour for light mode (a var() into globals.css). Empty on the default (no tint). */
   light: string;
   /** CSS colour for dark mode (a var() into globals.css). Empty on the default (no tint). */
@@ -24,18 +28,18 @@ export interface NoteColor {
 }
 
 export const NOTE_COLORS: NoteColor[] = [
-  { id: DEFAULT_NOTE_COLOR, label: "Default", light: "", dark: "" },
-  { id: "coral", label: "Coral", light: "var(--note-coral)", dark: "var(--note-coral-dark)" },
-  { id: "peach", label: "Peach", light: "var(--note-peach)", dark: "var(--note-peach-dark)" },
-  { id: "sand", label: "Sand", light: "var(--note-sand)", dark: "var(--note-sand-dark)" },
-  { id: "mint", label: "Mint", light: "var(--note-mint)", dark: "var(--note-mint-dark)" },
-  { id: "sage", label: "Sage", light: "var(--note-sage)", dark: "var(--note-sage-dark)" },
-  { id: "fog", label: "Fog", light: "var(--note-fog)", dark: "var(--note-fog-dark)" },
-  { id: "storm", label: "Storm", light: "var(--note-storm)", dark: "var(--note-storm-dark)" },
-  { id: "dusk", label: "Dusk", light: "var(--note-dusk)", dark: "var(--note-dusk-dark)" },
-  { id: "blossom", label: "Blossom", light: "var(--note-blossom)", dark: "var(--note-blossom-dark)" },
-  { id: "clay", label: "Clay", light: "var(--note-clay)", dark: "var(--note-clay-dark)" },
-  { id: "chalk", label: "Chalk", light: "var(--note-chalk)", dark: "var(--note-chalk-dark)" },
+  { id: DEFAULT_NOTE_COLOR, label: msg("Default"), light: "", dark: "" },
+  { id: "coral", label: msg("Coral"), light: "var(--note-coral)", dark: "var(--note-coral-dark)" },
+  { id: "peach", label: msg("Peach"), light: "var(--note-peach)", dark: "var(--note-peach-dark)" },
+  { id: "sand", label: msg("Sand"), light: "var(--note-sand)", dark: "var(--note-sand-dark)" },
+  { id: "mint", label: msg("Mint"), light: "var(--note-mint)", dark: "var(--note-mint-dark)" },
+  { id: "sage", label: msg("Sage"), light: "var(--note-sage)", dark: "var(--note-sage-dark)" },
+  { id: "fog", label: msg("Fog"), light: "var(--note-fog)", dark: "var(--note-fog-dark)" },
+  { id: "storm", label: msg("Storm"), light: "var(--note-storm)", dark: "var(--note-storm-dark)" },
+  { id: "dusk", label: msg("Dusk"), light: "var(--note-dusk)", dark: "var(--note-dusk-dark)" },
+  { id: "blossom", label: msg("Blossom"), light: "var(--note-blossom)", dark: "var(--note-blossom-dark)" },
+  { id: "clay", label: msg("Clay"), light: "var(--note-clay)", dark: "var(--note-clay-dark)" },
+  { id: "chalk", label: msg("Chalk"), light: "var(--note-chalk)", dark: "var(--note-chalk-dark)" },
 ];
 
 const COLOR_BY_ID = new Map(NOTE_COLORS.map((c) => [c.id, c]));

@@ -81,6 +81,8 @@ struct NoteCollectionEntry: TimelineEntry {
     let isLocked: Bool
     let needsLabelSelection: Bool
     let errorMessage: String?
+    /// The app's language, read when the entry is made.
+    var text = AppText.current
 }
 
 struct WidgetNote: Identifiable {
@@ -106,10 +108,11 @@ struct CheckboxItem: Identifiable {
 struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
 
     func placeholder(in context: Context) -> NoteCollectionEntry {
-        NoteCollectionEntry(
+        let text = AppText.current
+        return NoteCollectionEntry(
             date: Date(),
             notes: [],
-            filterName: "All Notes",
+            filterName: text("All Notes"),
             isLocked: false,
             needsLabelSelection: false,
             errorMessage: nil
@@ -127,7 +130,8 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
     }
 
     private func loadNotes(configuration: SelectCollectionFilterIntent) -> NoteCollectionEntry {
-        let filterName = displayName(for: configuration)
+        let text = AppText.current
+        let filterName = displayName(for: configuration, text: text)
 
         if configuration.filterType == .label && configuration.label == nil {
             return NoteCollectionEntry(
@@ -147,7 +151,8 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
                 filterName: filterName,
                 isLocked: false,
                 needsLabelSelection: false,
-                errorMessage: "Could not locate database"
+                errorMessage: text("Could not locate database"),
+                text: text
             )
         }
 
@@ -172,7 +177,8 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
                 filterName: filterName,
                 isLocked: true,
                 needsLabelSelection: false,
-                errorMessage: "Unable to open database"
+                errorMessage: text("Unable to open database"),
+                text: text
             )
         }
 
@@ -186,21 +192,22 @@ struct NoteCollectionWidgetProvider: AppIntentTimelineProvider {
             filterName: filterName,
             isLocked: false,
             needsLabelSelection: false,
-            errorMessage: notes.isEmpty ? "No notes found" : nil
+            errorMessage: notes.isEmpty ? text("No notes found") : nil,
+            text: text
         )
     }
 
-    private func displayName(for configuration: SelectCollectionFilterIntent) -> String {
+    private func displayName(for configuration: SelectCollectionFilterIntent, text: AppText) -> String {
         switch configuration.filterType {
         case .all:
-            return "All Notes"
+            return text("All Notes")
         case .pinned:
-            return "Pinned Notes"
+            return text("Pinned Notes")
         case .label:
             if let label = configuration.label?.name, !label.isEmpty {
-                return "Label: \(label)"
+                return String(format: text("Label: %@"), label)
             }
-            return "By Label"
+            return text("By Label")
         }
     }
 
@@ -327,7 +334,7 @@ struct NoteCollectionWidgetEntryView: View {
             if entry.isLocked {
                 lockedView
             } else if entry.needsLabelSelection {
-                emptyView(message: "Tap to configure", opensApp: true)
+                emptyView(message: entry.text("Tap to configure"), opensApp: true)
             } else if let error = entry.errorMessage {
                 emptyView(message: error, opensApp: false)
             } else {
@@ -335,7 +342,7 @@ struct NoteCollectionWidgetEntryView: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            NewNoteButton()
+            NewNoteButton(text: entry.text)
         }
         .containerBackground(for: .widget) {
             WidgetPalette.background
@@ -348,7 +355,7 @@ struct NoteCollectionWidgetEntryView: View {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 28))
                     .foregroundColor(WidgetPalette.icon)
-                Text("Open Keep to unlock")
+                Text(entry.text("Open Keep to unlock"))
                     .font(.caption)
                     .foregroundColor(WidgetPalette.textSecondary)
                     .multilineTextAlignment(.center)
@@ -389,7 +396,7 @@ struct NoteCollectionWidgetEntryView: View {
                         .foregroundColor(WidgetPalette.heading)
                         .lineLimit(1)
                     Spacer()
-                    Text(entry.notes.count == 1 ? "1 note" : "\(entry.notes.count) notes")
+                    Text(entry.text.plural("%lld notes", count: entry.notes.count))
                         .font(.caption2)
                         .foregroundColor(WidgetPalette.textSecondary)
                 }
@@ -402,7 +409,7 @@ struct NoteCollectionWidgetEntryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(visibleNotes) { note in
-                        NoteRowView(note: note)
+                        NoteRowView(note: note, text: entry.text)
                     }
                 }
             }
@@ -412,6 +419,7 @@ struct NoteCollectionWidgetEntryView: View {
 
 struct NoteRowView: View {
     let note: WidgetNote
+    let text: AppText
     // iOS 18's tinted home screen draws everything in one tint by opacity, so a
     // solid card fill would cover its own text. Outside full colour, keep only the outline.
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -425,7 +433,7 @@ struct NoteRowView: View {
                             .font(.system(size: 8))
                             .foregroundColor(WidgetPalette.highlight)
                     }
-                    Text(WidgetText.displayTitle(title: note.title, content: note.content))
+                    Text(WidgetText.displayTitle(title: note.title, content: note.content, untitled: text("Untitled")))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(WidgetPalette.textPrimary)
                         .lineLimit(1)
@@ -436,7 +444,7 @@ struct NoteRowView: View {
                         checkboxRow(checkbox)
                     }
                     if note.checkboxes.count > 3 {
-                        Text("+\(note.checkboxes.count - 3) more items")
+                        Text(text.plural("+%lld more items", count: note.checkboxes.count - 3))
                             .font(.system(size: 10))
                             .foregroundColor(WidgetPalette.textSecondary)
                     }
@@ -506,7 +514,7 @@ struct NoteCollectionWidgetIOS: Widget {
             intent: SelectCollectionFilterIntent.self,
             provider: NoteCollectionWidgetProvider()
         ) { entry in
-            NoteCollectionWidgetEntryView(entry: entry)
+            NoteCollectionWidgetEntryView(entry: entry).inDirection(of: entry.text)
         }
         .configurationDisplayName("Note Collection")
         .description("View a set of notes")

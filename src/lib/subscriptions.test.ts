@@ -10,6 +10,9 @@ import {
     planOptions,
     priceTiers,
     readCachedEntitlements,
+    rememberBasePlan,
+    rememberedBasePlan,
+    replacementModeFor,
     writeCachedEntitlements,
 } from "@/lib/subscriptions";
 
@@ -153,5 +156,47 @@ describe("Play subscription entitlements", () => {
         expect(readCachedEntitlements(storage)).toEqual(NO_ENTITLEMENTS);
         storage.setItem("open-keep-entitlements", JSON.stringify({ supporter: "yes" }));
         expect(readCachedEntitlements(storage)).toEqual(NO_ENTITLEMENTS);
+    });
+});
+
+describe("Changing Supporter amount", () => {
+    const plans = planOptions(
+        supporter([
+            basePlan("monthly-099", "£0.99", 990_000, "P1M"),
+            basePlan("yearly-299", "£2.99", 2_990_000, "P1Y"),
+            basePlan("yearly-499", "£4.99", 4_990_000, "P1Y"),
+            basePlan("yearly-999", "£9.99", 9_990_000, "P1Y"),
+        ]),
+    );
+    const plan = (id: string) => plans.find((p) => p.basePlanId === id)!;
+
+    // Play refuses WITH_TIME_PRORATION (the old mode) between base plans of one
+    // subscription; these are the only two it accepts there.
+    it("charges now for more, and starts a lower amount at the next renewal", () => {
+        expect(replacementModeFor(plan("yearly-499"), plan("yearly-999"))).toBe("charge_full_price");
+        expect(replacementModeFor(plan("yearly-499"), plan("yearly-299"))).toBe("without_proration");
+    });
+
+    it("compares monthly and yearly plans by what they cost over a year", () => {
+        // £0.99 a month is £11.88 a year: more than £9.99 a year.
+        expect(replacementModeFor(plan("yearly-999"), plan("monthly-099"))).toBe("charge_full_price");
+        expect(replacementModeFor(plan("monthly-099"), plan("yearly-999"))).toBe("without_proration");
+    });
+
+    it("leaves the mode to Play when the current plan is unknown", () => {
+        expect(replacementModeFor(undefined, plan("yearly-999"))).toBeUndefined();
+    });
+
+    it("remembers the plan bought on this device, only for that purchase", () => {
+        const storage = memoryStorage();
+        expect(rememberedBasePlan("supporter", "pt-1", storage)).toBeUndefined();
+        rememberBasePlan("supporter", "pt-1", "yearly-499", storage);
+        expect(rememberedBasePlan("supporter", "pt-1", storage)).toBe("yearly-499");
+        // A switch gets a new purchase token; the old answer no longer applies.
+        expect(rememberedBasePlan("supporter", "pt-2", storage)).toBeUndefined();
+        expect(rememberedBasePlan("supporter", undefined, storage)).toBeUndefined();
+        expect(rememberedBasePlan("cloud", "pt-1", storage)).toBeUndefined();
+        storage.setItem("open-keep-subscription-plans", "{not json");
+        expect(rememberedBasePlan("supporter", "pt-1", storage)).toBeUndefined();
     });
 });

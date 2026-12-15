@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German for values/widget_strings.xml. -->
+<resources>
+    <!-- The system's widget picker shows these in the phone's language, whatever the app's Language setting. -->
+    <string name="widget_new_note_name">Neue Notiz</string>
+    <string name="widget_new_note_description">Schnell neue Text- oder Listennotizen erstellen</string>
+    <string name="widget_single_note_name">Einzelne Notiz</string>
+    <string name="widget_single_note_description">Eine bestimmte Notiz oder Liste auf dem Startbildschirm anzeigen</string>
+    <string name="widget_note_collection_name">Notizsammlung</string>
+    <string name="widget_note_collection_description">Eine Auswahl von Notizen anzeigen</string>
+
+    <!-- On the widgets, in the app's language (AppLanguage.localized). -->
+    <string name="widget_new_note">Neue Notiz</string>
+    <string name="widget_new_list">Neue Liste</string>
+    <string name="widget_new_text_note">Neue Textnotiz</string>
+    <string name="widget_new_list_note">Neue Listennotiz</string>
+    <string name="widget_new_note_button">Neue Notiz</string>
+    <string name="widget_all_notes">Alle Notizen</string>
+    <string name="widget_pinned_notes">Angeheftete Notizen</string>
+    <string name="widget_label_filter">Label: %1$s</string>
+    <plurals name="widget_note_count">
+        <item quantity="one">%1$d Notiz</item>
+        <item quantity="other">%1$d Notizen</item>
+    </plurals>
+    <plurals name="widget_more_items">
+        <item quantity="one">+%1$d weiterer Eintrag</item>
+        <item quantity="other">+%1$d weitere Einträge</item>
+    </plurals>
+    <string name="widget_tap_to_configure">Zum Einrichten tippen</string>
+    <string name="widget_open_to_unlock">Zum Entsperren Open Keep öffnen</string>
+    <string name="widget_no_notes_found">Keine Notizen gefunden</string>
+    <string name="widget_untitled">Ohne Titel</string>
+    <string name="widget_not_configured">Nicht eingerichtet</string>
+    <string name="widget_note_unavailable">Notiz nicht verfügbar</string>
+    <string name="widget_tap_to_open">Tippen, um Open Keep zu öffnen</string>
+    <string name="widget_checkbox">Kontrollkästchen</string>
+
+    <!-- The widgets' setup screens. -->
+    <string name="widget_config_choose_notes">Anzuzeigende Notizen wählen</string>
+    <string name="widget_config_choose_filter">Wähle einen Filter für dieses Widget:</string>
+    <string name="widget_config_all_notes_description">Alle nicht archivierten Notizen anzeigen</string>
+    <string name="widget_config_pinned_notes_description">Nur angeheftete Notizen anzeigen</string>
+    <string name="widget_config_by_label">Nach Label</string>
+    <string name="widget_config_save">Speichern</string>
+    <string name="widget_config_unlock_for_labels">Öffne Open Keep einmal, um deine Notizen zu entsperren, und füge dieses Widget dann erneut hinzu, um nach Label zu filtern.</string>
+    <string name="widget_config_labels_failed">Labels konnten nicht geladen werden: %1$s</string>
+    <string name="widget_config_choose_note">Anzuzeigende Notiz wählen</string>
+    <string name="widget_config_loading_notes">Notizen werden geladen…</string>
+    <string name="widget_config_unlock_first">Öffne zuerst Open Keep, um die Datenbank zu entsperren</string>
+    <string name="widget_config_no_notes">Noch keine Notizen. Erstelle zuerst eine!</string>
+    <string name="widget_config_notes_failed">Notizen konnten nicht geladen werden. Versuche es erneut.</string>
+    <string name="widget_config_error">Fehler: %1$s</string>
+</resources>

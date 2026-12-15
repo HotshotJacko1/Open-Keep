@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 
 import { useState, useCallback, useEffect, useMemo } from "react";
+import { t } from "@/i18n";
 import { initDropbox, getAuthenticationUrl, handleAuthRedirect, syncNotesWithDropbox, checkDropboxMasterKey, consumeOAuthState, clearDropboxTokens } from "@/lib/dropbox";
 import type { SyncResult } from "@/lib/note-storage";
 import { runCloudSync, runOAuthSuccessSync, ForceResolution, clearKeepLocalPending } from "@/lib/cloud-sync-runner";
@@ -56,7 +57,7 @@ export const useDropbox = () => {
                     setAccessToken(token);
                     window.dispatchEvent(new Event("dropbox-token-updated"));
                     initDropbox(token);
-                    showSuccess("Connected to Dropbox!");
+                    showSuccess(t("Connected to Dropbox!"));
                     const syncResult = await doInternalSync();
                     if (syncResult.status === "conflict") {
                         window.dispatchEvent(new CustomEvent("open-sync-conflict", { detail: { service: "dropbox", payload: syncResult.cloudPayload, reason: syncResult.reason } }));
@@ -85,7 +86,7 @@ export const useDropbox = () => {
             }
         } catch (error: unknown) {
             console.error("Dropbox Login init failed:", error);
-            showError(`Failed to start Dropbox login: ${(error as Error | undefined)?.message || error}`);
+            showError(t("Failed to start Dropbox login: {{error}}", { error: String((error as Error | undefined)?.message || error) }));
         }
     }, []);
 
@@ -94,9 +95,9 @@ export const useDropbox = () => {
             provider: "dropbox",
             label: "Dropbox",
             lastSyncedKey: "dropbox-last-synced",
-            successMessage: "Notes synced with Dropbox!",
-            failureMessage: "Dropbox sync failed.",
-            permissionMessage: "Dropbox didn't grant Open Keep access to its files. Disconnect Dropbox in Settings, then reconnect and allow access.",
+            successMessage: t("Notes synced with {{provider}}!", { provider: "Dropbox" }),
+            failureMessage: t("{{provider}} sync failed.", { provider: "Dropbox" }),
+            permissionMessage: t("Dropbox didn't grant Open Keep access to its files. Disconnect Dropbox in Settings, then reconnect and allow access."),
             checkMasterKey: checkDropboxMasterKey,
             syncNotes: syncNotesWithDropbox,
             classifyError: (error) => {
@@ -110,7 +111,7 @@ export const useDropbox = () => {
             // The SDK refreshes expired access tokens itself, so a 401 means the refresh
             // token was revoked (or this is a pre-refresh-token connection) — drop it.
             onAuthError: () => {
-                showError("Dropbox session expired. Please reconnect.");
+                showError(t("{{provider}} session expired. Please reconnect.", { provider: "Dropbox" }));
                 disconnect();
                 return { status: "error", message: "Auth required" };
             },
@@ -119,7 +120,7 @@ export const useDropbox = () => {
 
     const sync = useCallback(async (forceResolution?: "local" | "cloud" | "merge", cloudPayload?: string, providedPin?: string, silent: boolean = false): Promise<SyncResult> => {
         if (!accessToken) {
-            showError("Please connect to Dropbox first.");
+            showError(t("Please connect to Dropbox first."));
             return { status: "error", message: "Not connected" };
         }
 
@@ -134,7 +135,7 @@ export const useDropbox = () => {
         setLastSynced(null);
         window.dispatchEvent(new Event("dropbox-token-updated"));
         // Note: We don't revoke token on server here, just forget it locally.
-        showSuccess("Disconnected from Dropbox.");
+        showSuccess(t("Disconnected from Dropbox."));
     }, [setLastSynced]);
 
     // Memoised so the object's identity only changes with its contents;
@@ -147,6 +148,6 @@ export const useDropbox = () => {
         lastSynced,
         isConnected: !!accessToken,
         // userEmail is not easily available without another API call, skipping for now or fetching in init
-        userEmail: accessToken ? "Dropbox User" : null
+        userEmail: accessToken ? t("Dropbox User") : null
     }), [login, sync, disconnect, isSyncing, lastSynced, accessToken]);
 };

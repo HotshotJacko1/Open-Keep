@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
+import { t } from "@/i18n";
 import { Note } from "@/types/note";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -147,7 +148,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
   const accessibleName = note.title.trim()
     ? note.title
     : ((parsedItems ? parsedItems.map((item) => item.content).join(", ") : htmlToPlainText(note.content))
-        .replace(/\s+/g, " ").trim().slice(0, 80) || "Empty note");
+        .replace(/\s+/g, " ").trim().slice(0, 80) || t("Empty note"));
 
   // Mouse and touch go to both the long-press (select) and dnd-kit (drag);
   // Index decides which one the gesture was. Enter opens the note; Space is
@@ -201,7 +202,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
           spend the first tap on the hover, and opening a note took two. */}
       <div
         className={cn(
-          "absolute top-0 left-0 z-20 hidden [@media(hover:hover)]:group-hover:block animate-in fade-in duration-md3-short4",
+          "absolute top-0 start-0 z-20 hidden [@media(hover:hover)]:group-hover:block animate-in fade-in duration-md3-short4",
           (isSelected || isSelectionMode) && "block"
         )}
         onClick={handleSelectionClick}
@@ -211,7 +212,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
         onTouchEnd={(e) => e.stopPropagation()}
       >
         <div className={cn(
-          "w-6 h-6 rounded-full border-2 border-secondary dark:border-secondary bg-transparent flex items-center justify-center hover:bg-secondary-foreground -translate-x-1/2 -translate-y-1/2",
+          "w-6 h-6 rounded-full border-2 border-secondary dark:border-secondary bg-transparent flex items-center justify-center hover:bg-secondary-foreground -translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2",
           isSelected && "bg-secondary-foreground dark:bg-secondary-foreground border-secondary dark:border-secondary text-secondary-foreground"
         )}>
           {isSelected && <Check className="h-4 w-4 text-secondary dark:text-secondary" />}
@@ -248,7 +249,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                     onPinToggle(note.id);
                   }}
                   className={cn(note.isPinned ? "text-highlight" : "text-muted-foreground")}
-                  title={note.isPinned ? "Unpin" : "Pin"}
+                  title={note.isPinned ? t("Unpin") : t("Pin")}
                 >
                   <Pin className={cn("h-4 w-4", note.isPinned && "fill-highlight")} />
                 </Button>
@@ -287,7 +288,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   // where it was.
                   // before:hidden drops the icon button's generic 48px halo,
                   // which would spill onto neighbouring rows.
-                  className="-ml-1 -mr-1 h-auto w-8 self-stretch shrink-0 items-start rounded-md p-0 pt-1.5 hover:bg-transparent before:hidden touch:-mx-1.5 touch:w-9 touch:items-center touch:pt-0"
+                  className="-ms-1 -me-1 h-auto w-8 self-stretch shrink-0 items-start rounded-md p-0 pt-1.5 hover:bg-transparent before:hidden touch:-mx-1.5 touch:w-9 touch:items-center touch:pt-0"
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggleListItem?.(note.id, item.id);
@@ -329,9 +330,9 @@ const NoteCard: React.FC<NoteCardProps> = ({
                     {showCompleted ? (
                       <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 rtl:-scale-x-100" />
                     )}
-                    <span>{checkedItemCount} completed {checkedItemCount === 1 ? 'item' : 'items'}</span>
+                    <span>{t("{{count}} completed items", { count: checkedItemCount })}</span>
                   </button>
                   {showCompleted && (
                     <ul className="w-full overflow-hidden">
@@ -388,7 +389,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   e.stopPropagation();
                   onRestore?.(note.id);
                 }}
-                title="Restore"
+                title={t("Restore")}
               >
                 <RotateCcw className="h-4 w-4 text-muted-foreground" />
               </Button>
@@ -399,7 +400,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   e.stopPropagation();
                   onDelete(note.id);
                 }}
-                title="Delete Forever"
+                title={t("Delete Forever")}
               >
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>
@@ -413,7 +414,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   e.stopPropagation();
                   onArchiveToggle(note.id);
                 }}
-                title="Archive"
+                title={t("Archive")}
               >
                 <Archive className="h-4 w-4 text-muted-foreground" />
               </Button>
@@ -424,7 +425,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   e.stopPropagation();
                   onDelete(note.id);
                 }}
-                title="Delete"
+                title={t("Delete")}
               >
                 <Trash2 className="h-4 w-4 text-destructive" />
               </Button>

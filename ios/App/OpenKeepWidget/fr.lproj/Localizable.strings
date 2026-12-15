@@ -1,0 +1,47 @@
+/* French. The key is the English. src/i18n/native-i18n.test.ts checks that every text the widgets
+   use is here. */
+
+/* Plurals */
+"%lld notes_one" = "%lld note";
+"%lld notes_other" = "%lld notes";
+"+%lld more items_one" = "+%lld autre élément";
+"+%lld more items_other" = "+%lld autres éléments";
+
+/* On the widgets, in the app's language (AppText) */
+"New Note" = "Nouvelle note";
+"New List" = "Nouvelle liste";
+"New note" = "Nouvelle note";
+"All Notes" = "Toutes les notes";
+"Pinned Notes" = "Notes épinglées";
+"By Label" = "Par libellé";
+"Label: %@" = "Libellé : %@";
+"Tap to configure" = "Touchez pour configurer";
+"Open Keep to unlock" = "Ouvrez Open Keep pour déverrouiller";
+"No notes found" = "Aucune note trouvée";
+"Could not locate database" = "Base de données introuvable";
+"Unable to open database" = "Impossible d'ouvrir la base de données";
+"Untitled" = "Sans titre";
+"Not Configured" = "Non configuré";
+"Note Unavailable" = "Note indisponible";
+"Tap to open Open Keep" = "Touchez pour ouvrir Open Keep";
+"My Note" = "Ma note";
+"Loading..." = "Chargement…";
+
+/* Shown by iOS itself, in the phone's language: the widget gallery and Edit Widget */
+"Quickly create new text or list notes" = "Créez rapidement des notes texte ou des listes";
+"Note Collection" = "Collection de notes";
+"View a set of notes" = "Affichez un ensemble de notes";
+"Single Note" = "Note unique";
+"Pin a specific note or list to your home screen" = "Épinglez une note ou une liste sur votre écran d'accueil";
+"Choose notes to display" = "Choisissez les notes à afficher";
+"Choose a note to display" = "Choisissez la note à afficher";
+"Select Note" = "Sélectionner une note";
+"Show" = "Afficher";
+"Filter" = "Filtre";
+"Label" = "Libellé";
+"Note" = "Note";
+"Toggle Checkbox" = "Cocher ou décocher la case";
+"Mark a checkbox as done or undone" = "Cocher ou décocher une case";
+"Toggle a checklist item" = "Cocher ou décocher un élément de liste";
+"Note ID" = "ID de la note";
+"Line Index" = "Numéro de ligne";

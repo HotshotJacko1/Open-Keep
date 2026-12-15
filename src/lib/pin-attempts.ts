@@ -15,6 +15,8 @@
 // the destructive "Forgot PIN" reset -- being locked out of your own notes with
 // no way back is a worse outcome than a slow guesser.
 
+import { t } from "@/i18n";
+
 const ATTEMPTS_KEY = "pin-failed-attempts";
 const LOCKED_UNTIL_KEY = "pin-locked-until";
 
@@ -102,10 +104,18 @@ export const clearFailedAttempts = (): void => {
     clear(LOCKED_UNTIL_KEY);
 };
 
-/** "4:31" / "0:09" */
+/** "4:31" / "0:09", for a countdown that ticks. Digits are 0-9 in every language. */
 export const formatLockRemaining = (ms: number): string => {
     const total = Math.max(0, Math.ceil(ms / 1000));
     const mins = Math.floor(total / 60);
     const secs = total % 60;
     return `${mins}:${secs.toString().padStart(2, "0")}`;
+};
+
+/** "Too many attempts. Try again in 5 minutes." (seconds under a minute), translated. */
+export const lockoutMessage = (ms: number): string => {
+    const seconds = Math.max(1, Math.ceil(ms / 1000));
+    return seconds >= 60
+        ? t("Too many attempts. Try again in {{count}} minutes.", { count: Math.ceil(seconds / 60) })
+        : t("Too many attempts. Try again in {{count}} seconds.", { count: seconds });
 };

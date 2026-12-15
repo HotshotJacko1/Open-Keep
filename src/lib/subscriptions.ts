@@ -1,4 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+import { t } from "@/i18n";
 import {
     PlayBilling,
     billingErrorCode,
@@ -7,6 +8,7 @@ import {
     type BillingOffer,
     type BillingProduct,
     type BillingPurchase,
+    type ReplacementMode,
 } from "@/lib/play-billing";
 
 /**
@@ -124,6 +126,64 @@ export const priceTiers = (plans: PlanOption[]): PriceTier[] => {
         .map((yearly) => ({ yearly, monthly: monthly.get(amountKey(yearly.basePlanId)) }));
 };
 
+/** What a plan costs over a year, so monthly and yearly plans compare. */
+export const yearlyCostMicros = (plan: PlanOption): number =>
+    plan.period === "year" ? plan.priceMicros : plan.priceMicros * 12;
+
+/**
+ * How Play should charge a switch from `current` to `next`: paying more takes
+ * effect and is charged now; paying less takes effect now and the lower price
+ * starts at the next renewal, so nobody is charged for a downgrade. With the
+ * current plan unknown (bought on another device, say), Play's own default.
+ */
+export const replacementModeFor = (current: PlanOption | undefined, next: PlanOption): ReplacementMode | undefined => {
+    if (!current) return undefined;
+    return yearlyCostMicros(next) < yearlyCostMicros(current) ? "without_proration" : "charge_full_price";
+};
+
+// --- Remembered plan -----------------------------------------------------------
+// Play tells the app which subscriptions an account has, not which base plan:
+// that only reaches a server. So the device remembers the plan it bought,
+// tied to the purchase token Play gave for it (a switch gets a new token).
+
+const PLAN_KEY = "open-keep-subscription-plans";
+
+type PlanRecord = Record<string, { purchaseToken: string; basePlanId: string }>;
+
+const readPlanRecord = (storage: KeyValueStorage): PlanRecord => {
+    try {
+        const parsed = JSON.parse(storage.getItem(PLAN_KEY) ?? "null");
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+        return {};
+    }
+};
+
+/** The base plan bought with this purchase on this device, if it was. */
+export const rememberedBasePlan = (
+    productId: string,
+    purchaseToken: string | undefined,
+    storage: KeyValueStorage = localStorage,
+): string | undefined => {
+    const entry = readPlanRecord(storage)[productId];
+    return purchaseToken && entry?.purchaseToken === purchaseToken && typeof entry.basePlanId === "string"
+        ? entry.basePlanId
+        : undefined;
+};
+
+export const rememberBasePlan = (
+    productId: string,
+    purchaseToken: string,
+    basePlanId: string,
+    storage: KeyValueStorage = localStorage,
+): void => {
+    try {
+        storage.setItem(PLAN_KEY, JSON.stringify({ ...readPlanRecord(storage), [productId]: { purchaseToken, basePlanId } }));
+    } catch {
+        // Storage unavailable: the current plan shows as unknown.
+    }
+};
+
 export interface Entitlements {
     supporter: boolean;
     cloud: boolean;
@@ -215,17 +275,17 @@ export const recordPurchases = (purchases: BillingPurchase[]): void => {
 export const billingErrorMessage = (code: BillingErrorCode): string => {
     switch (code) {
         case "billing_unavailable":
-            return "Google Play billing isn't available on this device. Check you're signed in to the Play Store.";
+            return t("Google Play billing isn't available on this device. Check you're signed in to the Play Store.");
         case "network":
-            return "Couldn't reach Google Play. Check your connection and try again.";
+            return t("Couldn't reach Google Play. Check your connection and try again.");
         case "item_unavailable":
-            return "This plan isn't available in your country.";
+            return t("This plan isn't available in your country.");
         case "already_owned":
-            return "You already have this subscription.";
+            return t("You already have this subscription.");
         case "busy":
-            return "Google Play is still finishing the last purchase.";
+            return t("Google Play is still finishing the last purchase.");
         default:
-            return "Something went wrong with Google Play. Please try again.";
+            return t("Something went wrong with Google Play. Please try again.");
     }
 };
 

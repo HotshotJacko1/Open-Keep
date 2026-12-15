@@ -11,6 +11,7 @@
 
 import { toast } from "sonner";
 import type { Update } from "@tauri-apps/plugin-updater";
+import { t } from "@/i18n";
 import { isDesktopApp } from "./platform";
 
 /** After the notes are on screen, so the check never slows startup. */
@@ -51,7 +52,7 @@ export const canCheckForUpdates = async (): Promise<boolean> =>
 
 const install = async (update: Update): Promise<void> => {
     installing = true;
-    const id = toast.loading(`Downloading Open Keep ${update.version}…`, { id: UPDATE_TOAST_ID });
+    const id = toast.loading(t("Downloading Open Keep {{version}}…", { version: update.version }), { id: UPDATE_TOAST_ID });
     try {
         await update.downloadAndInstall();
         // On Windows the installer closes the app and starts the new version, so
@@ -60,7 +61,7 @@ const install = async (update: Update): Promise<void> => {
         await relaunch();
     } catch (error) {
         console.error("Update failed:", error);
-        toast.error("The update couldn't be installed. Open Keep will offer it again later.", { id });
+        toast.error(t("The update couldn't be installed. Open Keep will offer it again later."), { id });
         installing = false;
     }
 };
@@ -93,11 +94,11 @@ export const findUpdate = async (): Promise<UpdateCheckResult> => {
 export const checkForUpdate = async (): Promise<void> => {
     const result = await findUpdate();
     if (result.status !== "available") return;
-    toast(`Open Keep ${result.version} is available`, {
+    toast(t("Open Keep {{version}} is available", { version: result.version }), {
         id: UPDATE_TOAST_ID,
-        description: "It restarts the app; your notes are kept.",
+        description: t("It restarts the app; your notes are kept."),
         duration: Infinity,
-        action: { label: "Restart to update", onClick: () => void result.install() },
+        action: { label: t("Restart to update"), onClick: () => void result.install() },
     });
 };
 

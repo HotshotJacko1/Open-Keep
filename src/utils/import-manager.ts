@@ -1,4 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+import { t } from "@/i18n";
 import { Importer, ImportInput, ImportNote, ImportReport } from "../types/import";
 import { GoogleKeepImporter } from "./importers/google-keep";
 import { MarkdownImporter } from "./importers/markdown";
@@ -20,7 +21,7 @@ export class ImportManager {
     const selectedImporters = this.importers.filter(importer => importer.detect(input));
 
     if (selectedImporters.length === 0) {
-      throw new Error("No supported import format detected in the provided files.");
+      throw new Error(t("No supported import format detected in the provided files."));
     }
 
     const importedNotes: ImportNote[] = [];

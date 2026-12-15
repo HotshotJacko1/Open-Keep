@@ -64,9 +64,22 @@ export type BillingErrorCode =
     | "invalid_argument"
     | "error";
 
+/**
+ * How a switch between base plans of one subscription is charged; the only two
+ * Play accepts there. Left out, Play uses the base plan's Play Console default.
+ * - charge_full_price: switches now and charges the new price now.
+ * - without_proration: switches now; the new price starts at the next renewal.
+ */
+export type ReplacementMode = "charge_full_price" | "without_proration";
+
 interface PlayBillingPlugin {
     getProducts(options: { productIds: string[] }): Promise<{ products: BillingProduct[]; unfetched: string[] }>;
-    purchase(options: { productId: string; offerToken: string; oldPurchaseToken?: string }): Promise<PurchaseResult>;
+    purchase(options: {
+        productId: string;
+        offerToken: string;
+        oldPurchaseToken?: string;
+        replacementMode?: ReplacementMode;
+    }): Promise<PurchaseResult>;
     getPurchases(): Promise<{ purchases: BillingPurchase[] }>;
     manageSubscriptions(options: { productId?: string }): Promise<void>;
     addListener(

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- French for values/widget_preview_strings.xml. -->
+<resources>
+    <!-- Sample notes for the widget picker's previews (the launcher draws those in the phone's language)
+         and the moment before a widget is first drawn. Checked items are struck through, as in the app:
+         a layout can only do that through a styled string. -->
+    <string name="widget_preview_note_count">3 notes</string>
+    <string name="widget_preview_meeting_notes">Notes de réunion</string>
+    <string name="widget_preview_meeting_text">Discuter du calendrier du projet</string>
+    <string name="widget_preview_groceries">Courses</string>
+    <string name="widget_preview_milk">Lait</string>
+    <string name="widget_preview_eggs">Œufs</string>
+    <string name="widget_preview_checked_bread"><strike>Pain</strike></string>
+    <string name="widget_preview_books">Livres à lire</string>
+    <string name="widget_preview_books_text">La Bible, Le Petit Prince</string>
+    <string name="widget_preview_shopping_list">Liste de courses</string>
+    <string name="widget_preview_oat_milk">Lait d\'avoine</string>
+    <string name="widget_preview_sourdough">Pain au levain</string>
+    <string name="widget_preview_checked_coffee"><strike>Café en grains</strike></string>
+    <string name="widget_preview_checked_olive_oil"><strike>Huile d\'olive</strike></string>
+    <string name="widget_preview_remember">Rappel</string>
+    <string name="widget_preview_call_mum">Appeler maman</string>
+    <string name="widget_preview_this_is_a_preview">Ceci est un aperçu</string>
+    <string name="widget_initial_note_title">Aperçu de la note</string>
+    <string name="widget_initial_note_text">- [ ] Tâche 1\n- [x] Tâche 2</string>
+    <string name="widget_initial_collection_text">Notes de réunion\nDiscuter du calendrier du projet\n\nCourses\n- [ ] Lait\n- [ ] Œufs\n- [x] Pain</string>
+</resources>
