@@ -27,14 +27,44 @@ import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
 export const ENCRYPTION_ENABLED_KEY = "app-encryption-enabled";
 export const APP_LOCK_ENABLED_KEY = "app-lock-enabled";
 export const BIOMETRICS_ENABLED_KEY = "app-biometrics-enabled";
+export const PIN_KEY_ENABLED_KEY = "app-pin-key";
 const APP_LOCK_VERIFIER_KEY = "app-lock-verifier";
 const LEGACY_ENCRYPTION_PIN_KEY = "app-passcode";
 const LEGACY_APP_LOCK_PIN_KEY = "app-lock-passcode";
 
-// ── Encryption flag ────────────────────────────────────────────────
+// ── Encryption and the PIN key ─────────────────────────────────────
+//
+// Two settings that were one before the encryption password
+// (docs/plans/encryption-password.md):
+//
+// - Encryption: the cloud copy is end-to-end encrypted, its key locked with the
+//   encryption password. Images on this device are encrypted too.
+// - PIN key: this device's master key is locked with its App Lock PIN, so the
+//   PIN unlocks the notes database (phones and desktop; on web only for vaults
+//   set up before the split).
+//
+// Before the split, encryption always meant both, so a device that has never
+// written the PIN key setting follows the encryption flag.
 
 export const isEncryptionEnabled = (): boolean =>
     localStorage.getItem(ENCRYPTION_ENABLED_KEY) === "true";
+
+/** Whether this device's key is locked with its PIN, so the PIN is needed to read or export it. */
+export const isPinKeyEnabled = (): boolean => {
+    const value = localStorage.getItem(PIN_KEY_ENABLED_KEY);
+    return value === null ? isEncryptionEnabled() : value === "true";
+};
+
+export const setPinKeyEnabled = (enabled: boolean): void => {
+    localStorage.setItem(PIN_KEY_ENABLED_KEY, String(enabled));
+    window.dispatchEvent(new Event(ENCRYPTION_CHANGED_EVENT));
+};
+
+/**
+ * Writes down what isPinKeyEnabled() says now, so it no longer follows the
+ * encryption flag. Call before changing that flag.
+ */
+export const fixPinKeySetting = (): void => setPinKeyEnabled(isPinKeyEnabled());
 
 /** Fired on window whenever the flag changes, e.g. from a sync conflict choice. */
 export const ENCRYPTION_CHANGED_EVENT = "open-keep-encryption-changed";
@@ -61,7 +91,7 @@ export const setAppLockEnabled = (enabled: boolean): void => {
 
 let sessionPin: string | null = null;
 
-/** The encryption PIN typed this session, or null if it hasn't been entered yet. */
+/** The PIN this device's key is locked with (see isPinKeyEnabled), typed this session; null if it hasn't been. */
 export const getSessionPin = (): string | null => sessionPin;
 export const setSessionPin = (pin: string | null): void => {
     sessionPin = pin;
@@ -72,6 +102,10 @@ export const setSessionPin = (pin: string | null): void => {
 /**
  * Returns a translated error message, or null if the new PIN is acceptable.
  * Given `currentPin` (a PIN change), the messages say "New PIN".
+ *
+ * A new PIN is exactly 4 digits: it only opens the app, and the encryption
+ * password protects the cloud copy. PINs set before that (4-6 digits) keep
+ * working until they're changed.
  */
 export const validateNewPin = (
     newPin: string,
@@ -79,8 +113,8 @@ export const validateNewPin = (
     options: { currentPin?: string } = {}
 ): string | null => {
     const changing = options.currentPin !== undefined;
-    if (newPin.length < 4 || newPin.length > 6) {
-        return changing ? t("New PIN must be 4-6 digits long") : t("PIN must be 4-6 digits long");
+    if (newPin.length !== 4) {
+        return changing ? t("New PIN must be 4 digits long") : t("PIN must be 4 digits long");
     }
     if (!/^\d+$/.test(newPin)) {
         return changing ? t("New PIN must contain only numbers") : t("PIN must contain only numbers");
@@ -142,14 +176,15 @@ export const clearAppLockPin = (): void => {
 
 // ── Cloud key cache ────────────────────────────────────────────────
 //
-// The cloud key payload last proven to wrap this device's master key under its
-// current PIN (either uploaded from here, or verified with the PIN). It is the
-// same public blob that sits in the cloud, so caching it adds no exposure. Sync
-// uses it to recognise an unchanged cloud key without needing the PIN, which
-// matters on native, where an encrypted DB can auto-unlock with no PIN typed.
+// The old cloud key file (encrypted_master_key.json) last proven to wrap this
+// device's master key: under the encryption password, or under the empty one with
+// encryption off. Before the split that was the PIN, and for existing users the
+// password still is their old PIN. It is the same public blob that sits in the
+// cloud, so caching it adds no exposure. Sync uses it to recognise an unchanged
+// cloud key without needing anything typed.
 //
-// "Push pending" means this device changed how the key is wrapped (enable,
-// disable, change PIN) and the cloud copy still needs re-uploading. It is only
+// "Push pending" means this device changed how the key is wrapped (encryption on
+// or off, a new password) and the cloud copy still needs re-uploading. It is only
 // honoured while the cloud copy equals the cache, i.e. nobody else changed it.
 
 const CLOUD_KEY_CACHE_KEY = "cloud-key-verified-payload";
@@ -218,6 +253,7 @@ export const deleteBiometricCredential = async (): Promise<void> => {
 export const clearAllPinState = (): void => {
     [
         ENCRYPTION_ENABLED_KEY,
+        PIN_KEY_ENABLED_KEY,
         APP_LOCK_ENABLED_KEY,
         BIOMETRICS_ENABLED_KEY,
         APP_LOCK_VERIFIER_KEY,
@@ -254,7 +290,7 @@ export const migrateLegacyPins = async (): Promise<{ legacyEncryptionPin: string
 
     // A launch lock with no PIN behind it can never be opened. That shouldn't
     // happen, but an interrupted flow could leave it, so repair rather than brick.
-    if (isAppLockEnabled() && !isEncryptionEnabled() && !hasAppLockPin()) {
+    if (isAppLockEnabled() && !isPinKeyEnabled() && !hasAppLockPin()) {
         setAppLockEnabled(false);
         localStorage.removeItem(BIOMETRICS_ENABLED_KEY);
     }

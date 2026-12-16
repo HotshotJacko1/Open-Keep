@@ -13,8 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { showSuccess, showError } from "@/utils/toast";
 import { ArrowLeft, Lock } from "lucide-react";
-import { enableEncryption } from "@/lib/encryption-pin";
-import { validateNewPin } from "@/lib/pin";
+import { enableEncryption, verifyEncryptionPin } from "@/lib/encryption-pin";
+import { getSessionPin, isPinKeyEnabled, setSessionPin } from "@/lib/pin";
+import { validateNewPassword } from "@/lib/cloud-key-v2";
 import { useBackToClose } from "@/hooks/use-back-to-close";
 import { hasNativeStorage } from "@/lib/platform";
 
@@ -28,16 +29,21 @@ interface EnableEncryptionDialogProps {
 }
 
 const EnableEncryptionDialog: React.FC<EnableEncryptionDialogProps> = ({ isOpen, onClose }) => {
-    const [newPin, setNewPin] = useState("");
-    const [confirmPin, setConfirmPin] = useState("");
+    // Asked for only when this device's key is locked with a PIN that hasn't been typed this session.
+    const [pin, setPin] = useState("");
+    const [needsPin, setNeedsPin] = useState(false);
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const [isSuccessView, setIsSuccessView] = useState(false);
 
     useEffect(() => {
         if (isOpen) {
             // eslint-disable-next-line react-hooks/set-state-in-effect -- resets local form state each time the dialog opens (intentional)
-            setNewPin("");
-            setConfirmPin("");
+            setPin("");
+            setNeedsPin(isPinKeyEnabled() && !getSessionPin());
+            setPassword("");
+            setConfirmPassword("");
             setIsLoading(false);
             setIsSuccessView(false);
         }
@@ -46,7 +52,7 @@ const EnableEncryptionDialog: React.FC<EnableEncryptionDialogProps> = ({ isOpen,
     useBackToClose("enable-encryption", isOpen, onClose);
 
     const handleEnable = async () => {
-        const validationError = validateNewPin(newPin, confirmPin);
+        const validationError = validateNewPassword(password, confirmPassword);
         if (validationError) {
             showError(validationError);
             return;
@@ -54,8 +60,17 @@ const EnableEncryptionDialog: React.FC<EnableEncryptionDialogProps> = ({ isOpen,
 
         setIsLoading(true);
         try {
-            // Re-key from the transparent empty PIN to the new PIN
-            await enableEncryption(newPin);
+            // The key files are made from this device's key, which its PIN may lock.
+            let devicePin = isPinKeyEnabled() ? getSessionPin() : "";
+            if (devicePin === null) {
+                if (!(await verifyEncryptionPin(pin))) {
+                    showError(t("Incorrect PIN"));
+                    return;
+                }
+                devicePin = pin;
+                setSessionPin(pin);
+            }
+            await enableEncryption(devicePin, password);
             showSuccess(t("Encryption enabled successfully"));
             setIsSuccessView(true);
         } catch (error) {
@@ -89,17 +104,14 @@ const EnableEncryptionDialog: React.FC<EnableEncryptionDialogProps> = ({ isOpen,
                         </div>
                         <p className="text-sm">
                             {isNative
-                                ? t("Your notes on this device and in the cloud are now encrypted.")
+                                ? t("Your cloud notes and images are now encrypted.")
                                 : t("Your cloud notes and images are now encrypted. Notes stored in this browser are not encrypted.")}
                         </p>
-                        <div className="bg-muted p-4 rounded-md">
-                            <p dir="ltr" className="font-semibold text-lg tracking-widest">{newPin}</p>
-                        </div>
                         <p className="text-sm font-medium text-destructive">
-                            {t("Please write this PIN down and keep it safe. It is your only recovery key if you are logged out or reinstall the app.")}
+                            {t("Keep your encryption password somewhere safe. You need it to set up sync on another device or after a reset, and it can't be recovered.")}
                         </p>
                         <Button onClick={onClose} className="w-full mt-2">
-                            {t("I have saved my PIN")}
+                            {t("I have saved my password")}
                         </Button>
                     </div>
                 ) : (
@@ -111,54 +123,65 @@ const EnableEncryptionDialog: React.FC<EnableEncryptionDialogProps> = ({ isOpen,
                                 </div>
                                 <DialogDescription className="text-sm">
                                     {isNative
-                                        ? t("Choose a 4-6 digit PIN to encrypt your notes on this device and in the cloud.")
-                                        : t("Choose a 4-6 digit PIN to encrypt your cloud notes and images. Notes stored in this browser stay unencrypted.")}
+                                        ? t("Choose an encryption password. It protects your notes in the cloud, and you need it to sync another device.")
+                                        : t("Choose an encryption password. It protects your cloud notes and images, and you need it to sync another device. Notes stored in this browser stay unencrypted.")}
                                     <br />
-                                    <span className="text-destructive font-medium">{t("Warning: If you lose this PIN, your cloud notes cannot be recovered.")}</span>
+                                    <span className="text-destructive font-medium">{t("Warning: If you lose the encryption password, your cloud notes cannot be recovered.")}</span>
                                 </DialogDescription>
                             </div>
 
+                            {needsPin && (
+                                <div className="flex flex-col gap-2">
+                                    <Label htmlFor="device-pin">{t("Your PIN")}</Label>
+                                    <Input
+                                        id="device-pin"
+                                        dir="ltr"
+                                        className="rtl:text-right"
+                                        type="password"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        value={pin}
+                                        onChange={(e) => setPin(e.target.value)}
+                                        placeholder={t("Enter current PIN to confirm")}
+                                        disabled={isLoading}
+                                        maxLength={6}
+                                    />
+                                </div>
+                            )}
+
                             <div className="flex flex-col gap-2">
-                                <Label htmlFor="new-pin">{t("Enter PIN")}</Label>
+                                <Label htmlFor="encryption-password">{t("Encryption password")}</Label>
                                 <Input
-                                    id="new-pin"
-                                    dir="ltr"
-                                    className="rtl:text-right"
+                                    id="encryption-password"
                                     type="password"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    value={newPin}
-                                    onChange={(e) => setNewPin(e.target.value)}
-                                    placeholder={t("4-6 digits")}
+                                    autoComplete="new-password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder={t("At least 8 characters")}
                                     disabled={isLoading}
-                                    maxLength={6}
                                 />
                             </div>
 
                             <div className="flex flex-col gap-2">
-                                <Label htmlFor="confirm-pin">{t("Confirm PIN")}</Label>
+                                <Label htmlFor="confirm-encryption-password">{t("Confirm encryption password")}</Label>
                                 <Input
-                                    id="confirm-pin"
-                                    dir="ltr"
-                                    className="rtl:text-right"
+                                    id="confirm-encryption-password"
                                     type="password"
-                                    inputMode="numeric"
-                                    pattern="[0-9]*"
-                                    value={confirmPin}
-                                    onChange={(e) => setConfirmPin(e.target.value)}
+                                    autoComplete="new-password"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
                                     onKeyDown={(e) => {
-                                        if (e.key === "Enter" && !isLoading && newPin && confirmPin) {
+                                        if (e.key === "Enter" && !isLoading && (pin || !needsPin) && password && confirmPassword) {
                                             handleEnable();
                                         }
                                     }}
-                                    placeholder={t("Retype PIN")}
+                                    placeholder={t("Retype password")}
                                     disabled={isLoading}
-                                    maxLength={6}
                                 />
                             </div>
                         </div>
                         <div className="flex flex-col items-center mt-2">
-                            <Button onClick={handleEnable} disabled={isLoading || !newPin || !confirmPin} className="w-full">
+                            <Button onClick={handleEnable} disabled={isLoading || (needsPin && !pin) || !password || !confirmPassword} className="w-full">
                                 {isLoading ? t("Enabling...") : t("Enable Encryption")}
                             </Button>
                         </div>

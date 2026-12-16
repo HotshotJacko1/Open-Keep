@@ -1,6 +1,6 @@
 # App PIN and encryption password: splitting the PIN without losing a note
 
-**Status:** Agreed, not started; §4.4's bug fixes first · **Written:** 2026-12-16 · Part of [open-keep-cloud.md](open-keep-cloud.md) §6.1
+**Status:** Built on branch `encryption-password` (2026-12-16), not yet released; device tests run on web and Android (§12). §4.4's fixes are on `main` · **Written:** 2026-12-16 · Part of [open-keep-cloud.md](open-keep-cloud.md) §6.1
 
 **The rule above every other:** no user loses a note, in any mix of app versions, platforms and providers. Thousands of people sync encrypted notes today, and phones, F-Droid, iOS and the Windows and Linux apps update weeks apart, while the web app updates within a day. So mixed versions on one account are certain, not an edge case.
 
@@ -151,3 +151,49 @@ Two devices, A and B, on one provider with encryption on. "Old" means 6.4.x; "ne
 ## 11. Open questions
 
 None. Agreed 2026-12-16: keep the old key file untouched and retire it after 180 days without an old-version write (§4.2, §4.3); fix §4.4's two bugs first, in their own release from `main`.
+
+## 12. As built (2026-12-16)
+
+What this release does, and where it differs from the plan above.
+
+**Two settings, not one.** Encryption and the PIN were one setting; now they are two:
+
+- **Encryption** (Settings → Enable Encryption) asks only for the **encryption password** (8+ characters). It protects the cloud copy and images. It doesn't touch the PIN or the notes database. Flag: `app-encryption-enabled`, as before.
+- **App Lock** asks for the 4-digit **PIN**. On phones and the desktop app the PIN also locks this device's key (`app-pin-key`), as encryption used to; in the browser, where notes were never encrypted locally, it only guards the app. Turning App Lock off on phones/desktop takes the PIN off the key (asks for it if it wasn't typed this session).
+- **Existing users keep both, with one PIN.** `app-pin-key` is unset for them, and then follows the encryption flag, so nothing changes until they change something. Their PIN stays their encryption password, also after they change the PIN (the key files for it are made first) or turn App Lock off.
+- An old App Lock PIN (a verifier, nothing locked with it) keeps working; changing it on a phone/desktop locks the key with the new one.
+- Changing the PIN never touches the cloud. Changing the password asks for the current one.
+
+**In this release**
+
+- `encrypted_master_key_v2.json` beside the old file on all four providers (`{v:2,kdf:"argon2id",m:47104,t:1,p:1,salt,key}`), Argon2id in TypeScript (`hash-wasm`), in [src/lib/cloud-key-v2.ts](../../src/lib/cloud-key-v2.ts). The four native/web key methods take an optional `kek`; a shared test vector is checked by `cargo test` (keys.rs) and Vitest (web).
+- The old key file is **still written for every account**: with encryption on, the key under PBKDF2 of the **password** (`cloud-key-own-old`); off, under the empty one, as before. Older versions open it by typing the password where they ask for "the PIN from your other device", so a numeric password works there. A password with letters can't be typed into 6.4.6's PIN field: those devices must update to join. No notes are lost; they keep their own.
+- Existing users: the PIN becomes the password on the first sync after updating, once (`cloud-key-v2-migrated`).
+- A device that has synced before keeps syncing when the key file was re-wrapped elsewhere (a new password on another device, a new PIN on an older version): its notes opening with its key prove the key is unchanged. Only if they don't does it ask. A wrap of a password it no longer knows is never uploaded over the new one.
+- A password set here never overwrites one another device set since; it says so.
+- Disable encryption deletes the password's file, so other devices still get "encryption turned off elsewhere" from the old file. A browser vault from before the split also takes the PIN off its key then.
+- New PINs are exactly 4 digits; unlock still takes 4–6.
+- "Forgot PIN?" deletes this device's notes but **keeps the cloud copy**; reconnecting and entering the password brings the notes back.
+- The sync conflict dialog asks only for the encryption password ("before this update, it's the PIN you used then"). Opening an encrypted copy turns encryption on here; the device's PIN stays as it was.
+- **Start over**: in that dialog, for someone who has forgotten the password too. Typing DELETE deletes the copy in that provider (notes and both key files), then syncs this device's notes as a new one.
+- **Update your other devices**: the notes file's `formatVersion` is now 3, and an older file is rewritten once. A sync that finds an older version's file where this device last left a current one records it (`cloud-old-writer-seen-at`), and the sync dialog says to update Open Keep on all devices for two weeks.
+
+**Different from the plan**
+
+- No new conflict reason (`password_required`): the existing `key_mismatch` view asks for the password, and the resolver tries the old file first, then the password's file.
+- No cached key: the device keeps the key files it knows hold its key (`cloud-key-v2-own`, `cloud-key-own-old`), plus the password file at its last sync (`-seen`).
+- A device set up before the split, with no PIN typed this session (native without a launch lock), makes its key files once its PIN is next entered. The retirement release must allow for accounts that never got one.
+- Known gap: if an older version replaces the account's key (its "Keep local" with another key), the password's file still holds the old key. Devices are asked as before, and the other device's PIN opens the copy; a new device using the password is refused until then. No notes are lost.
+- Downgrading one device to an older version after setting an App Lock PIN on phones/desktop: the older version sees encryption off with a key under a PIN, and asks for that PIN. Updating again fixes it.
+- The reverse: encryption on with no App Lock PIN on phones/desktop (turned on without App Lock, or App Lock turned off after). An older version assumes the PIN locks the key, so no PIN it's given is right, and its "Forgot PIN?" (which deletes the cloud copy when encryption is on) is the way out it offers. Store apps can't be downgraded, so this needs a sideloaded older APK; say in the release notes not to downgrade.
+
+**Checked:** `pnpm test` (442, incl. `encryption-password-sync.test.ts`: several devices and an older version, joining with the password with and without App Lock, Forgot PIN, password changes, App Lock PIN changes and turning off, encryption off, the older-version note, an App Lock device joining and making a no-password copy, a second updated device turning encryption back on for all, Keep local refusing a mistyped password; and `encryption-turn-on-sync.test.ts`), `pnpm typecheck`, `pnpm lint`, `pnpm i18n:check`, `cargo test`, and the Android Kotlin compile (play and fdroid).
+
+**Device tests (2026-12-16, local WebDAV server):** 6.4.4 web (the newest tagged release; same key handling as 6.4.6) beside this build on web, then this build on the Android emulator `parity_pixel`. Note counts matched on every device after each step, and no step lost a note:
+- 6.4.4 turned encryption on with PIN 123456 and synced; this build joined by typing 123456 as the password (no PIN asked, no App Lock set) and merged. 6.4.4 then added notes and synced with no prompt, and this build picked them up with no prompt and showed the older-version note.
+- This build changed the password; 6.4.4 was asked for "the other device's PIN" and took the new password (on web; its phone keyboard is digits-only, the caveat above). A new device refused the old password and restored every note with the new one.
+- Encryption off from this build: the password file was deleted and the old file opened with the default no-password secret; 6.4.4 kept syncing; the other new device offered the choice, and "Turn back on for all devices" put both files back under the password. The device that had turned it off was asked for the password and merged.
+- Start over (typed DELETE) replaced the copy with one device's notes; another device then merged into it without losing its own.
+- Android with App Lock (PIN 1234) and encryption off joined a no-password copy with no prompt, and its upload to an empty folder opened with the default secret (the fix for the review's empty-key finding). Turning encryption on there asked only for a password, kept App Lock and the PIN on the key, and wrote both files under the password; the password file opened in an independent Node check (Argon2id from hash-wasm).
+
+Not yet: the Swift build (Codemagic), an iOS or desktop device, Dropbox / Google Drive / OneDrive (they share the tested code, but only WebDAV was run), and Argon2id timing on a real phone.

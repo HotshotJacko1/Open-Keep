@@ -179,15 +179,28 @@ export const initializeDatabaseWeb = async (pin: string): Promise<void> => {
     }
 };
 
-export const exportCloudMasterKeyWeb = async (pin: string): Promise<string> => {
+// The cloud copy is locked either with the old PIN-derived export key, or, when a
+// raw key is given (base64, 32 bytes), with that key: the encryption password's
+// Argon2id key for encrypted_master_key_v2.json (cloud-key-v2.ts).
+export const importRawKek = async (kekBase64: string): Promise<CryptoKey> => {
+    const raw = new Uint8Array(decodeBase64(kekBase64.replace(/\s/g, "")));
+    if (raw.length !== 32) throw new Error("Invalid key-encryption key");
+    return await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+};
+
+const cloudKEK = async (pin: string, kek?: string): Promise<CryptoKey> =>
+    kek ? await importRawKek(kek) : await deriveExportKEK(pin);
+
+export const exportCloudMasterKeyWeb = async (pin: string, kek?: string): Promise<string> => {
     const masterKeyBuffer = await getMasterKeyForPinWeb(pin);
-    const exportKEK = await deriveExportKEK(pin);
+    const exportKEK = await cloudKEK(pin, kek);
     return await encryptWithKEK(masterKeyBuffer, exportKEK);
 };
 
-export const importCloudMasterKeyWeb = async (payload: string, pin: string): Promise<void> => {
-    const exportKEK = await deriveExportKEK(pin);
+export const importCloudMasterKeyWeb = async (payload: string, pin: string, kek?: string): Promise<void> => {
+    const exportKEK = await cloudKEK(pin, kek);
     const masterKeyBuffer = await decryptWithKEK(payload, exportKEK);
+    if (masterKeyBuffer.byteLength !== 32) throw new Error("Invalid master key");
 
     const localKEK = await deriveLocalKEK(pin);
     const encryptedLocal = await encryptWithKEK(masterKeyBuffer, localKEK);
@@ -196,9 +209,9 @@ export const importCloudMasterKeyWeb = async (payload: string, pin: string): Pro
     await storeSessionMasterKey(masterKeyBuffer);
 };
 
-export const canDecryptCloudMasterKeyWeb = async (payload: string, pin: string): Promise<boolean> => {
+export const canDecryptCloudMasterKeyWeb = async (payload: string, pin: string, kek?: string): Promise<boolean> => {
     try {
-        const exportKEK = await deriveExportKEK(pin);
+        const exportKEK = await cloudKEK(pin, kek);
         await decryptWithKEK(payload, exportKEK);
         return true;
     } catch {
@@ -206,9 +219,9 @@ export const canDecryptCloudMasterKeyWeb = async (payload: string, pin: string):
     }
 };
 
-export const verifyCloudMasterKeyMatchWeb = async (payload: string, pin: string): Promise<boolean> => {
+export const verifyCloudMasterKeyMatchWeb = async (payload: string, pin: string, kek?: string): Promise<boolean> => {
     try {
-        const exportKEK = await deriveExportKEK(pin);
+        const exportKEK = await cloudKEK(pin, kek);
         const cloudMasterKey = await decryptWithKEK(payload, exportKEK);
         const currentMasterKey = await getMasterKeyForPinWeb(pin);
         

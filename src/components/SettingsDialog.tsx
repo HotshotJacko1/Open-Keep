@@ -30,13 +30,15 @@ import {
   CloudSync,
   Laptop,
   Type,
-  Bot
+  Bot,
+  KeyRound,
 } from "lucide-react";
 import SyncDialog from "./SyncDialog";
 import LanguageSettings from "./LanguageSettings";
 import AiAssistantDialog from "./AiAssistantDialog";
 import { McpBridgeState } from "@/hooks/use-mcp-bridge";
 import ChangePinDialog from "./ChangePinDialog";
+import ChangeEncryptionPasswordDialog from "./ChangeEncryptionPasswordDialog";
 import AppLockDialog from "./AppLockDialog";
 import GoogleKeepMigrationGuide from "./GoogleKeepMigrationGuide";
 import ChangelogDialog from "./ChangelogDialog";
@@ -68,7 +70,7 @@ import { App } from "@capacitor/app";
 import { Device } from "@capacitor/device";
 import { supabase } from "@/integrations/supabase/client";
 import { useBackToClose } from "@/hooks/use-back-to-close";
-import { ENCRYPTION_CHANGED_EVENT, isEncryptionEnabled as readEncryptionEnabled } from "@/lib/pin";
+import { ENCRYPTION_CHANGED_EVENT, isEncryptionEnabled as readEncryptionEnabled, isPinKeyEnabled } from "@/lib/pin";
 
 // Import limits. Generous next to the note limits in lib/note-limits.ts:
 // a real Keep Takeout is thousands of small JSON files.
@@ -98,9 +100,12 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
   }, [defaultTypingArea]);
   const [isAppLockDialogOpen, setIsAppLockDialogOpen] = useState(false);
   const [isChangePinDialogOpen, setIsChangePinDialogOpen] = useState(false);
+  const [isChangePasswordDialogOpen, setIsChangePasswordDialogOpen] = useState(false);
   const [isEnableEncryptionDialogOpen, setIsEnableEncryptionDialogOpen] = useState(false);
   const [isDisableEncryptionDialogOpen, setIsDisableEncryptionDialogOpen] = useState(false);
   const [isEncryptionEnabled, setIsEncryptionEnabled] = useState(false);
+  // The PIN locks this device's key (App Lock on a phone or desktop, or encryption set up before the split).
+  const [hasDevicePin, setHasDevicePin] = useState(false);
   const [isKeepGuideOpen, setIsKeepGuideOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -129,12 +134,16 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
       fetchPin();
       // eslint-disable-next-line react-hooks/set-state-in-effect -- refreshes settings state from storage each time the dialog opens (intentional)
       setIsEncryptionEnabled(readEncryptionEnabled());
+      setHasDevicePin(isPinKeyEnabled());
     }
   }, [user?.id, isOpen]);
 
   // A sync conflict choice can turn encryption on or off while Settings is open.
   useEffect(() => {
-    const handleChange = () => setIsEncryptionEnabled(readEncryptionEnabled());
+    const handleChange = () => {
+      setIsEncryptionEnabled(readEncryptionEnabled());
+      setHasDevicePin(isPinKeyEnabled());
+    };
     window.addEventListener(ENCRYPTION_CHANGED_EVENT, handleChange);
     return () => window.removeEventListener(ENCRYPTION_CHANGED_EVENT, handleChange);
   }, []);
@@ -462,11 +471,17 @@ PIN code: ${pinCode || 'Not set'}`;
                   <Fingerprint className="h-4 w-4 me-2" />
                   {t("App Lock & Biometrics")}
                 </Button>
+                {hasDevicePin && (
+                  <Button variant="outline" onClick={() => setIsChangePinDialogOpen(true)} className="w-full justify-start">
+                    <Hash className="h-4 w-4 me-2" />
+                    {t("Change PIN")}
+                  </Button>
+                )}
                 {isEncryptionEnabled ? (
                   <>
-                    <Button variant="outline" onClick={() => setIsChangePinDialogOpen(true)} className="w-full justify-start">
-                      <Hash className="h-4 w-4 me-2" />
-                      {t("Change Encryption PIN")}
+                    <Button variant="outline" onClick={() => setIsChangePasswordDialogOpen(true)} className="w-full justify-start">
+                      <KeyRound className="h-4 w-4 me-2" />
+                      {t("Change encryption password")}
                     </Button>
                     <Button variant="outline" onClick={() => setIsDisableEncryptionDialogOpen(true)} className="w-full justify-start text-destructive hover:text-destructive">
                       <Shield className="h-4 w-4 me-2" />
@@ -528,6 +543,11 @@ PIN code: ${pinCode || 'Not set'}`;
               onClose={() => setIsChangePinDialogOpen(false)}
             />
 
+            <ChangeEncryptionPasswordDialog
+              isOpen={isChangePasswordDialogOpen}
+              onClose={() => setIsChangePasswordDialogOpen(false)}
+            />
+
             <EnableEncryptionDialog
               isOpen={isEnableEncryptionDialogOpen}
               onClose={() => {
@@ -539,12 +559,18 @@ PIN code: ${pinCode || 'Not set'}`;
             <DisableEncryptionDialog
               isOpen={isDisableEncryptionDialogOpen}
               onClose={() => setIsDisableEncryptionDialogOpen(false)}
-              onSuccess={() => setIsEncryptionEnabled(false)}
+              onSuccess={() => {
+                setIsEncryptionEnabled(false);
+                setHasDevicePin(isPinKeyEnabled());
+              }}
             />
 
             <AppLockDialog
               isOpen={isAppLockDialogOpen}
-              onClose={() => setIsAppLockDialogOpen(false)}
+              onClose={() => {
+                setIsAppLockDialogOpen(false);
+                setHasDevicePin(isPinKeyEnabled());
+              }}
             />
 
             <div className="flex flex-col gap-2 mt-4">

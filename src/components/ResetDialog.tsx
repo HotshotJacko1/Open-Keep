@@ -13,6 +13,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { isEncryptionEnabled as isCloudEncrypted } from "@/lib/pin";
 
 /** Typed to confirm. English in every language, like the app's other typed confirmations. */
 const CONFIRM_WORD = "DELETE";
@@ -22,6 +23,7 @@ interface ResetDialogProps {
     onOpenChange: (open: boolean) => void;
     onConfirm: () => void;
     isResetting: boolean;
+    /** The PIN locks this device's key (it isn't only a lock screen). */
     isEncryptionEnabled?: boolean;
 }
 
@@ -44,11 +46,11 @@ const ResetDialog: React.FC<ResetDialogProps> = ({ isOpen, onOpenChange, onConfi
             <AlertDialogContent className="w-[calc(100%-2rem)] rounded-dialog">
                 <AlertDialogHeader>
                     <AlertDialogTitle className="text-foreground">
-                        {isEncryptionEnabled ? t("Reset App & Delete All Data?") : t("Reset App Lock & Delete Notes?")}
+                        {isEncryptionEnabled ? t("Reset App & Delete Notes on This Device?") : t("Reset App Lock & Delete Notes?")}
                     </AlertDialogTitle>
                     <AlertDialogDescription className="text-destructive">
-                        {isEncryptionEnabled
-                            ? t("Your encryption PIN cannot be recovered. If you reset it, all encrypted notes will be permanently deleted from this device (and supported cloud providers).")
+                        {isCloudEncrypted()
+                            ? t("Your PIN cannot be recovered. Resetting permanently deletes the notes on this device and signs you out of cloud sync. Notes in the cloud are kept: connect sync again and enter your encryption password to get them back.")
                             : t("Your App Lock PIN cannot be recovered. Resetting it permanently deletes the notes on this device and signs you out of cloud sync. Notes already in the cloud are kept: sign in again to get them back.")
                         }
                     </AlertDialogDescription>
@@ -81,7 +83,7 @@ const ResetDialog: React.FC<ResetDialogProps> = ({ isOpen, onOpenChange, onConfi
                         }}
                         disabled={isResetting || !canConfirm}
                     >
-                        {isResetting ? t("Resetting...") : isEncryptionEnabled ? t("Reset & Delete All") : t("Reset & Delete Notes")}
+                        {isResetting ? t("Resetting...") : t("Reset & Delete Notes")}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

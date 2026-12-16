@@ -1,6 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { encryptData, decryptData } from "@/lib/note-storage";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
+import { V2_KEY_FILE_NAME } from "@/lib/cloud-key-v2";
 import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
 import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { Dropbox, DropboxAuth } from "dropbox";
@@ -9,6 +10,7 @@ import { usesAppSignInRedirect } from "@/lib/platform";
 const CLIENT_ID = import.meta.env.VITE_DROPBOX_CLIENT_ID;
 const FILE_PATH = "/notes.json";
 const ENCRYPTED_KEY_FILE_NAME = "/encrypted_master_key.json";
+const V2_KEY_PATH = `/${V2_KEY_FILE_NAME}`;
 
 // We need to persist the access token
 let dbx: Dropbox | null = null;
@@ -167,6 +169,31 @@ export const checkDropboxMasterKey = async (): Promise<{ exists: boolean, payloa
     }
 };
 
+/** The encryption password's key file as stored, or null when there is none. */
+export const checkDropboxMasterKeyV2 = async (): Promise<string | null> => {
+    if (!dbx) return null;
+    try {
+        const response = await dbx.filesDownload({ path: V2_KEY_PATH });
+        return await (response.result as unknown as DropboxDownloadResult).fileBlob.text();
+    } catch (error: unknown) {
+        if (isDropboxNotFound(error)) return null;
+        throw error;
+    }
+};
+
+const writeMasterKeyV2 = async (file: string | null) => {
+    if (!dbx) throw new Error("Dropbox not initialized");
+    if (file === null) {
+        try {
+            await dbx.filesDeleteV2({ path: V2_KEY_PATH });
+        } catch (error: unknown) {
+            if (!isDropboxNotFound(error)) throw error;
+        }
+        return;
+    }
+    await dbx.filesUpload({ path: V2_KEY_PATH, contents: file, mode: { '.tag': 'overwrite' } });
+};
+
 const downloadNotes = async (): Promise<CloudNotes> => {
     if (!dbx) throw new Error("Dropbox not initialized");
 
@@ -250,7 +277,7 @@ export const deleteRemoteData = async (): Promise<void> => {
     }
     if (!dbx) return;
 
-    for (const path of [FILE_PATH, ENCRYPTED_KEY_FILE_NAME]) {
+    for (const path of [FILE_PATH, ENCRYPTED_KEY_FILE_NAME, V2_KEY_PATH]) {
         try {
             await dbx.filesDeleteV2({ path });
         } catch (error: unknown) {
@@ -261,7 +288,7 @@ export const deleteRemoteData = async (): Promise<void> => {
 
 export const syncNotesWithDropbox = async (
     local: SyncData,
-    { masterKeyPayload, forceResolution, lastSyncStartedAt }: SyncNotesOptions
+    { masterKeyPayload, masterKeyV2, forceResolution, lastSyncStartedAt }: SyncNotesOptions
 ): Promise<SyncMergeResult> => {
     if (!dbx) throw new Error("Dropbox not initialized");
 
@@ -273,6 +300,7 @@ export const syncNotesWithDropbox = async (
         if (masterKeyPayload) {
             await uploadMasterKey(masterKeyPayload);
         }
+        if (masterKeyV2 !== undefined) await writeMasterKeyV2(masterKeyV2);
         await uploadNotes(local);
         return takeSide(local);
     }
@@ -295,6 +323,7 @@ export const syncNotesWithDropbox = async (
     if (masterKeyPayload) {
         await uploadMasterKey(masterKeyPayload);
     }
+    if (masterKeyV2 !== undefined) await writeMasterKeyV2(masterKeyV2);
     // A missing file downloads as empty, so this only skips when both sides are empty too.
     if (isCloudCopyCurrent(merged, remote)) {
         console.log("[Dropbox Sync] Cloud already up to date, skipping upload");
@@ -302,5 +331,5 @@ export const syncNotesWithDropbox = async (
         await uploadNotes(merged);
     }
 
-    return merged;
+    return { ...merged, remoteFormatVersion: remote.data.formatVersion };
 };

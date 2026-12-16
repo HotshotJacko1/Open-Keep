@@ -5,7 +5,7 @@ import { SocialLogin } from "@capgo/capacitor-social-login";
 import { t } from "@/i18n";
 import { expectExternalActivity } from "@/lib/app-relock";
 import { Capacitor } from "@capacitor/core";
-import { initGoogleDrive, setAccessToken, getGoogleAccessToken, syncNotesWithDrive, checkGoogleDriveMasterKey, isGoogleDriveAuthError, isGoogleDriveScopeError, clearCachedDriveIds } from "@/lib/google-drive";
+import { initGoogleDrive, setAccessToken, getGoogleAccessToken, syncNotesWithDrive, checkGoogleDriveMasterKey, checkGoogleDriveMasterKeyV2, isGoogleDriveAuthError, isGoogleDriveScopeError, clearCachedDriveIds } from "@/lib/google-drive";
 import type { SyncResult } from "@/lib/note-storage";
 import { runCloudSync, ForceResolution, clearKeepLocalPending } from "@/lib/cloud-sync-runner";
 import {
@@ -513,6 +513,7 @@ export const useGoogleDrive = () => {
                 }
             },
             checkMasterKey: () => runWithFreshDriveToken(() => checkGoogleDriveMasterKey(), !silent),
+            checkMasterKeyV2: () => runWithFreshDriveToken(() => checkGoogleDriveMasterKeyV2(), !silent),
             syncNotes: (local, options) =>
                 runWithFreshDriveToken(() => syncNotesWithDrive(local, options), !silent),
             classifyError: (error) => {

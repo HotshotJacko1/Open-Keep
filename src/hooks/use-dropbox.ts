@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { t } from "@/i18n";
-import { initDropbox, getAuthenticationUrl, handleAuthRedirect, syncNotesWithDropbox, checkDropboxMasterKey, consumeOAuthState, clearDropboxTokens } from "@/lib/dropbox";
+import { initDropbox, getAuthenticationUrl, handleAuthRedirect, syncNotesWithDropbox, checkDropboxMasterKey, checkDropboxMasterKeyV2, consumeOAuthState, clearDropboxTokens } from "@/lib/dropbox";
 import type { SyncResult } from "@/lib/note-storage";
 import { runCloudSync, runOAuthSuccessSync, ForceResolution, clearKeepLocalPending } from "@/lib/cloud-sync-runner";
 import { setupDropboxOAuthRedirect } from "@/lib/dropbox-oauth";
@@ -99,6 +99,7 @@ export const useDropbox = () => {
             failureMessage: t("{{provider}} sync failed.", { provider: "Dropbox" }),
             permissionMessage: t("Dropbox didn't grant Open Keep access to its files. Disconnect Dropbox in Settings, then reconnect and allow access."),
             checkMasterKey: checkDropboxMasterKey,
+            checkMasterKeyV2: checkDropboxMasterKeyV2,
             syncNotes: syncNotesWithDropbox,
             classifyError: (error) => {
                 const status = (error as { status?: number })?.status;

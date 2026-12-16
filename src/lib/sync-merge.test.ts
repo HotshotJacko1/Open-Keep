@@ -251,7 +251,8 @@ describe("compatibility with pre-tombstone app versions", () => {
 
     it("9. the new version reads a 5.1.0 file, and the bare-array format", async () => {
         const fromObject = await parseSyncData(JSON.parse(legacySerialize([note("a", 1)], ["t"])));
-        expect(fromObject).toEqual({ notes: [note("a", 1)], customTags: ["t"], tombstones: [], tombstonesPrunedBefore: undefined, tagChanges: [] });
+        // formatVersion 0: no version in the file, so an older version wrote it.
+        expect(fromObject).toEqual({ notes: [note("a", 1)], customTags: ["t"], tombstones: [], tombstonesPrunedBefore: undefined, tagChanges: [], formatVersion: 0 });
         const fromArray = await parseSyncData([note("a", 1)]);
         expect(fromArray.notes).toEqual([note("a", 1)]);
         expect(fromArray.tombstones).toEqual([]);

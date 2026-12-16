@@ -2,6 +2,7 @@
 import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
 import { encryptData, decryptData } from "@/lib/note-storage";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
+import { V2_KEY_FILE_NAME } from "@/lib/cloud-key-v2";
 import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
 import { configuredWebDavUrl, getRuntimeConfig } from "@/lib/runtime-config";
 import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
@@ -388,6 +389,24 @@ export const checkWebDavMasterKey = async (): Promise<{ exists: boolean; payload
     return { exists: true, payload: normalizeCloudMasterKeyPayload(payload) };
 };
 
+/** The encryption password's key file as stored, or null when there is none. */
+export const checkWebDavMasterKeyV2 = async (): Promise<string | null> => {
+    const config = requireConfig();
+    const response = await webDavRequest(config, "GET", folderUrlFor(config) + V2_KEY_FILE_NAME);
+    if (response.status === 404) return null;
+    if (!isOk(response.status)) throw new WebDavHttpError(response.status);
+    return response.body;
+};
+
+const writeMasterKeyV2 = async (config: WebDavConfig, file: string | null): Promise<void> => {
+    if (file !== null) {
+        await putFile(config, V2_KEY_FILE_NAME, file);
+        return;
+    }
+    const response = await webDavRequest(config, "DELETE", folderUrlFor(config) + V2_KEY_FILE_NAME);
+    if (!isOk(response.status) && response.status !== 404) throw new WebDavHttpError(response.status);
+};
+
 interface RemoteNotes extends CloudNotes {
     /** False when the file isn't there yet. */
     exists: boolean;
@@ -459,7 +478,7 @@ const uploadMasterKey = async (config: WebDavConfig, payload: string): Promise<v
 export const deleteRemoteData = async (): Promise<void> => {
     const config = readWebDavConfig();
     if (!config) return;
-    for (const fileName of [NOTES_FILE_NAME, ENCRYPTED_KEY_FILE_NAME]) {
+    for (const fileName of [NOTES_FILE_NAME, ENCRYPTED_KEY_FILE_NAME, V2_KEY_FILE_NAME]) {
         const response = await webDavRequest(config, "DELETE", folderUrlFor(config) + fileName);
         if (!isOk(response.status) && response.status !== 404) throw new WebDavHttpError(response.status);
     }
@@ -467,7 +486,7 @@ export const deleteRemoteData = async (): Promise<void> => {
 
 export const syncNotesWithWebDav = async (
     local: SyncData,
-    { masterKeyPayload, forceResolution, lastSyncStartedAt }: SyncNotesOptions
+    { masterKeyPayload, masterKeyV2, forceResolution, lastSyncStartedAt }: SyncNotesOptions
 ): Promise<SyncMergeResult> => {
     const config = requireConfig();
 
@@ -476,6 +495,7 @@ export const syncNotesWithWebDav = async (
             throw new Error("Refusing to overwrite cloud with an empty local set");
         }
         if (masterKeyPayload) await uploadMasterKey(config, masterKeyPayload);
+        if (masterKeyV2 !== undefined) await writeMasterKeyV2(config, masterKeyV2);
         await uploadNotes(config, local);
         return takeSide(local);
     }
@@ -496,17 +516,18 @@ export const syncNotesWithWebDav = async (
 
         const merged = mergeSyncData({ local, remote: remote.data, lastSyncStartedAt, now: Date.now(), logTag: "[WebDAV Sync]" });
 
-        if (masterKeyPayload && !keyUploaded) {
-            await uploadMasterKey(config, masterKeyPayload);
+        if (!keyUploaded) {
+            if (masterKeyPayload) await uploadMasterKey(config, masterKeyPayload);
+            if (masterKeyV2 !== undefined) await writeMasterKeyV2(config, masterKeyV2);
             keyUploaded = true;
         }
         if (isCloudCopyCurrent(merged, remote)) {
             console.log("[WebDAV Sync] Cloud already up to date, skipping upload");
-            return merged;
+            return { ...merged, remoteFormatVersion: remote.data.formatVersion };
         }
         try {
             await uploadNotes(config, merged, remote);
-            return merged;
+            return { ...merged, remoteFormatVersion: remote.data.formatVersion };
         } catch (e) {
             if (e instanceof WebDavPreconditionError && attempt < MAX_SYNC_ATTEMPTS) {
                 console.log("[WebDAV Sync] Notes changed on the server during sync, merging again");

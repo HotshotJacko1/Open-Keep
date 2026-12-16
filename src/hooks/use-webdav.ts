@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import { t } from "@/i18n";
 import {
     checkWebDavMasterKey,
+    checkWebDavMasterKeyV2,
     clearWebDavConfig,
     describeWebDavError,
     normalizeFolder,
@@ -65,6 +66,7 @@ export const useWebDav = () => {
             failureMessage: t("{{provider}} sync failed.", { provider: "WebDAV" }),
             permissionMessage: t("Your WebDAV server didn't allow Open Keep to use that folder. Check the account's access to it, then sync again."),
             checkMasterKey: checkWebDavMasterKey,
+            checkMasterKeyV2: checkWebDavMasterKeyV2,
             syncNotes: syncNotesWithWebDav,
             classifyError: (error) => {
                 if (!(error instanceof WebDavHttpError)) return null;

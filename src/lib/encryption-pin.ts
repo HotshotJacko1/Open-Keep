@@ -1,29 +1,43 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 //
-// Enable / change / disable the encryption PIN.
+// Encryption (the cloud copy, locked with the encryption password) and the
+// device PIN (App Lock's PIN, which on phones and desktop also locks this
+// device's key). See docs/plans/encryption-password.md.
 //
-// Ordering is what makes these safe to interrupt (C2-02). There is no stored PIN
-// to fall out of step with the key any more, only the "encryption enabled" flag,
-// and each flow orders its writes so that a crash can only ever leave
-// "flag on, key wrapped under the empty PIN". The unlock path in App.tsx recovers
-// from that state (it retries with the empty PIN and clears the flag). The
-// reverse, "flag off, key under a real PIN", would lock a web user out for good,
-// so it is never allowed to arise.
+// Ordering is what makes the PIN changes safe to interrupt (C2-02). There is no
+// stored PIN to fall out of step with the key, only the "PIN key" flag, and each
+// flow orders its writes so that a crash can only ever leave "flag on, key
+// wrapped under the empty PIN". The unlock path in App.tsx recovers from that
+// state (it retries with the empty PIN and clears the flag). The reverse, "flag
+// off, key under a real PIN", would lock a user out for good, so it is never
+// allowed to arise.
 
 import { Biometrics } from "@/lib/biometrics";
 import { requestCloudSync } from "@/lib/cloud-sync-state";
 import { changeEncryptionKey, verifyEncryptionPin } from "@/lib/note-storage";
 import { syncImageEncryption } from "@/lib/image-storage";
+import { hasNativeStorage } from "@/lib/platform";
+import {
+    buildKeyFiles,
+    isV2Migrated,
+    markV2Migrated,
+    setNewOwnV2File,
+    setOwnOldKeyFile,
+    setOwnV2File,
+    setV2Push,
+} from "@/lib/cloud-key-v2";
 import {
     BIOMETRICS_ENABLED_KEY,
     clearAppLockPin,
-    deleteBiometricCredential,
-    disableBiometrics,
+    fixPinKeySetting,
+    getSessionPin,
     isAppLockEnabled,
-    setAppLockEnabled,
+    isEncryptionEnabled,
+    isPinKeyEnabled,
     setAppLockPin,
     setCloudKeyPushPending,
     setEncryptionEnabled,
+    setPinKeyEnabled,
     setSessionPin,
 } from "@/lib/pin";
 
@@ -40,54 +54,118 @@ const updateBiometricPin = async (pin: string): Promise<void> => {
     }
 };
 
-export const enableEncryption = async (newPin: string): Promise<void> => {
-    // Flag first: if the re-key lands and we crash before the flag, a web user
-    // would be left with a PIN-wrapped key the app thinks is unencrypted.
+/**
+ * Turns encryption on with `password`. `pin` is what this device's key is locked
+ * with ("" without a PIN key); it isn't changed. Both key files are made first,
+ * so a failure there changes nothing; the next sync uploads them and encrypts
+ * the cloud copy.
+ */
+export const enableEncryption = async (pin: string, password: string): Promise<void> => {
+    const files = await buildKeyFiles(pin, password);
+    // The PIN key no longer follows the encryption flag from here on.
+    fixPinKeySetting();
     setEncryptionEnabled(true);
-    try {
-        await changeEncryptionKey("", newPin);
-    } catch (e) {
-        setEncryptionEnabled(false);
-        throw e;
-    }
-    setSessionPin(newPin);
-    clearAppLockPin(); // the encryption PIN is the lock PIN from now on
+    setOwnOldKeyFile(files.old);
+    // The cloud's key file is the empty-password wrap of the same key: replace it.
     setCloudKeyPushPending(true, "");
-    await updateBiometricPin(newPin);
+    setNewOwnV2File(files.v2);
     // The notes already in the cloud stay readable until a sync replaces them.
     requestCloudSync();
     // Not awaited: images read correctly in either form meanwhile.
     syncImageEncryption().catch((e) => console.error("Could not encrypt stored images", e));
 };
 
-/** Caller has already verified `currentPin`. The re-key is one native write, so it is atomic. */
-export const changeEncryptionPin = async (currentPin: string, newPin: string): Promise<void> => {
-    await changeEncryptionKey(currentPin, newPin);
+/**
+ * A new encryption password. Other devices keep syncing (the key is the same);
+ * a new device, or an older app version asking again, needs the new one.
+ */
+export const changeEncryptionPassword = async (pin: string, password: string): Promise<void> => {
+    const files = await buildKeyFiles(pin, password);
+    setOwnOldKeyFile(files.old);
+    setCloudKeyPushPending(true);
+    setNewOwnV2File(files.v2);
+    requestCloudSync();
+};
+
+/** Turns encryption off: the next sync uploads the cloud copy unencrypted. App Lock is left as it is. */
+export const disableEncryption = async (): Promise<void> => {
+    // A browser vault set up before the split has its key under the PIN, which
+    // only made sense with encryption on: there it asks for the PIN at every
+    // launch. Take the PIN off the key (known: the browser always asks for it),
+    // keeping App Lock on with the same PIN if it was on. Key first, then the flag.
+    const pin = getSessionPin();
+    if (!hasNativeStorage() && isPinKeyEnabled() && pin) {
+        await changeEncryptionKey(pin, "");
+        if (isAppLockEnabled()) await setAppLockPin(pin);
+        setPinKeyEnabled(false);
+        setSessionPin(null);
+    }
+    fixPinKeySetting();
+    setEncryptionEnabled(false);
+    // The cloud's key file is our password wrap: replace it with the empty one.
+    setCloudKeyPushPending(true);
+    setOwnOldKeyFile(null);
+    // The cloud copy is about to be unencrypted, so the password no longer protects anything.
+    setOwnV2File(null);
+    setV2Push("delete");
+    requestCloudSync();
+    // Not awaited: images read correctly in either form meanwhile.
+    syncImageEncryption().catch((e) => console.error("Could not decrypt stored images", e));
+};
+
+/**
+ * Locks this device's key with a new App Lock PIN (phones and desktop). Before,
+ * the key had no PIN. Doesn't touch the cloud copy or the encryption password.
+ */
+export const setDevicePin = async (newPin: string): Promise<void> => {
+    // Flag first: see the ordering note at the top.
+    setPinKeyEnabled(true);
+    try {
+        await changeEncryptionKey("", newPin);
+    } catch (e) {
+        setPinKeyEnabled(false);
+        throw e;
+    }
     setSessionPin(newPin);
-    setCloudKeyPushPending(true, currentPin);
+    clearAppLockPin(); // the key's PIN is the lock PIN from now on
     await updateBiometricPin(newPin);
 };
 
-/** Caller has already verified `currentPin`. Keeps App Lock on (with the same PIN) if it was on. */
-export const disableEncryption = async (currentPin: string): Promise<void> => {
-    await changeEncryptionKey(currentPin, "");
+/**
+ * Caller has already verified `currentPin`. The re-key is one native write, so it
+ * is atomic. The cloud copy is left alone: it's locked with the encryption
+ * password, not the PIN.
+ */
+export const changeDevicePin = async (currentPin: string, newPin: string): Promise<void> => {
+    await keepLegacyPassword(currentPin);
+    await changeEncryptionKey(currentPin, newPin);
+    setSessionPin(newPin);
+    await updateBiometricPin(newPin);
+};
 
-    if (isAppLockEnabled()) {
-        await setAppLockPin(currentPin);
-        // App Lock alone unlocks on the biometric check and never reads the
-        // stored PIN, so it's dead weight from here on (C2-34).
-        await deleteBiometricCredential();
-    } else {
-        setAppLockEnabled(false);
-        await disableBiometrics();
-    }
-
-    // Flag last: see the ordering note at the top.
-    setEncryptionEnabled(false);
+/**
+ * Takes the PIN off this device's key (App Lock turned off on a phone or the
+ * desktop app). Caller has already verified `pin`. Key first, then the flag:
+ * see the ordering note at the top.
+ */
+export const removeDevicePin = async (pin: string): Promise<void> => {
+    await keepLegacyPassword(pin);
+    await changeEncryptionKey(pin, "");
+    setPinKeyEnabled(false);
     setSessionPin(null);
-    setCloudKeyPushPending(true, currentPin);
-    // Not awaited: images read correctly in either form meanwhile.
-    syncImageEncryption().catch((e) => console.error("Could not decrypt stored images", e));
+};
+
+/**
+ * Set up before the split, the encryption password is still the PIN. Writes the
+ * key files for it before the PIN changes: afterwards the old one can't unlock
+ * the key to make them.
+ */
+const keepLegacyPassword = async (pin: string): Promise<void> => {
+    if (!isEncryptionEnabled() || isV2Migrated()) return;
+    const files = await buildKeyFiles(pin, pin);
+    setOwnOldKeyFile(files.old);
+    setOwnV2File(files.v2);
+    markV2Migrated();
 };
 
 /**

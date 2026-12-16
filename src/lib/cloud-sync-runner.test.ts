@@ -43,6 +43,9 @@ vi.mock("@/lib/pin", () => ({
     getSessionPin: () => "",
     isCloudKeyPushPending: () => false,
     isEncryptionEnabled: () => false,
+    isPinKeyEnabled: () => false,
+    fixPinKeySetting: () => {},
+    setPinKeyEnabled: () => {},
     setCloudKeyCache: () => {},
     setCloudKeyPushPending: () => {},
     setSessionPin: () => {},
@@ -97,6 +100,7 @@ const adapter = (
     failureMessage: "failed",
     permissionMessage: "denied",
     checkMasterKey: async () => ({ exists: true, payload: "cloud-key" }),
+    checkMasterKeyV2: async () => null,
     syncNotes: async (local: SyncData, options: SyncNotesOptions): Promise<SyncMergeResult> => {
         await duringSync?.();
         if (fail) throw new Error("network down");
@@ -218,6 +222,7 @@ const twoFileCloud = (key: string, notes: Note[]) => {
     const provider: Adapter = {
         ...adapter(emptyRemote()),
         checkMasterKey: async () => ({ exists: true, payload: cloud.key }),
+        checkMasterKeyV2: async () => null,
         syncNotes: async (local, options) => {
             if (options.masterKeyPayload) cloud.key = options.masterKeyPayload;
             if (options.forceResolution === "local") {

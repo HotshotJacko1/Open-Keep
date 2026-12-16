@@ -90,6 +90,7 @@ const makeCloud = (key: string | null = null) => {
         failureMessage: "",
         permissionMessage: "",
         checkMasterKey: async () => ({ exists: cloud.key !== null, payload: normalize(cloud.key) }),
+        checkMasterKeyV2: async () => null,
         syncNotes: async (local: SyncData, options: SyncNotesOptions) => {
             if (options.masterKeyPayload) cloud.key = options.masterKeyPayload;
             if (cloud.failNotesUpload) throw new Error("network down");

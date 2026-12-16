@@ -12,16 +12,25 @@ export interface SyncData {
     tombstonesPrunedBefore?: number;
     /** Latest create/delete per custom label (C1-19). */
     tagChanges: TagChange[];
+    /** Read from a cloud file: its formatVersion (0 for files without one). Unset for no file. */
+    formatVersion?: number;
 }
 
 export interface SyncMergeResult extends SyncData {
     /** Ids of notes this device holds that a tombstone says to delete locally. */
     removeIds: string[];
+    /** The formatVersion of the cloud file this sync read, if there was one (see sync-data.ts). */
+    remoteFormatVersion?: number;
 }
 
 /** Options every provider's syncNotes takes (see CloudSyncAdapter.syncNotes). */
 export interface SyncNotesOptions {
     masterKeyPayload?: string;
+    /**
+     * The encryption password's key file (cloud-key-v2.ts): text to upload, null to
+     * delete it, undefined to leave it. Written at the same points as the old key.
+     */
+    masterKeyV2?: string | null;
     forceResolution?: "local" | "cloud";
     lastSyncStartedAt: number | null;
 }

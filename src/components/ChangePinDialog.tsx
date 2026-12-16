@@ -13,7 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { showSuccess, showError } from "@/utils/toast";
 import { ArrowLeft } from "lucide-react";
-import { changeEncryptionPin, verifyEncryptionPin } from "@/lib/encryption-pin";
+import { changeDevicePin, verifyEncryptionPin } from "@/lib/encryption-pin";
+import { isEncryptionEnabled } from "@/lib/pin";
 import { validateNewPin } from "@/lib/pin";
 import { resetAppState } from "@/lib/reset-app-state";
 import ResetDialog from "./ResetDialog";
@@ -77,9 +78,9 @@ const ChangePinDialog: React.FC<ChangePinDialogProps> = ({ isOpen, onClose }) =>
             clearFailedAttempts();
 
             // One native re-key; there is no stored PIN left to update alongside it.
-            await changeEncryptionPin(currentPin, newPin);
+            await changeDevicePin(currentPin, newPin);
 
-            showSuccess(t("Encryption PIN changed successfully"));
+            showSuccess(t("PIN changed"));
             onClose();
         } catch (error) {
             console.error(error);
@@ -96,9 +97,9 @@ const ChangePinDialog: React.FC<ChangePinDialogProps> = ({ isOpen, onClose }) =>
     const confirmReset = async () => {
         setIsResetting(true);
         try {
-            // This dialog only exists while encryption is on, so a forgotten PIN
-            // means the notes can't be opened again: delete them (web included).
-            await resetAppState({ deleteCloudData: true });
+            // This device's notes can't be opened without the PIN, so they go. The
+            // cloud copy stays: it opens with the encryption password, not the PIN.
+            await resetAppState({ deleteCloudData: false });
 
             showSuccess(t("App reset successfully"));
             
@@ -128,9 +129,14 @@ const ChangePinDialog: React.FC<ChangePinDialogProps> = ({ isOpen, onClose }) =>
                         <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
                         <span className="sr-only">{t("Back")}</span>
                     </Button>
-                    <DialogTitle>{t("Change Encryption PIN")}</DialogTitle>
+                    <DialogTitle>{t("Change PIN")}</DialogTitle>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
+                    {isEncryptionEnabled() && (
+                        <p className="text-sm text-muted-foreground">
+                            {t("This changes the PIN that opens Open Keep on this device. Your encryption password stays the same.")}
+                        </p>
+                    )}
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="current-pin">{t("Current PIN")}</Label>
                         <Input
@@ -159,9 +165,9 @@ const ChangePinDialog: React.FC<ChangePinDialogProps> = ({ isOpen, onClose }) =>
                             pattern="[0-9]*"
                             value={newPin}
                             onChange={(e) => setNewPin(e.target.value)}
-                            placeholder={t("4-6 digits")}
+                            placeholder={t("4 digits")}
                             disabled={isLoading}
-                            maxLength={6}
+                            maxLength={4}
                         />
                     </div>
 
@@ -183,7 +189,7 @@ const ChangePinDialog: React.FC<ChangePinDialogProps> = ({ isOpen, onClose }) =>
                             }}
                             placeholder={t("Retype new PIN")}
                             disabled={isLoading}
-                            maxLength={6}
+                            maxLength={4}
                         />
                     </div>
                 </div>
