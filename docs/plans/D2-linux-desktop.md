@@ -1,0 +1,247 @@
+# D2 — Linux desktop app
+
+Status: phase 1 code done (2026-12-16), not yet built on Linux: see "Phase 1
+progress". Decisions recommended and agreed (below).
+
+Goal: the Windows app (D1, `src-tauri/`) on Linux, from the same project: the
+same SQLCipher database, sync, App Lock and `--mcp` server, installed as an
+AppImage and `.deb`/`.rpm`, with Flathub later.
+
+## Starting point
+
+D1 chose Tauri partly because "macOS/Linux later" is the same project, and the
+Rust side mostly already has non-Windows fallbacks: `autostart.rs`, `lang.rs`,
+`store_package.rs` and `link_repair.rs` are behind `cfg(windows)` with stubs.
+What stops a Linux build today:
+
+| Where | Problem | Fix |
+|---|---|---|
+| `hello.rs` | Uses `windows::Security::Credentials::UI` and `window.hwnd()` with no `cfg`: **won't compile on Linux** | Gate the Hello parts behind `cfg(windows)`; on Linux `bio_is_available` returns false (App Lock's biometric switch hides itself). Keep the `bio_*_credential` commands, they're keyring only |
+| `Cargo.toml` | `windows` and `windows-future` are unconditional dependencies | Move them under `[target."cfg(windows)".dependencies]` |
+| `Cargo.toml` | `keyring` has only `windows-native`. With no Linux feature keyring 3 falls back to its **in-memory mock store**: it would build and seem to work, then lose the auto-unlock key at every restart | Add `sync-secret-service` + `crypto-rust` (Secret Service over D-Bus: GNOME Keyring, KWallet; no OpenSSL). See "Key storage" |
+| SQLCipher link | On Linux `libsqlite3-sys` asks pkg-config first, and a system `libsqlite3` (present on most dev machines and CI runners) could be linked instead of the SQLCipher build. `PRAGMA key` is then silently ignored and **the notes database is plain SQLite**. `VCPKGRS_NO_SQLITE3` only covers vcpkg | Set `SQLITE3_NO_PKG_CONFIG=1` in `.cargo/config.toml`, and at open check `PRAGMA cipher_version` is non-empty or refuse to open (worth having on Windows too). `cargo test`'s `notes_round_trip_and_file_is_encrypted` catches it, so CI must run it on Linux |
+| `build.rs` | Fine: the `-include` branch is already there for non-MSVC compilers, and LibTomCrypt reads `/dev/urandom` | None expected |
+
+## Platform pieces
+
+| Area | Windows today | Linux |
+|---|---|---|
+| Webview | WebView2 (Chromium) | WebKitGTK 4.1. Same engine family as iOS, so `use-skip-offscreen.ts`'s WebKit handling applies. Known problem: blank or flickering windows on NVIDIA + Wayland; the usual workaround is `WEBKIT_DISABLE_DMABUF_RENDERER=1`, set by the app at startup if needed |
+| Data folder | `%LOCALAPPDATA%\com.jackbarkerapps.openkeep` | `~/.local/share/com.jackbarkerapps.openkeep` (same `app_local_data_dir()` call, no change) |
+| Auto-unlock key, MCP token, biometric PIN | Credential Manager | Secret Service (see below) |
+| Biometric unlock | Windows Hello | None at first. fprintd/polkit is possible later but not comparable to Hello |
+| Tray | Always available | Needs `libayatana-appindicator`. Ubuntu shows it; **stock GNOME (Fedora, Debian) has no tray** without an extension. Tray left-click events aren't delivered on Linux, only the menu (it already has Open). So "close hides to tray" could strand the window on GNOME: relaunching still focuses it (single-instance), but close-to-tray should become a setting, off when no tray is present, or at least the first-close notice should say how to get back |
+| Notifications | Toasts via the notification plugin | Same plugin, `notify-rust` over D-Bus. Works on every mainstream desktop |
+| Single instance | Plugin | Same plugin, over D-Bus |
+| `openkeep://` sign-in links | Installer registry keys, `link_repair.rs` | `.deb`/`.rpm`: the bundled `.desktop` file's `MimeType=x-scheme-handler/openkeep`. AppImage: no installer, so call `deep_link().register_all()` at startup (writes a `.desktop` file to `~/.local/share/applications`), with a Linux version of the "re-register if it points at a deleted file" check, since AppImages get moved |
+| Google Drive sign-in | Loopback on 127.0.0.1 | Same, no change |
+| Start at login | HKCU `Run` / Store startup task | `~/.config/autostart/open-keep.desktop` with `--autostart` (a few lines in `autostart.rs`); Flatpak would need the Background portal instead |
+| Tray language before the web app loads | `GetUserDefaultUILanguage` | `LC_ALL`/`LC_MESSAGES`/`LANG` in `lang.rs` |
+| Save dialog | Windows Save As | GTK file chooser (or the portal in Flatpak), same plugin |
+| `--mcp` relay | `open-keep.exe --mcp` | `open-keep --mcp`, same code. For AppImage the command must be the AppImage's own path (`$APPIMAGE`), not `current_exe()`, which points inside the temporary mount |
+| Add to Claude Desktop | Writes `claude_desktop_config.json` | Check whether Claude Desktop has an official Linux build by then; if not, hide the button and keep the Claude Code / Codex / JSON copy buttons, which work as they are |
+| Auto-update | Updater plugin, NSIS installer, `latest.json` | The updater plugin (2.14) handles all three: it replaces an AppImage in place, and runs `dpkg -i` / `rpm -U` through `pkexec` for a `.deb`/`.rpm` (see decision 1) |
+
+### Key storage
+
+Secret Service is the Linux equivalent of Credential Manager and is there on
+GNOME and KDE desktops. It isn't everywhere: minimal window managers and some
+distros have no Secret Service running, and the keyring call then fails. The
+database must still open: see decision 2 below.
+
+## Frontend
+
+The web app only knows "desktop", and its texts say Windows. Needs a desktop OS
+check (`@tauri-apps/plugin-os`, or `navigator.userAgent`) in `platform.ts`, then:
+
+- App Lock's "Use Windows Hello to unlock" (hidden on Linux anyway once
+  `bio_is_available` is false).
+- Settings → Startup ("Windows Settings controls this…").
+- Sentry: `+windows` release and `windows-desktop` tag in `main.tsx`; the
+  support email's `windows-desktop` in `SettingsDialog.tsx`.
+- `pwa.ts` / `InstallAppDialog.tsx` / `InstallAppSettings.tsx`: offer the Linux
+  app to Linux browsers as Windows does.
+- `WebDavConnectForm.tsx` ("The Android, iOS and Windows apps…").
+- Privacy policy (`legal.ts`): Linux key storage and update checks, with a new
+  date.
+- Every new or changed string in all five locale files, and `lang.rs` for the tray.
+
+## Packaging and distribution
+
+1. **GitHub Releases**: AppImage, `.deb` and `.rpm` from a new `linux-desktop`
+   job in `release.yml` on `ubuntu-22.04` (the oldest glibc we want to support,
+   since the AppImage only runs on glibc at least that new). Needs
+   `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`. Fixed
+   names like Windows (`OpenKeep-linux-x86_64.AppImage`, …).
+2. **`latest.json`**: today the Windows job writes it with only
+   `windows-x86_64`. The Linux job must add `linux-x86_64` (AppImage URL and
+   signature) to the same file, so one job has to wait for the other and write
+   it once.
+3. **Flathub** not in the first release (decision 4): the most-used route for privacy-minded Linux users, but
+   builds from source offline (generated cargo and pnpm source lists), with the
+   sandbox affecting Secret Service (portal), autostart (Background portal) and
+   `--mcp` (an AI tool outside the sandbox runs `flatpak run … --mcp`). AUR
+   could come from the community.
+4. ARM64 later (`ubuntu-24.04-arm` runner) if anyone asks.
+
+No code signing equivalent to SmartScreen; AppImage and the `.deb` just work.
+
+## Testing
+
+There's no Linux machine and WSL has no distribution installed on this PC.
+`wsl --install Ubuntu-24.04` gives a Linux build environment, and WSLg can show
+the window, but WSL is not a real desktop (no tray, unusual D-Bus and Secret
+Service setup), so the final check needs a real install: a Ubuntu and a Fedora
+VM (GNOME without a tray) at least.
+
+## Phase 1 progress (2026-12-16)
+
+- `hello.rs`: Windows Hello only under `cfg(windows)`; elsewhere
+  `bio_is_available` is false and `bio_verify` refuses. The credential
+  commands are shared.
+- `Cargo.toml`: `windows`, `windows-future` and keyring's `windows-native` are
+  Windows-only dependencies; Linux gets keyring with `sync-secret-service` +
+  `crypto-rust`. `keys.rs` stops the build on any other OS (the mock store).
+- `keys.rs`: on Linux, failing to save the auto-unlock key logs a warning (and
+  removes an older stored key) instead of failing setup (decision 2). Windows
+  still treats it as an error.
+- SQLCipher: `.cargo/config.toml` sets `SQLITE3_NO_PKG_CONFIG`, and
+  `db::open` refuses a database connection whose SQLite doesn't answer
+  `PRAGMA cipher_version`.
+- `lib.rs`: dev builds register `openkeep://` on Linux too.
+- `tauri.linux.conf.json`: AppImage, `.deb` and `.rpm` targets (merged over
+  `tauri.conf.json` on Linux only).
+- `.github/workflows/linux-desktop.yml`: on Ubuntu 22.04, `cargo test` inside a
+  D-Bus session with GNOME Keyring, then `pnpm desktop:build`; the packages are
+  kept as workflow artifacts, not released. Runs on pull requests and pushes to
+  main that touch `src-tauri/`, and by hand.
+- Tested on Windows: `cargo test` 23/23, no new clippy warnings. **Not yet built
+  or run on Linux.**
+
+Left for phase 2: Settings notice when there's no keyring, MCP token without a
+keyring, tray detection and close behaviour, AppImage link registration,
+autostart, `lang.rs`, frontend texts, release job and `latest.json`.
+
+## Phases
+
+1. **It builds and runs**: `cfg` fixes, keyring feature, SQLCipher link guard,
+   Linux `cargo test` in CI, `pnpm desktop:build` on Ubuntu/WSL.
+2. **Beta**: key storage fallback, tray/close behaviour, deep links (AppImage
+   self-registration), autostart, language, frontend texts, AppImage + `.deb` +
+   `.rpm` on the release, AppImage auto-update.
+3. **Release**: privacy policy, README/website download, changelog; Flathub.
+
+## Decisions (agreed 2026-12-16)
+
+Checked against the locked crate sources (`tauri-plugin-updater` 2.14.1,
+`keyring` 3.6.3, `tray-icon` 0.25.1) and Flathub's and Tauri's docs.
+
+### 1. Formats: AppImage, `.deb` and `.rpm` from the first release
+
+The updater updates all three. The bundler stamps each build with its format
+(`tauri_utils::platform::bundle_type()`), and the plugin looks for
+`linux-x86_64-appimage`, `linux-x86_64-deb` or `linux-x86_64-rpm` in
+`latest.json` before plain `linux-x86_64`. An AppImage is replaced in place,
+with no prompt. A `.deb`/`.rpm` is installed with `pkexec dpkg -i` / `pkexec
+rpm -U`, so the user types their password at each update. If pkexec isn't
+there, the plugin asks for the password through zenity or kdialog and passes it
+to `sudo`; as a last resort it runs `sudo` in a terminal that isn't there.
+
+- Ship all three: `.deb` and `.rpm` give a menu entry, `openkeep://` links and
+  uninstall through the distro's own tools, which AppImage doesn't. The bundler
+  builds them in the same run, and `latest.json` gets one entry per format.
+- On `.deb`/`.rpm`, change the toast's wording to say an administrator
+  password is needed. If the install fails (password cancelled), link to the
+  release instead of leaving the user stuck.
+- No apt/dnf repository for now. It would be a nicer path for `.deb`/`.rpm`
+  later, and would replace the in-app update for those formats.
+- A build the bundler didn't stamp (from source, or a future Flatpak) must not
+  self-update: `bundle_type()` is then `None` and the plugin falls back to its
+  AppImage path. Skip the update check when the format is unknown, as the
+  Store build already does.
+
+### 2. Key storage without a keyring: ask for the PIN, no key file
+
+keyring 3.6.3 confirms the risk: with no Linux feature, the default store is
+the in-memory mock (`pub use mock as default`). Use
+`sync-secret-service` + `crypto-rust` (D-Bus via `libdbus`, which every
+desktop has; the build needs `libdbus-1-dev`). `linux-native` alone loses its
+keys at logout.
+
+When Secret Service is missing or refuses, no key file is needed, because the
+pieces are already there:
+
+- `ns_initialize` currently fails the whole setup if `store_master_key`
+  fails ("failed to save encryption key state"). On Linux, make that a
+  warning: the database is open and `keys.json` still has the PIN-wrapped key.
+- At the next launch `ns_check_status` finds no stored key and reports
+  locked. With encryption off, `App.tsx` already reopens with the empty PIN
+  (`reopenWithoutPin`), so a no-PIN user sees nothing. With a PIN, the lock
+  screen asks for it each launch, which is the safe answer.
+- Report `keyringAvailable: false` so Settings → Security can say "No
+  system keyring found: Open Keep asks for your PIN at each start". The same
+  applies to biometric PIN storage (off anyway on Linux) and the MCP pairing
+  token. For the token, fall back to `OPENKEEP_MCP_TOKEN` and say so in the AI
+  Assistant dialog.
+
+The only cost is on desktops without a keyring: users with a PIN type it at
+each start. A key file with `0600` permissions would avoid that, but it would
+make a PIN user's database open for anyone who can read their home folder,
+which no other platform allows.
+
+Also: when GNOME Keyring is locked (automatic login), the first keyring read
+shows the system's "unlock your keyring" prompt at start-up. That's expected
+for every Secret Service app. If the user cancels it, the app takes the
+no-keyring path above.
+
+### 3. Closing the window: hide to tray only when a tray is showing
+
+`tray-icon` uses libappindicator, which makes the indicator whether or not
+anything displays it, so the app can't tell from the tray API. Ask D-Bus
+instead: if `org.kde.StatusNotifierWatcher` has an owner, a tray is showing
+(KDE, Ubuntu's GNOME, Cinnamon, XFCE with its plugin; not stock GNOME on Fedora
+or Debian). Check it at each close, not once, since an extension can be
+switched on while the app runs.
+
+- Tray present: hide to tray, as on Windows.
+- No tray: **minimise** instead of quitting, so reminders still arrive. The
+  window stays in the dock/Activities with its running dot, and opening the
+  app again focuses it (single instance). The one-time notice says so.
+- Without a tray there's no Quit menu, so add **Ctrl+Q** and a Quit item
+  (Settings → App on desktop) on every desktop OS. A Windows user without the
+  tray visible gains it too.
+- Later, if people ask: a "Keep running in the background when closed" switch
+  (on by default) for those who want close to mean quit.
+
+### 4. Flathub: not in the first release; only if you write and submit it yourself
+
+Flathub's requirements rule out the easy routes:
+
+- "All source available submissions must be built entirely from source
+  code", offline. Repacking the release `.deb` (the "closed source" path in
+  Tauri's guide) isn't allowed. A source build needs generated
+  `cargo-sources.json` and `node-sources.json` (flatpak-node-generator
+  supports pnpm lockfiles) and has to be re-generated every release.
+- Its generative AI policy: manifests "must not contain AI-generated or
+  AI-assisted content", AI tools must not open the submission PR or write its
+  text, and AI-generated code in the app itself must be disclosed, after which
+  reviewers decide at their discretion. Open Keep's code is largely written
+  with Claude (the commits say so), so acceptance isn't certain even with a
+  hand-written manifest, and **I can't write the manifest or the PR for
+  you**.
+- Inside the sandbox the app would also need `--talk-name=org.freedesktop.secrets`,
+  `--talk-name=org.kde.StatusNotifierWatcher` (tray), the Background portal for
+  start at login, and `flatpak run com.jackbarkerapps.openkeep --mcp` as the AI
+  tools' command, each of which reviewers ask about.
+
+So: ship GitHub releases first. Decide on Flathub later, based on demand, and
+on whether you're willing to write and maintain the manifest by hand and
+disclose the AI-written code. A community package (AUR, or a Flathub submission
+by someone else) is fine to welcome but can't be counted on. If Flathub
+happens, the verified badge needs proof of the domain in the app ID: for
+`com.jackbarkerapps.openkeep` that's `jackbarkerapps.com` (a file at
+`/.well-known/org.flathub.VerifiedApps.txt` or a DNS TXT record), not
+`openkeep.net`. Without that domain the only way to get the badge is a
+different ID, such as `io.github.HotshotJacko1.OpenKeep`, verified through
+the GitHub login. A different ID would be a separate app from the Windows
+one's identifier.

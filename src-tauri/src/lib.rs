@@ -90,8 +90,9 @@ pub fn run() {
       }
 
       // The installer registers openkeep:// for the installed app; a dev build
-      // registers itself so sign-in can be tested without installing.
-      #[cfg(all(debug_assertions, windows))]
+      // registers itself so sign-in can be tested without installing (on Linux,
+      // a .desktop file in ~/.local/share/applications).
+      #[cfg(all(debug_assertions, any(windows, target_os = "linux")))]
       {
         use tauri_plugin_deep_link::DeepLinkExt;
         app.deep_link().register_all()?;

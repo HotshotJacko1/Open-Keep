@@ -1,0 +1,84 @@
+name: Linux desktop build
+
+# The Linux desktop app (src-tauri/, docs/plans/D2-linux-desktop.md), phase 1:
+# proves it builds and its Rust tests pass on Linux, and keeps the AppImage,
+# .deb and .rpm as workflow artifacts for testing. Nothing is attached to a
+# release yet, and no update signature is made (phase 2).
+#
+# Runs on pull requests and pushes to main that touch the desktop app, and by
+# hand (Actions -> Linux desktop build -> Run workflow).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/linux-desktop.yml"
+  pull_request:
+    paths:
+      - "src-tauri/**"
+      - ".github/workflows/linux-desktop.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  linux-desktop:
+    # The oldest Ubuntu we build on sets the oldest glibc the AppImage runs on.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # WebKitGTK 4.1 and GTK for the window, AppIndicator for the tray, rsvg
+      # for icons, libdbus for the Secret Service keyring, patchelf/file for
+      # the AppImage. No libsqlite3-dev: SQLCipher is built by build.rs.
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libdbus-1-dev libxdo-dev libssl-dev \
+            build-essential pkg-config file patchelf rpm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Enable Corepack (uses the pnpm version pinned in package.json)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Includes notes_round_trip_and_file_is_encrypted, which fails if a
+      # system SQLite got linked instead of SQLCipher. The keyring test that
+      # writes the MCP token needs a running Secret Service, so run the tests
+      # inside a D-Bus session with GNOME Keyring unlocked by an empty password.
+      - name: Rust tests
+        working-directory: src-tauri
+        run: |
+          sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11
+          dbus-run-session -- bash -c '
+            echo -n "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            cargo test --locked
+          '
+
+      # tauri.linux.conf.json sets the targets (AppImage, .deb, .rpm).
+      - name: Build AppImage, .deb and .rpm
+        run: pnpm desktop:build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenKeep-linux-x86_64
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
+          if-no-files-found: error
