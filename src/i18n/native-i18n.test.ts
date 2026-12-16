@@ -156,7 +156,7 @@ describe("iOS text", () => {
     const plist = new Map(
       [...read("ios/App/App/Info.plist").matchAll(/<key>(\w+UsageDescription)<\/key>\s*<string>(.*?)<\/string>/g)].map((m) => [m[1], m[2]]),
     );
-    expect(plist.size).toBe(3);
+    expect(plist.size).toBe(4);
     const prompts = strings(`ios/App/App/${language}.lproj/InfoPlist.strings`);
     expect([...prompts.keys()].sort()).toEqual([...plist.keys()].sort());
     if (language === "en") expect(prompts).toEqual(plist);

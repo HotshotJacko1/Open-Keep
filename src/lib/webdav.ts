@@ -1,4 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
 import { encryptData, decryptData } from "@/lib/note-storage";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
@@ -239,6 +240,9 @@ const webDavRequest = async (
     }
 
     if (Capacitor.isNativePlatform()) {
+        // As cache: "no-store" below, for caches on the way to the server. iOS's own
+        // cache is off for the whole app (AppDelegate.swift).
+        if (method === "GET") headers["Cache-Control"] = "no-cache";
         if (method === "MKCOL" && Capacitor.getPlatform() === "android") {
             const { status } = await WebDavFolder.create({ url, authorization: headers.Authorization });
             return { status, body: "", etag: null, lastModified: null };
@@ -363,12 +367,80 @@ const requireConfig = (): WebDavConfig => {
     return config;
 };
 
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const PROBE_RETRY_MS = 1000;
+/** Tries after a quick failure, in case iOS is about to show its local network prompt. */
+const PROBE_RETRIES = 2;
+/** Tries once that prompt is answered: the permission takes a moment to apply. */
+const PROBE_RETRIES_AFTER_PROMPT = 5;
+/** A slower failure is a timeout, not iOS refusing. */
+const QUICK_FAILURE_MS = 5000;
+
+/** Addresses only a home or office network has. A public name can point at one too, so this misses some. */
+const isLocalNetworkAddress = (serverUrl: string): boolean => {
+    const host = new URL(serverUrl).hostname;
+    return /^(10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+        || /^\[f(c|d|e80)/i.test(host)
+        || /\.(local|lan|home|internal|home\.arpa)$/i.test(host)
+        || !/[.:]/.test(host);
+};
+
+/**
+ * The first request to a server on the local network makes iOS ask whether the app
+ * may use that network, and fails straight away, before the question is answered.
+ * So on iOS, wait for the answer and try again rather than report that failure.
+ * The app is inactive while the question is up, which is how it's noticed.
+ */
+const requestThroughNetworkPrompt = async (send: () => Promise<WebDavResponse>, serverUrl: string): Promise<WebDavResponse> => {
+    if (Capacitor.getPlatform() !== "ios") return send();
+
+    let isActive = true;
+    let wasAsked = false;
+    let onActive: (() => void) | null = null;
+    const listener = await CapacitorApp.addListener("appStateChange", (state) => {
+        isActive = state.isActive;
+        if (isActive) onActive?.();
+        else wasAsked = true;
+    });
+    try {
+        let retriesLeft = PROBE_RETRIES;
+        let waitedForAnswer = false;
+        for (;;) {
+            const startedAt = Date.now();
+            try {
+                return await send();
+            } catch (error) {
+                const failedQuickly = Date.now() - startedAt < QUICK_FAILURE_MS;
+                if (failedQuickly) await wait(PROBE_RETRY_MS);
+                if (wasAsked && !waitedForAnswer) {
+                    if (!isActive) await new Promise<void>((resolve) => { onActive = resolve; });
+                    waitedForAnswer = true;
+                    retriesLeft = PROBE_RETRIES_AFTER_PROMPT;
+                } else if (!failedQuickly || retriesLeft === 0) {
+                    if (!wasAsked && !isLocalNetworkAddress(serverUrl)) throw error;
+                    throw new Error(
+                        "Couldn't reach the WebDAV server. Check the address, and that Open Keep is on in the iPhone or iPad's Settings → Privacy & Security → Local Network.",
+                        { cause: error }
+                    );
+                }
+                retriesLeft--;
+            }
+        }
+    } finally {
+        void listener.remove();
+    }
+};
+
 /**
  * Checks the address and credentials before they're saved: reads the cloud key
  * file, which is there (200) or not yet (404). Throws a user-facing message.
  */
 export const probeWebDav = async (config: WebDavConfig): Promise<void> => {
-    const response = await webDavRequest(config, "GET", folderUrlFor(config) + ENCRYPTED_KEY_FILE_NAME);
+    const response = await requestThroughNetworkPrompt(
+        () => webDavRequest(config, "GET", folderUrlFor(config) + ENCRYPTED_KEY_FILE_NAME),
+        config.serverUrl
+    );
     if (isOk(response.status) || response.status === 404) return;
     if (response.status === 401) throw new WebDavUserError(t("The server didn't accept that username and password."));
     if (response.status === 403) throw new WebDavUserError(t("That account isn't allowed to use this folder."));

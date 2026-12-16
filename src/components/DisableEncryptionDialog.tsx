@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { showSuccess, showError } from "@/utils/toast";
 import { ArrowLeft, Unlock } from "lucide-react";
+import { requestCloudSync } from "@/lib/cloud-sync-state";
 import { disableEncryption, verifyEncryptionPin } from "@/lib/encryption-pin";
 import { getLockRemainingMs, recordFailedAttempt, clearFailedAttempts, lockoutMessage } from "@/lib/pin-attempts";
 import { BIOMETRICS_ENABLED_KEY, isAppLockEnabled } from "@/lib/pin";
@@ -72,6 +73,8 @@ const DisableEncryptionDialog: React.FC<DisableEncryptionDialogProps> = ({ isOpe
             // Re-key to the transparent empty PIN. If App Lock is on it stays on,
             // with the same PIN, now checked against a verifier instead.
             await disableEncryption(currentPin);
+            // Other devices learn of it from the cloud key, so send that now.
+            requestCloudSync();
 
             showSuccess(t("Encryption disabled successfully"));
             onSuccess();

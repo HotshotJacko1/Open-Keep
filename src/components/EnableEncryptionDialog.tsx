@@ -89,8 +89,8 @@ const EnableEncryptionDialog: React.FC<EnableEncryptionDialogProps> = ({ isOpen,
                         </div>
                         <p className="text-sm">
                             {isNative
-                                ? t("Your notes on this device and in the cloud are now encrypted.")
-                                : t("Your cloud notes and images are now encrypted. Notes stored in this browser are not encrypted.")}
+                                ? t("Your notes on this device are now encrypted. If you sync, your cloud copy is encrypted as soon as the next sync finishes.")
+                                : t("Your images are now encrypted, and your cloud copy is as soon as the next sync finishes. Notes stored in this browser are not encrypted.")}
                         </p>
                         <div className="bg-muted p-4 rounded-md">
                             <p dir="ltr" className="font-semibold text-lg tracking-widest">{newPin}</p>

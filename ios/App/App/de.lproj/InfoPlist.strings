@@ -2,4 +2,5 @@
 
 "NSCameraUsageDescription" = "Diese App nutzt die Kamera, damit du Fotos für deine Notizen aufnehmen kannst.";
 "NSFaceIDUsageDescription" = "Face ID zum Entsperren der App verwenden";
+"NSLocalNetworkUsageDescription" = "Open Keep verbindet sich mit deinem lokalen Netzwerk, um mit einem WebDAV-Server zu synchronisieren, den du zu Hause betreibst.";
 "NSPhotoLibraryUsageDescription" = "Diese App braucht Zugriff auf deine Fotomediathek, damit du Bilder an deine Notizen anhängen und verwalten kannst.";

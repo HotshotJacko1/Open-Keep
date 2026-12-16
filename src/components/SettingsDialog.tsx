@@ -47,7 +47,7 @@ import CheckForUpdatesButton from "./CheckForUpdatesButton";
 import InstallAppSettings from "./InstallAppSettings";
 import SupportDialog from "./SupportDialog";
 import { isPlayBillingAvailable } from "@/lib/play-billing";
-import { KOFI_URL } from "@/lib/launch-prompts";
+import { KOFI_URL, canLinkToKofi } from "@/lib/launch-prompts";
 import kofiLogo from "@/Assets/kofi-logo.png";
 import EnableEncryptionDialog from "./EnableEncryptionDialog";
 import DisableEncryptionDialog from "./DisableEncryptionDialog";
@@ -640,7 +640,7 @@ PIN code: ${pinCode || 'Not set'}`;
               {/* Play's payments policy: in the Play build, support goes through Play Billing. */}
               {isPlayBillingAvailable() ? (
                 <SupportDialog />
-              ) : (
+              ) : canLinkToKofi() && (
                 <Button
                   variant="outline"
                   onClick={() => window.open(KOFI_URL, "_blank")}

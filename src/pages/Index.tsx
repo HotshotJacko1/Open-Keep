@@ -98,6 +98,9 @@ const Index = () => {
   const [editorMorph, setEditorMorph] = useState(false);
   const [shouldAutoFocus, setShouldAutoFocus] = useState(false);
   const [editingNote, setEditingNote] = useState<Note | undefined>(undefined);
+  // The notes as last re-read after a widget or the MCP bridge may have written to
+  // the database, so an open editor can pick up a newer version of its note.
+  const [reloadedNotes, setReloadedNotes] = useState<Note[]>();
   const [searchTerm, setSearchTerm] = useState("");
   const [searchParams] = useSearchParams();
   const [selectedTag, setSelectedTag] = useState<string | null>(searchParams.get("tag"));
@@ -161,14 +164,24 @@ const Index = () => {
 
           if (widgetAction.type === "open-note") {
             // Wait until notes have loaded at least once before giving up.
-            const note = notes.find((n) => n.id === widgetAction.noteId);
-            if (note && !note.isDeleted) {
+            if (!notesLoadedRef.current) return;
+            // Read the note again first: the widget that was tapped may have just
+            // changed it, and opening the copy in memory would write that change away.
+            // The action stays pending until then, so locking meanwhile doesn't lose it.
+            const { noteId } = widgetAction;
+            let cancelled = false;
+            void loadNotes().catch(() => null).then((stored) => {
+              if (cancelled) return;
+              if (stored) {
+                setNotes(stored);
+                setReloadedNotes(stored);
+              }
+              const note = (stored ?? notes).find((n) => n.id === noteId);
               // eslint-disable-next-line react-hooks/immutability -- widget-action effect runs after render, when the handler is declared; reordering would change effect order
-              handleEditNote(note);
+              if (note && !note.isDeleted) handleEditNote(note);
               clearAction();
-            } else if (notesLoadedRef.current) {
-              clearAction();
-            }
+            });
+            return () => { cancelled = true; };
           }
           // isLoading is a dep so a still-pending action is re-evaluated once
           // notesLoadedRef flips, even if that load produced no new notes array.
@@ -229,8 +242,9 @@ const Index = () => {
   // `notes` in React state can be stale at any moment.
   const refreshNotesFromDb = useCallback(async () => {
     try {
-      const reloadedNotes = await loadNotes();
-      setNotes(reloadedNotes);
+      const stored = await loadNotes();
+      setNotes(stored);
+      setReloadedNotes(stored);
       setDbUnavailable(false);
     } catch (error) {
       console.error("Failed to reload notes from the database:", error);
@@ -434,9 +448,8 @@ const Index = () => {
   // tick silently reverted. This is a row scan on an already-open Room instance
   // (~60ms), not the ~610ms SQLCipher open, which happens once at startup.
   //
-  // Safe while the editor is open: NoteEditor only re-hydrates from `initialNote`
-  // when it (re)opens or the note id changes, neither of which a setNotes() here
-  // triggers, so in-progress edits are not clobbered.
+  // Safe while the editor is open: NoteEditor takes over a newer stored version of
+  // its note only when it has no unsaved edits, so those are not clobbered.
   useEffect(() => {
     const setupResumeListener = async () => {
       const listener = await CapacitorApp.addListener('appStateChange', ({ isActive }) => {
@@ -1837,6 +1850,7 @@ const Index = () => {
         onSave={handleSaveNote}
         onDelete={handleDeleteNote}
         initialNote={editingNote}
+        reloadedNotes={reloadedNotes}
         availableTags={uniqueTags}
         autoFocus={shouldAutoFocus}
         focusTarget={(localStorage.getItem("default-typing-area") as "title" | "body") || "body"}

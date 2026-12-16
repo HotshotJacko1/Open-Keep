@@ -4,10 +4,25 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
-## [6.4.6] - 2026-12-16
+## [6.5.0] - 2026-12-16
 
 ### Added
 - Linux app: AppImage, .deb and .rpm.
+
+### Changed
+- Changing your PIN or disabling encryption now syncs straight away.
+
+### Fixed
+- iPhone and iPad: WebDAV sync no longer misses other devices' changes.
+- iPhone and iPad: turning on encryption encrypts WebDAV notes reliably.
+- iPhone and iPad: first WebDAV connection works on home networks.
+- iPhone and iPad: widgets no longer show yellow and red stripes.
+- iPhone and iPad: the Widget Theme setting now works.
+- Items ticked in a widget stay ticked when editing.
+- Entering another device's PIN no longer turns on App Lock.
+- iPhone: the screen no longer stays zoomed after entering PINs.
+
+## [6.4.6] - 2026-12-16
 
 ### Fixed
 - OneDrive no longer asks you to sign in every day.

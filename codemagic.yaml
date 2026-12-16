@@ -1,14 +1,70 @@
 workflows:
+  # Ad hoc build to install on the registered test iPhone (3uTools or Apple Devices over USB, or
+  # Codemagic's install link). Start by hand: no trigger, no TestFlight, no App Store Connect upload.
+  # Signs with the ad hoc profiles for com.jackbarkerapps.openkeep and
+  # com.jackbarkerapps.openkeep.OpenKeepWidget (Codemagic > Settings > Code signing identities).
+  # Both App IDs need the App Group group.com.jackbarkerapps.openkeep. A newly registered device
+  # needs both profiles regenerated and fetched again.
+  ios-adhoc:
+    name: iOS ad hoc build (install on device)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      node: 24.21.0
+      xcode: 26.6 # On 16.4 build-ipa failed with "Failed to show build settings"; Xcode 27 needs the UIScene life cycle
+      cocoapods: default
+      ios_signing:
+        distribution_type: ad_hoc
+        bundle_identifier: com.jackbarkerapps.openkeep
+    scripts:
+      - name: Enable Corepack
+        script: corepack enable
+      - name: Install dependencies
+        script: pnpm install --frozen-lockfile
+      - name: Build web application
+        script: pnpm build
+      - name: Sync Capacitor
+        script: pnpm exec cap sync ios
+      # On its own, so a package problem shows its real error (build-ipa hides it).
+      - name: Resolve Swift packages
+        # xcodebuild can crash ("insertObjects:atIndexes:") right after its first checkout of
+        # the packages; with them cached, another run works.
+        script: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App && exit 0
+            echo "Attempt $attempt failed"
+          done
+          exit 1
+      - name: Use ad hoc profiles
+        script: xcode-project use-profiles
+      - name: Set build number
+        script: |
+          cd ios/App
+          agvtool new-version -all $BUILD_NUMBER
+      - name: Build IPA
+        script: |
+          xcode-project build-ipa \
+            --project "ios/App/App.xcodeproj" \
+            --scheme "App"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+
   ios-app-build:
     name: iOS App Build
     instance_type: mac_mini_m2
     environment:
       node: 24.21.0
-      xcode: 16.4
+      xcode: 26.6 # As ios-adhoc above
       cocoapods: default
+      # By name: an older app profile, from before the App Group, is also stored there.
+      # Both need renewing and fetching again after an App ID's capabilities change.
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.jackbarkerapps.openkeep
+        provisioning_profiles:
+          - openkeep_appstore
+          - openkeep_widget_appstore
+        certificates:
+          - Certificate
     triggering:
       events:
         - push
@@ -35,6 +91,14 @@ workflows:
         script: pnpm build
       - name: Sync Capacitor
         script: pnpm exec cap sync ios
+      # As in ios-adhoc: its own step, and tried again when xcodebuild crashes.
+      - name: Resolve Swift packages
+        script: |
+          for attempt in 1 2 3; do
+            xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App && exit 0
+            echo "Attempt $attempt failed"
+          done
+          exit 1
       - name: Update Xcode project signing
         script: xcode-project use-profiles
       - name: Increment build number
@@ -53,5 +117,6 @@ workflows:
     publishing:
       app_store_connect:
         auth: integration
-        submit_to_testflight: true
+        # Only for external testers (it asks Apple for a beta review), and there are none.
+        submit_to_testflight: false
         submit_to_app_store: false

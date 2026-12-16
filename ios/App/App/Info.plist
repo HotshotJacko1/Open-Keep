@@ -49,6 +49,8 @@
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock the app</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Open Keep connects to your local network to sync with a WebDAV server you run at home.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>This app needs access to your photo library to let you attach and manage images in your notes.</string>
 	<key>NSCameraUsageDescription</key>

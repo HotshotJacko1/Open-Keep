@@ -6,7 +6,15 @@
 // month and one who opens it ten times a day are both asked rarely. Everything
 // is kept on the device; nothing here talks to a server.
 
+import { Capacitor } from "@capacitor/core";
+
 export const KOFI_URL = "https://ko-fi.com/D1I1275TCA";
+
+/**
+ * Whether the app may link to Ko-fi. Not on iPhone and iPad: App Review guideline
+ * 3.1.1 wants money for the developer to go through In-App Purchase.
+ */
+export const canLinkToKofi = (): boolean => Capacitor.getPlatform() !== "ios";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
