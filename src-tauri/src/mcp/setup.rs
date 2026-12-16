@@ -37,7 +37,7 @@ pub fn mcp_set_token(token: String) -> Result<(), String> {
     }
     entry
         .set_password(&token)
-        .map_err(|e| format!("Could not save the pairing token to Credential Manager: {e}"))
+        .map_err(|e| format!("Could not save the pairing token to the system keyring: {e}"))
 }
 
 #[derive(Serialize)]
@@ -47,10 +47,10 @@ pub struct RelayCommand {
     args: Vec<String>,
 }
 
+/// This copy's program: on Linux, the AppImage file rather than the executable
+/// inside its temporary mount, which is gone once the app quits.
 fn exe_path() -> Result<String, String> {
-    std::env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .map_err(|e| format!("Could not find Open Keep's own program file: {e}"))
+    crate::desktop::launcher().map(|p| p.to_string_lossy().into_owned())
 }
 
 /// The package's alias, if Windows has it (the user can turn it off in
@@ -238,7 +238,7 @@ mod tests {
         let local = std::env::temp_dir().join(format!("openkeep-alias-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&local);
         assert_eq!(package_alias(&local, "Family_abc"), None);
-        let dir = local.join(r"Microsoft\WindowsApps\Family_abc");
+        let dir = local.join("Microsoft").join("WindowsApps").join("Family_abc");
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(package_alias(&local, "Family_abc"), None);
         std::fs::write(dir.join("open-keep.exe"), "").unwrap();

@@ -13,6 +13,12 @@
 // Both can be turned off by the user in Windows Settings → Apps → Startup (or
 // Task Manager). The app reports that rather than pretending it is on.
 //
+// Linux: an XDG autostart entry, ~/.config/autostart/<identifier>.desktop,
+// running this copy (the AppImage file when it is one) with --autostart.
+// Desktop settings that switch it off write Hidden=true or
+// X-GNOME-Autostart-enabled=false into it, which reads as off here too; the
+// switch then rewrites it.
+//
 // "Start minimised" is a marker file, read when Windows starts the app at
 // sign-in. Starting the app any other way always shows the window.
 
@@ -122,12 +128,85 @@ fn platform_set(enabled: bool) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn platform_state() -> Result<(bool, bool), String> {
-    Ok((false, false))
+    Ok((xdg::is_enabled(), false))
 }
 
 #[cfg(not(windows))]
-fn platform_set(_enabled: bool) -> Result<(), String> {
-    Err("Launch at startup is only available on Windows".into())
+fn platform_set(enabled: bool) -> Result<(), String> {
+    xdg::set(enabled)
+}
+
+/// Linux: the XDG autostart entry.
+#[cfg_attr(windows, allow(dead_code))]
+mod xdg {
+    use std::path::PathBuf;
+
+    /// A build from the project folder gets its own entry, as on Windows.
+    const FILE: &str = if cfg!(debug_assertions) {
+        "com.jackbarkerapps.openkeep-dev.desktop"
+    } else {
+        "com.jackbarkerapps.openkeep.desktop"
+    };
+
+    fn path() -> Option<PathBuf> {
+        let config = std::env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))?;
+        Some(config.join("autostart").join(FILE))
+    }
+
+    pub fn is_enabled() -> bool {
+        path().and_then(|p| std::fs::read_to_string(p).ok()).is_some_and(|text| entry_is_on(&text))
+    }
+
+    pub fn set(enabled: bool) -> Result<(), String> {
+        let path = path().ok_or("No home folder")?;
+        if !enabled {
+            return match std::fs::remove_file(&path) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+                _ => Ok(()),
+            };
+        }
+        let launcher = crate::desktop::launcher()?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        }
+        std::fs::write(&path, entry(&launcher.to_string_lossy())).map_err(|e| e.to_string())
+    }
+
+    pub(super) fn entry_is_on(text: &str) -> bool {
+        !text.lines().map(str::trim).any(|line| {
+            line.eq_ignore_ascii_case("Hidden=true") || line.eq_ignore_ascii_case("X-GNOME-Autostart-enabled=false")
+        })
+    }
+
+    pub(super) fn entry(launcher: &str) -> String {
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Open Keep\nExec={} {}\nIcon=open-keep\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+            quote_exec(launcher),
+            super::AUTOSTART_ARG
+        )
+    }
+
+    /// The Desktop Entry spec's Exec quoting: the path in double quotes, with
+    /// `"`, `` ` ``, `$` and `\` escaped by a backslash, and every backslash
+    /// then doubled again for the file's string escaping.
+    pub(super) fn quote_exec(arg: &str) -> String {
+        let mut out = String::from("\"");
+        for c in arg.chars() {
+            match c {
+                '\\' => out.push_str("\\\\\\\\"),
+                '"' | '`' | '$' => {
+                    out.push_str("\\\\");
+                    out.push(c);
+                }
+                _ => out.push(c),
+            }
+        }
+        out.push('"');
+        out
+    }
 }
 
 /// The `.exe` install: an entry in HKCU\...\Run.
@@ -225,5 +304,26 @@ mod packaged {
             task.Disable().map_err(|e| e.to_string())?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::xdg;
+
+    #[test]
+    fn writes_a_linux_autostart_entry() {
+        let text = xdg::entry("/home/a b/Open Keep.AppImage");
+        assert!(text.contains("Exec=\"/home/a b/Open Keep.AppImage\" --autostart\n"));
+        assert!(xdg::entry_is_on(&text));
+        assert!(!xdg::entry_is_on(&format!("{text}Hidden=true\n")));
+        assert!(!xdg::entry_is_on(&text.replace("Autostart-enabled=true", "Autostart-enabled=false")));
+    }
+
+    #[test]
+    fn quotes_the_path_for_exec() {
+        assert_eq!(xdg::quote_exec("/opt/x"), "\"/opt/x\"");
+        assert_eq!(xdg::quote_exec("/a$b"), "\"/a\\\\$b\"");
+        assert_eq!(xdg::quote_exec("/a\\b"), "\"/a\\\\\\\\b\"");
     }
 }

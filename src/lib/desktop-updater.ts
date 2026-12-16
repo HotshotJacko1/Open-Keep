@@ -1,18 +1,24 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 //
-// Updates for the Windows `.exe` version (docs/plans/D1-windows-desktop.md).
-// Tauri's updater reads latest.json from the newest GitHub release, checks the
-// installer's signature against the public key in tauri.conf.json, and runs the
-// installer in passive mode (a progress bar, no questions), which closes the
-// app and reopens it on the new version.
+// Updates for the desktop app's GitHub downloads (docs/plans/D1-windows-desktop.md,
+// D2-linux-desktop.md). Tauri's updater reads latest.json from the newest
+// GitHub release, picks the entry for this install's format, checks its
+// signature against the public key in tauri.conf.json, and installs it:
+// - Windows `.exe`: the installer in passive mode (a progress bar, no
+//   questions), which closes the app and reopens it on the new version.
+// - Linux AppImage: the file is replaced in place, then the app restarts.
+// - Linux .deb/.rpm: dpkg or rpm through pkexec, so the system asks for an
+//   administrator password; then the app restarts.
 //
 // Not used by the Microsoft Store version (the Store updates it), dev builds,
-// or anything that isn't the desktop app.
+// a build the bundler didn't make (it couldn't tell which file to install), or
+// anything that isn't the desktop app.
 
 import { toast } from "sonner";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { t } from "@/i18n";
 import { isDesktopApp } from "./platform";
+import { getDesktopInfo } from "./desktop-info";
 
 /** After the notes are on screen, so the check never slows startup. */
 const FIRST_CHECK_DELAY_MS = 15_000;
@@ -28,7 +34,6 @@ const UPDATE_TOAST_ID = "desktop-update";
 
 let started = false;
 let installing = false;
-let storePackage: Promise<boolean> | null = null;
 
 /** What Settings → "Check for updates" shows. */
 export type UpdateCheckResult =
@@ -38,17 +43,31 @@ export type UpdateCheckResult =
     /** An update is already downloading. */
     | { status: "installing" };
 
-const isStorePackage = (): Promise<boolean> => {
-    storePackage ??= import("@tauri-apps/api/core")
-        .then(({ invoke }) => invoke<boolean>("desktop_is_store_package"))
-        // If the check itself fails, assume the Store version: better no offer than a wrong one.
-        .catch(() => true);
-    return storePackage;
+/**
+ * True in the GitHub downloads only: not the Store version (the Store updates
+ * it), and on Linux only an AppImage, .deb or .rpm made by the bundler. If the
+ * check itself fails, no offer: better none than a wrong one.
+ */
+export const canCheckForUpdates = async (): Promise<boolean> => {
+    if (!isDesktopApp() || import.meta.env.DEV) return false;
+    try {
+        const info = await getDesktopInfo();
+        if (info.storePackage) return false;
+        return info.os === "windows" || info.bundle === "appimage" || info.bundle === "deb" || info.bundle === "rpm";
+    } catch {
+        return false;
+    }
 };
 
-/** True in the GitHub `.exe` version only: the Store updates its own. */
-export const canCheckForUpdates = async (): Promise<boolean> =>
-    isDesktopApp() && !import.meta.env.DEV && !(await isStorePackage());
+/** A .deb or .rpm install, which needs an administrator password to update. */
+const needsAdminPassword = async (): Promise<boolean> => {
+    try {
+        const { bundle } = await getDesktopInfo();
+        return bundle === "deb" || bundle === "rpm";
+    } catch {
+        return false;
+    }
+};
 
 const install = async (update: Update): Promise<void> => {
     installing = true;
@@ -56,12 +75,18 @@ const install = async (update: Update): Promise<void> => {
     try {
         await update.downloadAndInstall();
         // On Windows the installer closes the app and starts the new version, so
-        // this only runs if it didn't.
+        // this only runs if it didn't. On Linux the files are replaced and the
+        // running copy restarts onto them here.
         const { relaunch } = await import("@tauri-apps/plugin-process");
         await relaunch();
     } catch (error) {
         console.error("Update failed:", error);
-        toast.error(t("The update couldn't be installed. Open Keep will offer it again later."), { id });
+        // .deb/.rpm: most often the password prompt was cancelled. Offer the
+        // download, which the package manager can install instead.
+        const releasePage = (await needsAdminPassword())
+            ? { action: { label: t("Download"), onClick: () => void openReleasePage() } }
+            : {};
+        toast.error(t("The update couldn't be installed. Open Keep will offer it again later."), { id, ...releasePage });
         installing = false;
     }
 };
@@ -96,10 +121,19 @@ export const checkForUpdate = async (): Promise<void> => {
     if (result.status !== "available") return;
     toast(t("Open Keep {{version}} is available", { version: result.version }), {
         id: UPDATE_TOAST_ID,
-        description: t("It restarts the app; your notes are kept."),
+        description: (await needsAdminPassword())
+            ? t("It asks for your administrator password, then restarts the app; your notes are kept.")
+            : t("It restarts the app; your notes are kept."),
         duration: Infinity,
         action: { label: t("Restart to update"), onClick: () => void result.install() },
     });
+};
+
+const RELEASE_PAGE = "https://github.com/HotshotJacko1/Open-Keep/releases/latest";
+
+const openReleasePage = async (): Promise<void> => {
+    const { openInSystemBrowser } = await import("./platform");
+    await openInSystemBrowser(RELEASE_PAGE);
 };
 
 /** Starts the update checks. Safe to call more than once. */

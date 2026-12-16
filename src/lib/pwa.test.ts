@@ -57,7 +57,6 @@ describe("install help (the install link's box)", () => {
 
     it.each([
         ["Mac Chrome", UA.macChrome],
-        ["Linux Chrome", UA.linuxChrome],
     ])("%s: install button once the prompt arrives, instructions before", async (_name, ua) => {
         setBrowser(ua);
         const pwa = await loadPwa();
@@ -74,7 +73,6 @@ describe("install help (the install link's box)", () => {
 
     it.each([
         ["Mac Firefox", UA.macFirefox],
-        ["Linux Firefox", UA.linuxFirefox],
     ])("%s: explains Firefox can't install", async (_name, ua) => {
         setBrowser(ua);
         const pwa = await loadPwa();
@@ -88,6 +86,30 @@ describe("install help (the install link's box)", () => {
         setBrowser(ua);
         const pwa = await loadPwa();
         expect(pwa.getInstallHelp()).toEqual({ kind: "windows", install: undefined });
+    });
+
+    it.each([
+        ["Chrome", UA.linuxChrome],
+        ["Firefox", UA.linuxFirefox],
+    ])("Linux %s: the Linux app", async (_name, ua) => {
+        setBrowser(ua);
+        const pwa = await loadPwa();
+        expect(pwa.getInstallHelp()).toEqual({ kind: "linux", install: undefined });
+    });
+
+    it("Linux with the prompt: the web app as a second choice", async () => {
+        setBrowser(UA.linuxChrome);
+        const pwa = await loadPwa();
+        offerInstallPrompt();
+        const help = pwa.getInstallHelp();
+        expect(help?.kind).toBe("linux");
+        expect(help && "install" in help && help.install).toBeTypeOf("function");
+    });
+
+    it("a Chromebook: no Linux app", async () => {
+        setBrowser("Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+        const pwa = await loadPwa();
+        expect(pwa.getInstallHelp()).toEqual({ kind: "chromium" });
     });
 
     it("Windows with the prompt: the web app as a second choice", async () => {

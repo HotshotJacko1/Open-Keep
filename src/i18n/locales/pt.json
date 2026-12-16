@@ -242,8 +242,10 @@
   "Open Keep gets its own window and icon, and opens even when you're offline.": "O Open Keep ganha janela e ícone próprios e abre mesmo quando você está off-line.",
   "Install": "Instalar",
   "The Windows app keeps your notes in an encrypted file on your PC, and can connect to AI tools.": "O app para Windows guarda suas notas em um arquivo criptografado no seu PC e pode se conectar a ferramentas de IA.",
+  "The Linux app keeps your notes in an encrypted file on your computer, and can connect to AI tools.": "O app para Linux guarda suas notas em um arquivo criptografado no seu computador e pode se conectar a ferramentas de IA.",
   "Or <link>install the web app</link> from this browser instead.": "Ou <link>instale o app web</link> por este navegador.",
   "Get the Windows App": "Baixar o app para Windows",
+  "Get the Linux App": "Baixar o app para Linux",
   "In Safari's menu bar, choose <b>File → Add to Dock</b>. Open Keep gets its own window and icon, and opens even when you're offline.": "Na barra de menus do Safari, escolha <b>Arquivo → Adicionar ao Dock</b>. O Open Keep ganha janela e ícone próprios e abre mesmo quando você está off-line.",
   "Click the install icon at the right of the address bar. If there isn't one, Open Keep may already be installed: look for it in your apps.": "Clique no ícone de instalação à direita da barra de endereço. Se ele não aparecer, o Open Keep pode já estar instalado: procure-o nos seus apps.",
   "Firefox can't install web apps. Open this page in Chrome or Edge to install Open Keep, or keep using it here in Firefox.": "O Firefox não instala apps web. Abra esta página no Chrome ou no Edge para instalar o Open Keep, ou continue usando aqui no Firefox.",
@@ -524,7 +526,7 @@
   "Use an app password from your server's security settings rather than your main password. It's stored on this device.": "Use uma senha de app das configurações de segurança do seu servidor, em vez da sua senha principal. Ela fica guardada neste dispositivo.",
   "In a browser, your server has to allow Open Keep to connect. Browsers block a website from talking to another site's server unless that server allows it (CORS), and Nextcloud doesn't by default.": "No navegador, seu servidor precisa permitir que o Open Keep se conecte. Os navegadores impedem que um site se comunique com o servidor de outro site, a menos que esse servidor permita (CORS), e o Nextcloud não permite por padrão.",
   "On Nextcloud, an admin can install the <link>WebAppPassword</link> app and add <origin>{{origin}}</origin> to its allowed origins for WebDAV/CalDAV.": "No Nextcloud, um administrador pode instalar o app <link>WebAppPassword</link> e adicionar <origin>{{origin}}</origin> às origens permitidas para WebDAV/CalDAV.",
-  "The Android, iOS and Windows apps don't have this limit.": "Os apps para Android, iOS e Windows não têm essa limitação.",
+  "The phone and desktop apps don't have this limit.": "Os apps para celular e computador não têm essa limitação.",
   "Connect": "Conectar",
   "Local Storage Only": "Somente armazenamento local",
   "Notes are stored in this browser only. Connect cloud sync or export regularly.": "As notas ficam guardadas apenas neste navegador. Conecte a sincronização na nuvem ou exporte com frequência.",
@@ -736,5 +738,11 @@
   "You have a note reminder.": "Você tem um lembrete de nota.",
   "Archive_section": "Arquivo",
   "Custom_amount": "Outro valor",
-  "Custom_order": "Ordem personalizada"
+  "Custom_order": "Ordem personalizada",
+  "Quit Open Keep": "Sair do Open Keep",
+  "No system keyring was found, so Open Keep asks for your PIN each time it starts.": "Nenhum chaveiro do sistema foi encontrado, então o Open Keep pede seu PIN toda vez que é iniciado.",
+  "Start without opening the window: in the system tray, or minimised if there isn't one": "Iniciar sem abrir a janela: na bandeja do sistema, ou minimizado se não houver uma",
+  "Download": "Baixar",
+  "It asks for your administrator password, then restarts the app; your notes are kept.": "Ele pede sua senha de administrador e depois reinicia o app; suas notas são mantidas.",
+  "The AI tool starts Open Keep's own MCP server, so there's nothing else to install. With no system keyring, the setup below includes your pairing token: set the tool up again if you make a new one.": "A ferramenta de IA inicia o próprio servidor MCP do Open Keep, então não há mais nada para instalar. Como não há chaveiro do sistema, a configuração abaixo inclui seu token de pareamento: configure a ferramenta de novo se criar um novo."
 }

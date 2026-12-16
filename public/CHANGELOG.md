@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## [6.4.6] - 2026-12-16
 
+### Added
+- Linux app: AppImage, .deb and .rpm.
+
 ### Fixed
 - OneDrive no longer asks you to sign in every day.
 

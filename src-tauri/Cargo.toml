@@ -30,7 +30,9 @@ base64 = "0.22"
 hex = "0.4"
 zeroize = "1"
 pbkdf2 = { version = "0.12", features = ["hmac"] }
-keyring = { version = "3", features = ["windows-native"] }
+# The system credential store: the platform's own feature is set below. With
+# none, keyring 3 silently uses an in-memory mock that forgets keys at exit.
+keyring = "3"
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-http = { version = "2", features = ["unsafe-headers"] }
 tauri-plugin-window-state = "2"
@@ -40,11 +42,6 @@ tauri-plugin-fs = "2"
 tauri-plugin-deep-link = "2"
 tauri-plugin-opener = "2"
 tauri-plugin-oauth = "2"
-# Windows Hello for App Lock's biometric unlock (src/hello.rs); the Store
-# version's startup task (src/autostart.rs); Windows' display language, for the
-# tray's text until the web app says (src/lang.rs).
-windows = { version = "0.62", features = ["ApplicationModel_Activation", "Security_Credentials_UI", "Win32_Foundation", "Win32_Globalization", "Win32_System_WinRT", "Win32_Storage_Packaging_Appx"] }
-windows-future = "0.3"
 # `Open Keep.exe --mcp`, the built-in MCP relay (src/mcp/).
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "io-util", "net", "sync", "time"] }
 tokio-tungstenite = "0.28"
@@ -53,6 +50,22 @@ hmac = "0.12"
 tauri-plugin-updater = "2"
 tauri-plugin-process = "2"
 
-# Repairs the openkeep:// registration outside the Store package (src/link_repair.rs).
 [target."cfg(windows)".dependencies]
+# Credential Manager.
+keyring = { version = "3", features = ["windows-native"] }
+# Windows Hello for App Lock's biometric unlock (src/hello.rs); the Store
+# version's startup task (src/autostart.rs); Windows' display language, for the
+# tray's text until the web app says (src/lang.rs).
+windows = { version = "0.62", features = ["ApplicationModel_Activation", "Security_Credentials_UI", "Win32_Foundation", "Win32_Globalization", "Win32_System_WinRT", "Win32_Storage_Packaging_Appx"] }
+windows-future = "0.3"
+# Repairs the openkeep:// registration outside the Store package (src/link_repair.rs).
 windows-registry = "0.6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Secret Service over D-Bus (GNOME Keyring, KWallet), with Rust crypto so no
+# OpenSSL. Builds against libdbus-1 (libdbus-1-dev). Not linux-native: kernel
+# keyutils lose their keys at logout. docs/plans/D2-linux-desktop.md, decision 2.
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# Asks D-Bus whether a tray (StatusNotifier host) is showing (src/desktop.rs).
+# Already built for keyring's Secret Service.
+dbus = "0.9"

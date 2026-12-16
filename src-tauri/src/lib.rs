@@ -1,8 +1,13 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 
 mod autostart;
+mod desktop;
 mod hello;
 mod lang;
+// Release builds on Linux keep openkeep:// pointing at this copy.
+#[cfg(target_os = "linux")]
+#[cfg_attr(debug_assertions, allow(dead_code))]
+mod linux_links;
 // Used by release builds only (dev builds always register themselves).
 #[cfg(windows)]
 #[cfg_attr(debug_assertions, allow(dead_code))]
@@ -28,21 +33,24 @@ fn show_main(app: &AppHandle) {
   }
 }
 
-/// The first time the window is closed to the tray, say so once: otherwise
-/// "I closed it but my reminders still pop up" looks like a bug.
-fn tray_hint_once(app: &AppHandle) {
+/// The first time the window is closed to the tray (or, with no tray, only
+/// minimised), say so once: otherwise "I closed it but my reminders still pop
+/// up" looks like a bug. Separate markers, so someone who first closed it with
+/// a tray still learns about Ctrl+Q the first time there's none.
+fn still_running_hint_once(app: &AppHandle, in_tray: bool) {
   let Ok(dir) = app.path().app_local_data_dir() else { return };
-  let marker = dir.join("tray-hint-shown");
+  let marker = dir.join(if in_tray { "tray-hint-shown" } else { "minimise-hint-shown" });
   if marker.exists() {
     return;
   }
   let _ = std::fs::create_dir_all(&dir);
   let _ = std::fs::write(&marker, b"");
+  let body = if in_tray { lang::Key::StillRunningBody } else { lang::Key::StillRunningMinimisedBody };
   let _ = app
     .notification()
     .builder()
     .title(lang::text_for(app, lang::Key::StillRunningTitle))
-    .body(lang::text_for(app, lang::Key::StillRunningBody))
+    .body(lang::text_for(app, body))
     .show();
 }
 
@@ -90,8 +98,9 @@ pub fn run() {
       }
 
       // The installer registers openkeep:// for the installed app; a dev build
-      // registers itself so sign-in can be tested without installing.
-      #[cfg(all(debug_assertions, windows))]
+      // registers itself so sign-in can be tested without installing (on Linux,
+      // a .desktop file in ~/.local/share/applications).
+      #[cfg(all(debug_assertions, any(windows, target_os = "linux")))]
       {
         use tauri_plugin_deep_link::DeepLinkExt;
         app.deep_link().register_all()?;
@@ -100,6 +109,8 @@ pub fn run() {
       // gone (removing the package deletes it) or points at a deleted copy.
       #[cfg(all(not(debug_assertions), windows))]
       link_repair::repair_protocol_registration(app.handle());
+      #[cfg(all(not(debug_assertions), target_os = "linux"))]
+      linux_links::ensure_registered(app.handle());
 
       // %LOCALAPPDATA%\com.jackbarkerapps.openkeep, beside WebView2's profile.
       // Local, not roaming: the auto-unlock key in Credential Manager stays on this PC.
@@ -135,7 +146,14 @@ pub fn run() {
       tray.build(app)?;
 
       if autostart::should_start_hidden(app.handle()) {
-        log::info!("Started at sign-in: staying in the tray");
+        if desktop::tray_visible() {
+          log::info!("Started at sign-in: staying in the tray");
+        } else if let Some(window) = app.get_webview_window("main") {
+          // No tray to come back from (stock GNOME): minimised in the dock instead.
+          log::info!("Started at sign-in: minimised, no tray showing");
+          let _ = window.show();
+          let _ = window.minimize();
+        }
       } else {
         show_main(app.handle());
       }
@@ -148,13 +166,23 @@ pub fn run() {
           // The window-state plugin only writes to disk when the app exits, and a
           // tray app may never exit cleanly (Windows shutting down), so save now.
           let _ = window.app_handle().save_window_state(StateFlags::all());
-          let _ = window.hide();
-          tray_hint_once(window.app_handle());
+          // With no tray showing (stock GNOME), a hidden window could only come
+          // back by launching the app again, so minimise it instead: reminders
+          // still arrive, and Ctrl+Q or Settings quits.
+          let in_tray = desktop::tray_visible();
+          if in_tray {
+            let _ = window.hide();
+          } else {
+            let _ = window.minimize();
+          }
+          still_running_hint_once(window.app_handle(), in_tray);
         }
       }
     })
     .invoke_handler(tauri::generate_handler![
       store_package::desktop_is_store_package,
+      desktop::desktop_info,
+      desktop::desktop_quit,
       lang::desktop_set_language,
       autostart::autostart_get,
       autostart::autostart_set,

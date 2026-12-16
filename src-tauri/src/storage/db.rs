@@ -34,6 +34,13 @@ pub fn open(dir: &Path, master: &[u8]) -> Result<Connection, String> {
         OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_CREATE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(|e| format!("Could not open database: {e}"))?;
+    // If a plain system SQLite were linked instead of build.rs's SQLCipher (on
+    // Linux, libsqlite3-sys asks pkg-config first), PRAGMA key would be ignored
+    // without an error and the notes written unencrypted. Only SQLCipher answers this.
+    let cipher: Option<String> = conn.query_row("PRAGMA cipher_version", [], |r| r.get(0)).ok();
+    if cipher.is_none_or(|v| v.is_empty()) {
+        return Err("This build has no SQLCipher, so the notes database can't be encrypted. Not opening it.".into());
+    }
     // x'..' is a raw key: SQLCipher uses it as is, with no passphrase KDF on top.
     conn.execute_batch(&format!("PRAGMA key = \"x'{}'\";", hex::encode(master)))
         .map_err(|e| format!("Could not set database key: {e}"))?;

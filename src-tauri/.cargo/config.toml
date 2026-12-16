@@ -2,3 +2,7 @@
 # SQLite that vcpkg happens to have (it looks there before the linker does).
 [env]
 VCPKGRS_NO_SQLITE3 = "1"
+# The same for pkg-config, which libsqlite3-sys asks on Linux: a system
+# libsqlite3 (libsqlite3-dev) must not be picked up. storage/db.rs also refuses
+# to open the database if SQLCipher isn't what got linked.
+SQLITE3_NO_PKG_CONFIG = "1"

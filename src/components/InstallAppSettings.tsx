@@ -5,11 +5,11 @@ import { t } from "@/i18n";
 import { Rich } from "@/i18n/react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { getInstallOption, subscribeInstallOption, InstallOption, WINDOWS_APP_URL } from "@/lib/pwa";
+import { getInstallOption, subscribeInstallOption, InstallOption, DESKTOP_APP_URL } from "@/lib/pwa";
 
 /**
- * Settings → App, in desktop browsers. On Windows it offers the Windows app
- * first, with installing the web app as a smaller second choice. Elsewhere it
+ * Settings → App, in desktop browsers. On Windows and Linux it offers the
+ * desktop app first, with installing the web app as a smaller second choice. Elsewhere it
  * offers the web app: Chrome and Edge through their install prompt, Safari on
  * a Mac through Add to Dock. Hidden once running installed, and on phones,
  * which have the store apps.
@@ -24,17 +24,17 @@ const InstallAppSettings = () => {
     return (
         <div className="flex flex-col gap-2 mt-4">
             <Label>{t("App")}</Label>
-            {option.windowsApp && (
+            {option.desktopApp && (
                 <Button
                     variant="outline"
-                    onClick={() => window.open(WINDOWS_APP_URL, "_blank")}
+                    onClick={() => window.open(DESKTOP_APP_URL[option.desktopApp!], "_blank")}
                     className="w-full justify-start"
                 >
                     <Download className="h-4 w-4 me-2" />
-                    {t("Get the Windows App")}
+                    {option.desktopApp === "linux" ? t("Get the Linux App") : t("Get the Windows App")}
                 </Button>
             )}
-            {option.install && (option.windowsApp ? (
+            {option.install && (option.desktopApp ? (
                 <Button
                     variant="link"
                     onClick={() => void option.install?.()}

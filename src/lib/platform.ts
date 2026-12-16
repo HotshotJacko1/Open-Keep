@@ -2,12 +2,21 @@
 import { Capacitor } from "@capacitor/core";
 
 /**
- * The Windows desktop app (Tauri, src-tauri/). Capacitor reports "web" there,
- * because it is the web build in a WebView2 window, so Capacitor's own checks
- * can't tell it apart from a browser tab.
+ * The Windows or Linux desktop app (Tauri, src-tauri/). Capacitor reports
+ * "web" there, because it is the web build in a WebView2 or WebKitGTK window,
+ * so Capacitor's own checks can't tell it apart from a browser tab.
  */
 export const isDesktopApp = (): boolean =>
     typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+/**
+ * Which desktop app this is, or null outside one. From the webview's user
+ * agent, so it's known at once (src/lib/desktop-info.ts asks Rust for more).
+ */
+export const desktopOs = (): "windows" | "linux" | null => {
+    if (!isDesktopApp()) return null;
+    return /Windows/.test(navigator.userAgent) ? "windows" : "linux";
+};
 
 /**
  * Notes live in an encrypted SQLCipher database with the key kept by the OS

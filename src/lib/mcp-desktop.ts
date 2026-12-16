@@ -26,12 +26,22 @@ export const addToClaudeDesktop = (): Promise<{ path: string; changed: boolean }
 
 const quote = (arg: string) => (/[\s"]/.test(arg) ? `"${arg.replace(/"/g, '\\"')}"` : arg);
 
-/** Command lines and a config snippet for setting up tools by hand. */
-export function relaySetupSnippets({ command, args }: RelayCommand) {
+/**
+ * Command lines and a config snippet for setting up tools by hand. With
+ * `token`, the tool passes it as OPENKEEP_MCP_TOKEN: for a desktop with no
+ * system keyring (Linux without Secret Service), where the `--mcp` copy can't
+ * read it from the app. It then has to be set up again if the token changes.
+ */
+export function relaySetupSnippets({ command, args }: RelayCommand, token?: string) {
   const launch = [command, ...args].map(quote).join(" ");
+  const env = token ? `OPENKEEP_MCP_TOKEN=${token}` : null;
   return {
-    claudeCode: `claude mcp add --scope user open-keep -- ${launch}`,
-    codex: `codex mcp add open-keep -- ${launch}`,
-    json: JSON.stringify({ "open-keep": { command, args } }, null, 2),
+    claudeCode: `claude mcp add --scope user ${env ? `-e ${env} ` : ""}open-keep -- ${launch}`,
+    codex: `codex mcp add open-keep ${env ? `--env ${env} ` : ""}-- ${launch}`,
+    json: JSON.stringify(
+      { "open-keep": token ? { command, args, env: { OPENKEEP_MCP_TOKEN: token } } : { command, args } },
+      null,
+      2
+    ),
   };
 }

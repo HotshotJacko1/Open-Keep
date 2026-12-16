@@ -138,7 +138,7 @@ const WebDavConnectForm: React.FC<WebDavConnectFormProps> = ({ onConnect, onCanc
                 }}
               />
             </p>
-            <p>{t("The Android, iOS and Windows apps don't have this limit.")}</p>
+            <p>{t("The phone and desktop apps don't have this limit.")}</p>
           </div>
         </div>
       )}

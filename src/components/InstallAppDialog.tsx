@@ -18,15 +18,15 @@ import {
     InstallHelp,
     isInstallRequested,
     subscribeInstallOption,
-    WINDOWS_APP_URL,
+    DESKTOP_APP_URL,
 } from "@/lib/pwa";
 
 const SYNC_NOTE = msg("The installed app keeps its own copy of your notes: turn on sync to bring them across.");
 
 /**
  * The box the install link (app.openkeep.net/install, e.g. from the website)
- * opens: install steps for this browser, the Windows app on Windows, or the
- * store app on phones. Shown once per visit to the link.
+ * opens: install steps for this browser, the desktop app on Windows and Linux,
+ * or the store app on phones. Shown once per visit to the link.
  */
 const InstallAppDialog = () => {
     const [open, setOpen] = useState(() => isInstallRequested() && getInstallHelp() !== null);
@@ -57,11 +57,14 @@ const InstallAppDialog = () => {
             action = <Button onClick={() => void installWebApp(help.install)}>{t("Install")}</Button>;
             break;
         case "windows":
+        case "linux":
             icon = <Download className="h-5 w-5 text-brand" />;
             body = (
                 <>
                     <p>
-                        {t("The Windows app keeps your notes in an encrypted file on your PC, and can connect to AI tools.")}
+                        {help.kind === "linux"
+                            ? t("The Linux app keeps your notes in an encrypted file on your computer, and can connect to AI tools.")
+                            : t("The Windows app keeps your notes in an encrypted file on your PC, and can connect to AI tools.")}
                     </p>
                     {help.install && (
                         <p>
@@ -84,8 +87,8 @@ const InstallAppDialog = () => {
                 </>
             );
             action = (
-                <Button onClick={() => { window.open(WINDOWS_APP_URL, "_blank"); close(); }}>
-                    {t("Get the Windows App")}
+                <Button onClick={() => { window.open(DESKTOP_APP_URL[help.kind], "_blank"); close(); }}>
+                    {help.kind === "linux" ? t("Get the Linux App") : t("Get the Windows App")}
                 </Button>
             );
             break;

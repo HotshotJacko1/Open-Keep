@@ -1,14 +1,17 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { check, toast } = vi.hoisted(() => {
+const { check, toast, getDesktopInfo } = vi.hoisted(() => {
     const toast = Object.assign(vi.fn(), { loading: vi.fn(), error: vi.fn() });
-    return { check: vi.fn(), toast };
+    // Outside the app there's nothing to ask: as when the Rust call fails.
+    const getDesktopInfo = vi.fn(() => Promise.reject(new Error("not in the desktop app")));
+    return { check: vi.fn(), toast, getDesktopInfo };
 });
 
 vi.mock("sonner", () => ({ toast }));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check }));
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: vi.fn() }));
+vi.mock("@/lib/desktop-info", () => ({ getDesktopInfo }));
 
 import { checkForUpdate, findUpdate } from "@/lib/desktop-updater";
 
@@ -33,6 +36,17 @@ describe("desktop update reminder", () => {
         expect(toast).toHaveBeenCalledTimes(2);
         const ids = toast.mock.calls.map(([, options]) => (options as Offer).id);
         expect(ids[0]).toBe(ids[1]);
+    });
+
+    it("says a .deb or .rpm update asks for the administrator password", async () => {
+        check.mockResolvedValue(fakeUpdate("6.0.1", async () => {}));
+        getDesktopInfo.mockResolvedValueOnce({ os: "linux", bundle: "deb", storePackage: false, keyringAvailable: true } as never);
+        await checkForUpdate();
+        expect((toast.mock.calls.at(-1)?.[1] as { description: string }).description).toMatch(/administrator password/);
+
+        getDesktopInfo.mockResolvedValueOnce({ os: "linux", bundle: "appimage", storePackage: false, keyringAvailable: true } as never);
+        await checkForUpdate();
+        expect((toast.mock.calls.at(-1)?.[1] as { description: string }).description).not.toMatch(/administrator/);
     });
 
     it("stays quiet when there's no update", async () => {

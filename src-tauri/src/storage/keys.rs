@@ -15,7 +15,8 @@
 // - EncryptedSharedPreferences "encrypted_master_key_v2" and "kdf_salt" -> keys.json
 //   next to the database. Both are only useful with the PIN.
 // - EncryptedSharedPreferences "db_master_key" (the unwrapped key, for opening
-//   without a PIN) -> Windows Credential Manager, protected by the user's login.
+//   without a PIN) -> the system keyring, protected by the user's login:
+//   Credential Manager on Windows, Secret Service on Linux.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -37,6 +38,12 @@ const KEYRING_SERVICE: &str = "com.jackbarkerapps.openkeep";
 const KEYRING_USER: &str = "db_master_key";
 
 pub type MasterKey = Zeroizing<Vec<u8>>;
+
+// keyring 3 falls back to an in-memory mock store on any OS whose feature isn't
+// enabled in Cargo.toml: it would build and run, then lose the auto-unlock key
+// at every exit. Stop the build instead.
+#[cfg(not(any(windows, target_os = "linux")))]
+compile_error!("Enable keyring's credential store feature for this OS in Cargo.toml");
 
 #[derive(Default, Serialize, Deserialize)]
 struct KeyFile {
@@ -207,16 +214,33 @@ impl KeyManager {
         }
     }
 
-    // ── Auto-unlock key (Credential Manager) ──────────────────────────────
+    // ── Auto-unlock key (system keyring) ──────────────────────────────
 
     fn entry() -> Result<keyring::Entry, String> {
         keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|e| format!("Credential store unavailable: {e}"))
     }
 
+    /// Windows: Credential Manager is always there, so failing to save is an error.
+    /// Linux: Secret Service may be missing (no GNOME Keyring or KWallet running)
+    /// or the user may cancel its unlock prompt. The database is open and
+    /// keys.json still holds the PIN-wrapped key, so carry on: the next start
+    /// finds no stored key, and the app reopens with the empty PIN or asks for
+    /// the user's (docs/plans/D2-linux-desktop.md, decision 2).
     pub fn store_master_key(&self, master: &[u8]) -> Result<(), String> {
-        Self::entry()?
-            .set_password(&STANDARD.encode(master))
-            .map_err(|e| format!("Could not save the key to Credential Manager: {e}"))
+        let saved = Self::entry().and_then(|entry| {
+            entry
+                .set_password(&STANDARD.encode(master))
+                .map_err(|e| format!("Could not save the key to the system keyring: {e}"))
+        });
+        match saved {
+            Err(e) if cfg!(not(windows)) => {
+                log::warn!("{e}; the PIN will be needed at the next start");
+                // Don't leave an older key behind (an imported cloud key replaces it).
+                self.clear();
+                Ok(())
+            }
+            other => other,
+        }
     }
 
     pub fn stored_master_key(&self) -> Option<MasterKey> {
