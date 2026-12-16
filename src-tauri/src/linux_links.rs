@@ -7,9 +7,12 @@
 //   update, so register this copy at every start. The deep-link plugin writes
 //   ~/.local/share/applications/<exe>-handler.desktop with the AppImage's path
 //   (rewritten only when it changed) and makes it the default with xdg-mime.
-// - .deb/.rpm: the package's own .desktop file declares the scheme. Register
-//   only when nothing handles openkeep:// at all, so a working handler (even
-//   another copy) isn't taken over at every start.
+// - .deb/.rpm: the package's own .desktop file declares the scheme
+//   (linux/open-keep.desktop.hbs, set in tauri.linux.conf.json: Tauri's default
+//   has no %u in Exec, so the link never reached the app and Dropbox and
+//   OneDrive sign-in hung). Register only when nothing handles openkeep:// at
+//   all, so a working handler (even another copy) isn't taken over at every
+//   start.
 //
 // An AppImage also copies its icon into ~/.local/share/icons. Notifications
 // (reminders, the "still running" notice) and the handler's .desktop file name

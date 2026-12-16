@@ -1,6 +1,10 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "bundle": {
-    "targets": ["appimage", "deb", "rpm"]
+    "targets": ["appimage", "deb", "rpm"],
+    "linux": {
+      "deb": { "desktopTemplate": "linux/open-keep.desktop.hbs" },
+      "rpm": { "desktopTemplate": "linux/open-keep.desktop.hbs" }
+    }
   }
 }
