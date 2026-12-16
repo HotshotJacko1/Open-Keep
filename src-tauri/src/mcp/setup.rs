@@ -238,7 +238,7 @@ mod tests {
         let local = std::env::temp_dir().join(format!("openkeep-alias-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&local);
         assert_eq!(package_alias(&local, "Family_abc"), None);
-        let dir = local.join(r"Microsoft\WindowsApps\Family_abc");
+        let dir = local.join("Microsoft").join("WindowsApps").join("Family_abc");
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(package_alias(&local, "Family_abc"), None);
         std::fs::write(dir.join("open-keep.exe"), "").unwrap();

@@ -59,16 +59,16 @@ jobs:
 
       # Includes notes_round_trip_and_file_is_encrypted, which fails if a
       # system SQLite got linked instead of SQLCipher. The keyring test that
-      # writes the MCP token needs a running Secret Service, so run the tests
-      # inside a D-Bus session with GNOME Keyring unlocked by an empty password.
+      # writes the MCP token needs a running Secret Service with a default
+      # collection, so run the tests inside a D-Bus session with GNOME Keyring
+      # unlocked by a throwaway password. Started with an empty password and
+      # only the secrets component, it had no default collection ("Secret
+      # Service: no result found").
       - name: Rust tests
         working-directory: src-tauri
         run: |
           sudo apt-get install -y --no-install-recommends gnome-keyring dbus-x11
-          dbus-run-session -- bash -c '
-            echo -n "" | gnome-keyring-daemon --unlock --components=secrets >/dev/null
-            cargo test --locked
-          '
+          dbus-run-session -- sh -c 'echo "ci-keyring" | gnome-keyring-daemon --unlock >/dev/null && cargo test --locked'
 
       # tauri.linux.conf.json sets the targets (AppImage, .deb, .rpm).
       - name: Build AppImage, .deb and .rpm
