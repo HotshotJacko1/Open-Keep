@@ -138,7 +138,7 @@ const AiAssistantDialog: React.FC<AiAssistantDialogProps> = ({ isOpen, onClose, 
             </p>
           )}
 
-          {desktop && <AiToolConnectSection />}
+          {desktop && <AiToolConnectSection token={token} />}
 
           <div className="flex flex-col gap-2">
             <Label htmlFor="ai-pairing-token" className="text-text-primary dark:text-text-primary">{t("Your pairing token")}</Label>

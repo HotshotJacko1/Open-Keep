@@ -6,8 +6,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { showError } from "@/utils/toast";
 import { AutostartState, getAutostart, setAutostart, setStartMinimised } from "@/lib/desktop-autostart";
+import { desktopOs } from "@/lib/platform";
 
-/** Settings → Startup, in the Windows desktop app only. */
+/** Settings → Startup, in the desktop app only. */
 const DesktopStartupSettings = () => {
     const [state, setState] = useState<AutostartState | null>(null);
     const [busy, setBusy] = useState(false);
@@ -77,7 +78,9 @@ const DesktopStartupSettings = () => {
                             {t("Start Minimised")}
                         </label>
                         <p className="text-xs font-normal text-muted-foreground ms-8">
-                            {t("Start in the system tray, without opening the window")}
+                            {desktopOs() === "linux"
+                                ? t("Start without opening the window: in the system tray, or minimised if there isn't one")
+                                : t("Start in the system tray, without opening the window")}
                         </p>
                     </div>
                     <Switch

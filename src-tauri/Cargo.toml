@@ -66,3 +66,6 @@ windows-registry = "0.6"
 # OpenSSL. Builds against libdbus-1 (libdbus-1-dev). Not linux-native: kernel
 # keyutils lose their keys at logout. docs/plans/D2-linux-desktop.md, decision 2.
 keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+# Asks D-Bus whether a tray (StatusNotifier host) is showing (src/desktop.rs).
+# Already built for keyring's Secret Service.
+dbus = "0.9"

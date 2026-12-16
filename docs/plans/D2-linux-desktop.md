@@ -1,7 +1,7 @@
 # D2 — Linux desktop app
 
-Status: phase 1 code done (2026-12-16), not yet built on Linux: see "Phase 1
-progress". Decisions recommended and agreed (below).
+Status: phase 1 done and built on Linux in CI (2026-12-16). Phase 2 code done,
+not yet run on a Linux desktop: see "Phase 2 progress". Decisions agreed (below).
 
 Goal: the Windows app (D1, `src-tauri/`) on Linux, from the same project: the
 same SQLCipher database, sync, App Lock and `--mcp` server, installed as an
@@ -118,9 +118,59 @@ VM (GNOME without a tray) at least.
 - Tested on Windows: `cargo test` 23/23, no new clippy warnings. **Not yet built
   or run on Linux.**
 
-Left for phase 2: Settings notice when there's no keyring, MCP token without a
-keyring, tray detection and close behaviour, AppImage link registration,
-autostart, `lang.rs`, frontend texts, release job and `latest.json`.
+The workflow's first run built the app and passed the SQLCipher tests on
+Linux; two tests failed for CI reasons (a Windows-style path in a test, and a
+keyring with no default collection) and were fixed.
+
+## Phase 2 progress (2026-12-16)
+
+Rust:
+- `desktop.rs`: `desktop_info` (OS, bundle format from
+  `tauri::utils::platform::bundle_type()`, Store package, whether the keyring
+  works) and `desktop_quit`; `tray_visible()` asks D-Bus whether
+  `org.kde.StatusNotifierWatcher` has an owner (Windows: always); `launcher()`
+  is `$APPIMAGE` when running as an AppImage, else the executable.
+- `lib.rs`: closing the window hides it to the tray when one is showing, else
+  minimises it, each with its own one-time notice (decision 3). A sign-in
+  launch with "Start minimised" and no tray starts minimised instead of hidden.
+- `lang.rs`: `StillRunningMinimisedBody` in all six languages ("press Ctrl+Q to
+  quit"); on Linux the starting language comes from `LANGUAGE`/`LC_ALL`/
+  `LC_MESSAGES`/`LANG`.
+- `autostart.rs`: an XDG autostart entry in `~/.config/autostart`, read as off
+  when the desktop wrote `Hidden=true` or `X-GNOME-Autostart-enabled=false`.
+- `linux_links.rs`: release builds register `openkeep://` at every start when
+  running as an AppImage, and for `.deb`/`.rpm` only when nothing handles it.
+- `mcp/setup.rs`: AI tools get the AppImage's path, not the temporary mount's.
+
+Web app:
+- `platform.ts` `desktopOs()` (from the user agent) and `desktop-info.ts`.
+- Ctrl+Q and Settings → **Quit Open Keep** on every desktop OS.
+- Settings → Security says when there's no system keyring (PIN at each start).
+- AI tools: no **Add to Claude Desktop** on Linux (it writes Windows paths);
+  with no keyring the copied setup includes the token as `OPENKEEP_MCP_TOKEN`.
+- Updater: only for a bundled AppImage, `.deb` or `.rpm` on Linux; the offer
+  says a `.deb`/`.rpm` asks for the administrator password, and a failed
+  install offers the release page.
+- Sentry release and tag, and the support email, name the OS.
+- New texts in all five translations.
+
+Release: `release.yml` has a `linux-desktop` job after the Windows one. It
+attaches `OpenKeep-linux-x86_64.AppImage`, `OpenKeep-linux-amd64.deb` and
+`OpenKeep-linux-x86_64.rpm`, and adds `linux-x86_64-appimage`/`-deb`/`-rpm`
+(and plain `linux-x86_64`, the AppImage) to the release's `latest.json`.
+**Not run yet**: it only runs on a version tag.
+
+Tested on Windows: `cargo test` 26/26, `pnpm test` 380/380, typecheck, lint
+and `i18n:check` clean. The Linux-only Rust (`tray_visible`, `linux_links`,
+the locale reading) is compiled and tested by the `linux-desktop` workflow.
+**Not yet tried on a Linux desktop**: tray detection, minimise, autostart,
+links and updates need a Ubuntu and a Fedora VM.
+
+Moved to phase 3, so nothing points people at a Linux app before it's
+released: the browser install offer (`pwa.ts`, `InstallAppDialog.tsx`), the
+WebDAV form's "Android, iOS and Windows apps" sentence, and the privacy policy.
+
+## Phases
 
 ## Phases
 
@@ -129,7 +179,9 @@ autostart, `lang.rs`, frontend texts, release job and `latest.json`.
 2. **Beta**: key storage fallback, tray/close behaviour, deep links (AppImage
    self-registration), autostart, language, frontend texts, AppImage + `.deb` +
    `.rpm` on the release, AppImage auto-update.
-3. **Release**: privacy policy, README/website download, changelog; Flathub.
+3. **Release**: tested on Ubuntu and Fedora VMs; privacy policy, browser
+   install offer, WebDAV form text, README/website download, changelog.
+   Flathub later (decision 4).
 
 ## Decisions (agreed 2026-12-16)
 

@@ -37,7 +37,7 @@ pub fn mcp_set_token(token: String) -> Result<(), String> {
     }
     entry
         .set_password(&token)
-        .map_err(|e| format!("Could not save the pairing token to Credential Manager: {e}"))
+        .map_err(|e| format!("Could not save the pairing token to the system keyring: {e}"))
 }
 
 #[derive(Serialize)]
@@ -47,10 +47,10 @@ pub struct RelayCommand {
     args: Vec<String>,
 }
 
+/// This copy's program: on Linux, the AppImage file rather than the executable
+/// inside its temporary mount, which is gone once the app quits.
 fn exe_path() -> Result<String, String> {
-    std::env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .map_err(|e| format!("Could not find Open Keep's own program file: {e}"))
+    crate::desktop::launcher().map(|p| p.to_string_lossy().into_owned())
 }
 
 /// The package's alias, if Windows has it (the user can turn it off in

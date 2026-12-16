@@ -697,5 +697,11 @@
   "You have a note reminder.": "Du hast eine Erinnerung für eine Notiz.",
   "Archive_section": "Archiv",
   "Custom_amount": "Eigener Betrag",
-  "Custom_order": "Eigene Reihenfolge"
+  "Custom_order": "Eigene Reihenfolge",
+  "Quit Open Keep": "Open Keep beenden",
+  "No system keyring was found, so Open Keep asks for your PIN each time it starts.": "Es wurde kein System-Schlüsselbund gefunden, daher fragt Open Keep bei jedem Start nach deiner PIN.",
+  "Start without opening the window: in the system tray, or minimised if there isn't one": "Ohne Fenster starten: im Infobereich oder minimiert, wenn es keinen gibt",
+  "Download": "Herunterladen",
+  "It asks for your administrator password, then restarts the app; your notes are kept.": "Es fragt nach deinem Administratorpasswort und startet die App dann neu; deine Notizen bleiben erhalten.",
+  "The AI tool starts Open Keep's own MCP server, so there's nothing else to install. With no system keyring, the setup below includes your pairing token: set the tool up again if you make a new one.": "Das KI-Tool startet den eigenen MCP-Server von Open Keep, du musst also nichts weiter installieren. Da es keinen System-Schlüsselbund gibt, enthält die Einrichtung unten dein Kopplungstoken: Richte das Tool neu ein, wenn du ein neues erstellst."
 }

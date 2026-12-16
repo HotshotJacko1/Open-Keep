@@ -15,7 +15,7 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import * as Sentry from "@sentry/capacitor";
 import * as SentryReact from "@sentry/react";
 import { Capacitor } from "@capacitor/core";
-import { isDesktopApp } from "./lib/platform";
+import { desktopOs, isDesktopApp } from "./lib/platform";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { startPwa } from "./lib/pwa";
 import { legalDocForPath } from "./lib/legal";
@@ -70,8 +70,8 @@ const startErrorReporting = () => {
       // so set it here, and tag its events so they aren't mistaken for the web app.
       ...(isDesktopApp()
         ? {
-            release: `com.jackbarkerapps.openkeep@${__APP_VERSION__}+windows`,
-            initialScope: { tags: { app: "windows-desktop" } },
+            release: `com.jackbarkerapps.openkeep@${__APP_VERSION__}+${desktopOs()}`,
+            initialScope: { tags: { app: `${desktopOs()}-desktop` } },
           }
         : {}),
       integrations: [
@@ -101,9 +101,17 @@ const startErrorReporting = () => {
   });
 };
 window.addEventListener(NOTES_SHOWN_EVENT, startErrorReporting, { once: true });
-// Desktop `.exe` version: offer updates once the notes are on screen (lib/desktop-updater.ts).
+// Desktop app: offer updates once the notes are on screen (lib/desktop-updater.ts).
 // Loaded only there, so the web and phone bundles don't carry the updater.
+// Ctrl+Q quits: closing the window only hides it in the tray, or minimises it
+// on a Linux desktop with no tray, where nothing else could quit.
 if (isDesktopApp()) {
+  window.addEventListener("keydown", (event) => {
+    if (event.ctrlKey && !event.shiftKey && !event.altKey && !event.metaKey && event.key.toLowerCase() === "q") {
+      event.preventDefault();
+      void import("./lib/desktop-info").then(({ quitDesktopApp }) => quitDesktopApp());
+    }
+  });
   window.addEventListener(NOTES_SHOWN_EVENT, () => {
     void import("./lib/desktop-updater").then(({ startDesktopUpdateChecks }) => startDesktopUpdateChecks());
   }, { once: true });

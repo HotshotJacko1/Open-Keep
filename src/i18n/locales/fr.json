@@ -736,5 +736,11 @@
   "You have a note reminder.": "Vous avez un rappel de note.",
   "Archive_section": "Archives",
   "Custom_amount": "Autre montant",
-  "Custom_order": "Ordre personnalisé"
+  "Custom_order": "Ordre personnalisé",
+  "Quit Open Keep": "Quitter Open Keep",
+  "No system keyring was found, so Open Keep asks for your PIN each time it starts.": "Aucun trousseau système n'a été trouvé, Open Keep demande donc votre code PIN à chaque démarrage.",
+  "Start without opening the window: in the system tray, or minimised if there isn't one": "Démarrer sans ouvrir la fenêtre : dans la zone de notification, ou réduit s'il n'y en a pas",
+  "Download": "Télécharger",
+  "It asks for your administrator password, then restarts the app; your notes are kept.": "Il demande votre mot de passe administrateur, puis redémarre l'application ; vos notes sont conservées.",
+  "The AI tool starts Open Keep's own MCP server, so there's nothing else to install. With no system keyring, the setup below includes your pairing token: set the tool up again if you make a new one.": "L'outil d'IA démarre le serveur MCP intégré à Open Keep, il n'y a donc rien d'autre à installer. Comme il n'y a pas de trousseau système, la configuration ci-dessous contient votre jeton d'association : reconfigurez l'outil si vous en créez un nouveau."
 }

@@ -30,7 +30,8 @@ import {
   CloudSync,
   Laptop,
   Type,
-  Bot
+  Bot,
+  Power
 } from "lucide-react";
 import SyncDialog from "./SyncDialog";
 import LanguageSettings from "./LanguageSettings";
@@ -56,7 +57,8 @@ import JSZip from "jszip";
 import { saveFile } from "@/lib/save-file";
 import { showSuccess, showError } from "@/utils/toast";
 import { Capacitor } from "@capacitor/core";
-import { isDesktopApp } from "@/lib/platform";
+import { desktopOs, isDesktopApp } from "@/lib/platform";
+import { getDesktopInfo, quitDesktopApp } from "@/lib/desktop-info";
 import { getWidgetTheme, setWidgetTheme, type WidgetTheme } from "@/lib/widget-options";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
 import { clearExportCache, exportCachePath } from "@/lib/export-cache";
@@ -101,6 +103,8 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
   const [isEnableEncryptionDialogOpen, setIsEnableEncryptionDialogOpen] = useState(false);
   const [isDisableEncryptionDialogOpen, setIsDisableEncryptionDialogOpen] = useState(false);
   const [isEncryptionEnabled, setIsEncryptionEnabled] = useState(false);
+  // Linux with no system keyring: the PIN is asked at each start (desktop.rs).
+  const [noKeyring, setNoKeyring] = useState(false);
   const [isKeepGuideOpen, setIsKeepGuideOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -109,6 +113,15 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
   const user = session?.user;
   const [appVersion, setAppVersion] = useState<string>("...");
   const [pinCode, setPinCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDesktopApp()) return;
+    let cancelled = false;
+    getDesktopInfo()
+      .then((info) => { if (!cancelled) setNoKeyring(!info.keyringAvailable); })
+      .catch((e) => console.warn("Could not read the desktop info:", e));
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const fetchPin = async () => {
@@ -347,7 +360,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
 
   const handleFeedbackEmail = async () => {
     try {
-      const platformString = isDesktopApp() ? "windows-desktop" : Capacitor.getPlatform();
+      const platformString = isDesktopApp() ? `${desktopOs()}-desktop` : Capacitor.getPlatform();
       const isNative = Capacitor.isNativePlatform();
       const info = isNative ? await Device.getInfo() : null;
       const appInfo = isNative ? await App.getInfo() : null;
@@ -472,6 +485,11 @@ PIN code: ${pinCode || 'Not set'}`;
                       <Shield className="h-4 w-4 me-2" />
                       {t("Disable Encryption")}
                     </Button>
+                    {noKeyring && (
+                      <p className="text-xs text-muted-foreground">
+                        {t("No system keyring was found, so Open Keep asks for your PIN each time it starts.")}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <Button variant="outline" onClick={() => setIsEnableEncryptionDialogOpen(true)} className="w-full justify-start">
@@ -594,6 +612,13 @@ PIN code: ${pinCode || 'Not set'}`;
             <InstallAppSettings />
 
             {isDesktopApp() && <DesktopStartupSettings />}
+            {isDesktopApp() && (
+              <Button variant="outline" onClick={() => void quitDesktopApp()} className="w-full justify-start mt-2">
+                <Power className="h-4 w-4 me-2" />
+                {t("Quit Open Keep")}
+                <span className="ms-auto text-xs text-muted-foreground" dir="ltr">Ctrl+Q</span>
+              </Button>
+            )}
 
             <div className="flex flex-col gap-2 mt-4">
               <Label>{t("About")}</Label>

@@ -27,6 +27,8 @@ pub enum Key {
   /// The notification shown the first time the window is closed to the tray.
   StillRunningTitle,
   StillRunningBody,
+  /// The same, when there's no tray (Linux without one) and the window was minimised.
+  StillRunningMinimisedBody,
 }
 
 /// `key` in `language`; English for a language the app doesn't have.
@@ -39,6 +41,7 @@ pub fn text(language: &str, key: Key) -> &'static str {
     ("ar", StillRunningBody) => {
       "يبقى يعمل في علبة النظام حتى تصلك التذكيرات. انقر بزر الماوس الأيمن على أيقونته هناك للإنهاء."
     }
+    ("ar", StillRunningMinimisedBody) => "يبقى مفتوحًا ومصغّرًا حتى تصلك التذكيرات. اضغط Ctrl+Q للإنهاء.",
 
     ("de", OpenApp) => "Open Keep öffnen",
     ("de", QuitApp) => "Open Keep beenden",
@@ -46,6 +49,7 @@ pub fn text(language: &str, key: Key) -> &'static str {
     ("de", StillRunningBody) => {
       "Es läuft im Infobereich weiter, damit Erinnerungen ankommen. Zum Beenden mit der rechten Maustaste auf das Symbol klicken."
     }
+    ("de", StillRunningMinimisedBody) => "Es bleibt minimiert geöffnet, damit Erinnerungen ankommen. Zum Beenden Strg+Q drücken.",
 
     ("es", OpenApp) => "Abrir Open Keep",
     ("es", QuitApp) => "Salir de Open Keep",
@@ -53,6 +57,7 @@ pub fn text(language: &str, key: Key) -> &'static str {
     ("es", StillRunningBody) => {
       "Sigue en la bandeja del sistema para que lleguen los recordatorios. Haz clic derecho en su icono para salir."
     }
+    ("es", StillRunningMinimisedBody) => "Sigue abierto y minimizado para que lleguen los recordatorios. Pulsa Ctrl+Q para salir.",
 
     ("fr", OpenApp) => "Ouvrir Open Keep",
     ("fr", QuitApp) => "Quitter Open Keep",
@@ -60,6 +65,7 @@ pub fn text(language: &str, key: Key) -> &'static str {
     ("fr", StillRunningBody) => {
       "Il reste dans la zone de notification pour que les rappels arrivent. Faites un clic droit sur son icône pour quitter."
     }
+    ("fr", StillRunningMinimisedBody) => "Il reste ouvert et réduit pour que les rappels arrivent. Appuyez sur Ctrl+Q pour quitter.",
 
     ("pt", OpenApp) => "Abrir o Open Keep",
     ("pt", QuitApp) => "Sair do Open Keep",
@@ -67,6 +73,7 @@ pub fn text(language: &str, key: Key) -> &'static str {
     ("pt", StillRunningBody) => {
       "Ele continua na bandeja do sistema para que os lembretes cheguem. Clique com o botão direito no ícone para sair."
     }
+    ("pt", StillRunningMinimisedBody) => "Ele continua aberto e minimizado para que os lembretes cheguem. Pressione Ctrl+Q para sair.",
 
     (_, OpenApp) => "Open Open Keep",
     (_, QuitApp) => "Quit Open Keep",
@@ -74,16 +81,17 @@ pub fn text(language: &str, key: Key) -> &'static str {
     (_, StillRunningBody) => {
       "It keeps running in the system tray so reminders still arrive. Right-click the tray icon to quit."
     }
+    (_, StillRunningMinimisedBody) => "It stays open, minimised, so reminders still arrive. Press Ctrl+Q to quit.",
   }
 }
 
-/// The language to start in: the one the web app last set, else Windows' own
-/// if the app has it, else English.
+/// The language to start in: the one the web app last set, else the system's
+/// own if the app has it, else English.
 fn starting_language(dir: &Path) -> &'static str {
   std::fs::read_to_string(dir.join(LANGUAGE_FILE))
     .ok()
     .and_then(|stored| known(stored.trim()))
-    .or_else(windows_language)
+    .or_else(system_language)
     .unwrap_or("en")
 }
 
@@ -94,15 +102,31 @@ fn known(language: &str) -> Option<&'static str> {
 
 /// Windows' display language, if it is one of the app's.
 #[cfg(windows)]
-fn windows_language() -> Option<&'static str> {
+fn system_language() -> Option<&'static str> {
   // SAFETY: takes no arguments and only reads the user's settings.
   let id = unsafe { windows::Win32::Globalization::GetUserDefaultUILanguage() };
   from_lang_id(id)
 }
 
+/// Linux: the locale's language, from the variables in the order gettext reads
+/// them (LANGUAGE can list several, colon-separated).
 #[cfg(not(windows))]
-fn windows_language() -> Option<&'static str> {
-  None
+fn system_language() -> Option<&'static str> {
+  ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
+    .iter()
+    .filter_map(|name| std::env::var(name).ok())
+    .find(|value| !value.is_empty())
+    .and_then(|value| from_locale(&value))
+}
+
+/// "de_DE.UTF-8", "pt_BR", "fr:en" → the first language the app has. "C" and
+/// "POSIX" (no locale set) are none.
+#[cfg_attr(windows, allow(dead_code))]
+fn from_locale(value: &str) -> Option<&'static str> {
+  value
+    .split(':')
+    .filter_map(|locale| locale.split(['_', '.', '@']).next())
+    .find_map(|language| known(&language.to_ascii_lowercase()))
 }
 
 /// A Windows LANGID's language, by its primary language (the low ten bits).
@@ -186,7 +210,23 @@ pub fn desktop_set_language(state: tauri::State<'_, Language>, language: String)
 mod tests {
   use super::*;
 
-  const KEYS: [Key; 4] = [Key::OpenApp, Key::QuitApp, Key::StillRunningTitle, Key::StillRunningBody];
+  const KEYS: [Key; 5] = [
+    Key::OpenApp,
+    Key::QuitApp,
+    Key::StillRunningTitle,
+    Key::StillRunningBody,
+    Key::StillRunningMinimisedBody,
+  ];
+
+  #[test]
+  fn reads_the_language_of_a_linux_locale() {
+    assert_eq!(from_locale("de_DE.UTF-8"), Some("de"));
+    assert_eq!(from_locale("pt_BR"), Some("pt"));
+    assert_eq!(from_locale("nl:fr:en"), Some("fr"));
+    assert_eq!(from_locale("ar_EG.utf8@latin"), Some("ar"));
+    assert_eq!(from_locale("C.UTF-8"), None);
+    assert_eq!(from_locale("POSIX"), None);
+  }
 
   #[test]
   fn every_language_has_its_own_text() {
@@ -195,7 +235,7 @@ mod tests {
         let translated = text(language, key);
         assert!(!translated.trim().is_empty(), "{language} {key:?}");
         assert_ne!(translated, text("en", key), "{language} {key:?} is still English");
-        assert!(translated.contains("Open Keep") || key == Key::StillRunningBody, "{language} {key:?} names the app");
+        assert!(translated.contains("Open Keep") || matches!(key, Key::StillRunningBody | Key::StillRunningMinimisedBody), "{language} {key:?} names the app");
       }
     }
   }

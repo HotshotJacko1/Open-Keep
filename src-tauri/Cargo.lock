@@ -3145,6 +3145,7 @@ dependencies = [
  "aes-gcm",
  "base64 0.22.1",
  "cc",
+ "dbus",
  "futures-util",
  "hex",
  "hmac",

@@ -1,4 +1,4 @@
-name: Release APKs and Windows installer
+name: Release APKs and desktop installers
 
 # Builds and signs both the "play" (full, with Google Drive sync) and "fdroid"
 # (no Google Play Services) flavors and attaches both APKs to a GitHub Release,
@@ -249,3 +249,107 @@ jobs:
           name: OpenKeep-msix
           path: src-tauri/target/msix/OpenKeep_*_x64.msix
           if-no-files-found: error
+
+  # The Linux desktop app (docs/plans/D2-linux-desktop.md): AppImage, .deb and
+  # .rpm added to the same release. After the Windows job, because that one
+  # writes latest.json and this one adds the Linux entries to it: the updater
+  # looks for linux-x86_64-<appimage|deb|rpm> first, so each install updates
+  # with its own format. Built on Ubuntu 22.04, which sets the oldest glibc the
+  # AppImage runs on. Same Sentry and update-signing secrets as Windows.
+  linux-desktop:
+    needs: windows-desktop
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libdbus-1-dev libxdo-dev libssl-dev \
+            build-essential pkg-config file patchelf rpm gnome-keyring dbus-x11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Enable Corepack (uses the pnpm version pinned in package.json)
+        run: corepack enable
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # The MCP token test needs a Secret Service (see linux-desktop.yml).
+      - name: Rust tests
+        working-directory: src-tauri
+        run: dbus-run-session -- sh -c 'echo "ci-keyring" | gnome-keyring-daemon --unlock >/dev/null && cargo test --locked'
+
+      - name: Build AppImage, .deb and .rpm
+        env:
+          VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          CONFIG='{}'
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            CONFIG='{"bundle":{"createUpdaterArtifacts":true}}'
+          else
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: no update signatures, so installed apps won't be offered this release."
+          fi
+          pnpm desktop:build --config "$CONFIG"
+
+      # Fixed names, as on Windows, so .../releases/latest/download/<name>
+      # always works for the website. Then the Linux entries go into the
+      # latest.json the Windows job attached.
+      - name: Rename packages and add them to latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          B=src-tauri/target/release/bundle
+          cp $B/appimage/*.AppImage OpenKeep-linux-x86_64.AppImage
+          cp $B/deb/*.deb OpenKeep-linux-amd64.deb
+          cp $B/rpm/*.rpm OpenKeep-linux-x86_64.rpm
+          if ! ls $B/appimage/*.AppImage.sig >/dev/null 2>&1; then
+            echo "No update signatures: latest.json left as it is."
+            exit 0
+          fi
+          if ! gh release download "$GITHUB_REF_NAME" --pattern latest.json --clobber; then
+            echo "::warning::The release has no latest.json (the Windows job didn't sign its installer), so Linux apps won't be offered this release."
+            exit 0
+          fi
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          node -e '
+            const fs = require("fs");
+            const [base, dir] = process.argv.slice(1);
+            const sig = (glob) => {
+              const [folder, ext] = glob;
+              const file = fs.readdirSync(`${dir}/${folder}`).find((f) => f.endsWith(ext + ".sig"));
+              return fs.readFileSync(`${dir}/${folder}/${file}`, "utf8").trim();
+            };
+            const latest = JSON.parse(fs.readFileSync("latest.json", "utf8"));
+            const appimage = { signature: sig(["appimage", ".AppImage"]), url: `${base}/OpenKeep-linux-x86_64.AppImage` };
+            Object.assign(latest.platforms, {
+              "linux-x86_64-appimage": appimage,
+              "linux-x86_64-deb": { signature: sig(["deb", ".deb"]), url: `${base}/OpenKeep-linux-amd64.deb` },
+              "linux-x86_64-rpm": { signature: sig(["rpm", ".rpm"]), url: `${base}/OpenKeep-linux-x86_64.rpm` },
+              // For an updater that doesn't know its format.
+              "linux-x86_64": appimage,
+            });
+            fs.writeFileSync("latest.json", JSON.stringify(latest, null, 2));
+          ' "$BASE" "$B"
+          cat latest.json
+
+      - name: Attach to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FILES="OpenKeep-linux-x86_64.AppImage OpenKeep-linux-amd64.deb OpenKeep-linux-x86_64.rpm"
+          [ -f latest.json ] && FILES="$FILES latest.json"
+          gh release upload "$GITHUB_REF_NAME" $FILES --clobber
