@@ -1,8 +1,10 @@
 # D2 — Linux desktop app
 
 Status: phases 1 and 2 done (2026-12-16); the CI AppImage was tried on Linux
-Mint 22.3 XFCE (see "Tried on Linux Mint"). Not tried yet: GNOME, KDE,
-Fedora, Wayland, the .deb/.rpm, a real update. Decisions agreed (below).
+Mint 22.3 XFCE and the CI .deb on Ubuntu 26.04 GNOME (Wayland) (see "Tried on
+Linux Mint" and "Tried on Ubuntu"). Not tried yet: KDE, Fedora and the .rpm,
+GNOME on X11 (Ubuntu 26.04 has no X11 session), a real update. Decisions
+agreed (below).
 
 Goal: the Windows app (D1, `src-tauri/`) on Linux, from the same project: the
 same SQLCipher database, sync, App Lock and `--mcp` server, installed as an
@@ -215,9 +217,37 @@ desktop.
 
 Moved to phase 3, so nothing points people at a Linux app before it's
 released: the browser install offer (`pwa.ts`, `InstallAppDialog.tsx`), the
-WebDAV form's "Android, iOS and Windows apps" sentence, and the privacy policy.
+WebDAV form's "Android, iOS and Windows apps" sentence. The privacy policy
+and terms now cover the Linux app (`legal.ts`).
 
-## Phases
+### Tried on Ubuntu (2026-12-16)
+
+The CI `.deb` (6.4.6, commit cca3837) on a fresh Ubuntu 26.04.1 Desktop
+(GNOME Shell 50.1, Wayland, default settings) in a Hyper-V VM:
+- `sudo apt install ./OpenKeep-linux-amd64.deb` installs only Open Keep: its
+  dependencies (`libwebkit2gtk-4.1-0`, `libgtk-3-0` via `libgtk-3-0t64`,
+  `libayatana-appindicator3-1`) are all on a stock desktop. It's in the app
+  grid search with its icon, and its `.desktop` file makes it the
+  `openkeep://` handler, so the app registers nothing itself.
+- Runs as a Wayland client. First start opens without a PIN; the database
+  header isn't plain SQLite; the master key and AI token are in GNOME
+  Keyring.
+- Ubuntu's AppIndicator extension provides the tray: the icon and its menu
+  work, close hides to the tray with the one-time notice, Ctrl+Q quits.
+- A second launch and `xdg-open openkeep://…` go to the running window; the
+  second process exits.
+- Launch at Startup + Start Minimised write the autostart entry
+  (`/usr/bin/open-keep --autostart`). After a reboot and login (which unlocks
+  GNOME Keyring) the app is in the tray with no window; opened from there it
+  skips the PIN (encryption was on) and has the note.
+- With the AppIndicator extension turned off (plain GNOME, as on Fedora):
+  no tray icon, close minimises with the Ctrl+Q notice, the dock restores it.
+- `open-keep --mcp` starts, reads the token and lists its 19 tools.
+
+Cosmetic: started from the app grid, the "still running" notice's source
+reads `open-keep` (the icon is right); started from a terminal it reads
+"Open Keep". Probably the `.desktop` file name (`Open Keep.desktop`, with a
+space) not matching the Wayland app ID `open-keep`.
 
 ## Phases
 
