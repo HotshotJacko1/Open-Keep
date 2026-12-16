@@ -26,6 +26,7 @@ import { loadNotes, verifyEncryptionPin, type SyncConflictReason, type SyncResul
 import { disableEncryption } from "@/lib/encryption-pin";
 import { getSessionPin, isEncryptionEnabled, setCloudKeyCache, setCloudKeyPushPending, setSessionPin } from "@/lib/pin";
 import { useBackToClose } from "@/hooks/use-back-to-close";
+import { encryptionOffWording, pinRequiredText } from "@/lib/sync-conflict-wording";
 
 interface SyncDialogProps {
   isOpen: boolean;
@@ -58,6 +59,15 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
 
   const [conflictData, setConflictData] = useState<{ activeService: SyncService, cloudPayload: string, reason?: SyncConflictReason } | null>(null);
   const [providedPin, setProvidedPin] = useState("");
+  // The PIN field belongs to one kind of conflict: "Enter your PIN to sync" asks for
+  // this device's PIN, a key mismatch for the other device's. Start it empty whenever
+  // the kind changes or the panel closes, so one is never offered as the other.
+  const conflictKind = conflictData ? conflictData.reason ?? "conflict" : null;
+  const [pinFieldKind, setPinFieldKind] = useState(conflictKind);
+  if (pinFieldKind !== conflictKind) {
+    setPinFieldKind(conflictKind);
+    setProvidedPin("");
+  }
   const [localNotesCount, setLocalNotesCount] = useState<number | null>(null);
 
   // The count belongs to one conflict. Clear it first, so "Keep Local" stays off
@@ -103,6 +113,10 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
     if (webDav.isConnected) return { ...webDav, name: "WebDAV" };
     return null;
   }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, googleDrive, oneDrive, dropbox, webDav]);
+
+  // Never synced with this provider on this device (no last-synced time yet).
+  const isFirstConnect = !activeService?.lastSynced;
+  const encryptionOff = encryptionOffWording(activeService?.name ?? "", isFirstConnect);
 
   const isAnySyncing = googleDrive.isSyncing || oneDrive.isSyncing || dropbox.isSyncing || webDav.isSyncing;
 
@@ -301,7 +315,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   <h3 className="font-semibold text-lg text-text-primary">{t("Enter your PIN to sync")}</h3>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  {t("Your notes are encrypted, and the key stored in {{provider}} has changed since this device last checked it. Enter this device's encryption PIN to keep syncing.", { provider: activeService.name })}
+                  {pinRequiredText(activeService.name, isFirstConnect)}
                 </p>
                 <input
                   type="password"
@@ -328,14 +342,14 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
               <div className="flex flex-col gap-4 py-2 border rounded-md p-4 bg-muted/50">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-warning" />
-                  <h3 className="font-semibold text-lg text-text-primary">{t("Encryption was turned off on another device")}</h3>
+                  <h3 className="font-semibold text-lg text-text-primary">{encryptionOff.title}</h3>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  {t("The copy in {{provider}} is no longer protected by a PIN. Encryption applies to all your synced devices together, so choose one setting for all of them:", { provider: activeService.name })}
+                  {encryptionOff.explanation}
                 </p>
                 <ul className="text-sm text-muted-foreground list-disc ps-5 space-y-1">
-                  <li><Rich text={t("<b>Turn off here too:</b> this device stops using a PIN, like the other one.")} tags={{ b: (text) => <strong>{text}</strong> }} /></li>
-                  <li><Rich text={t("<b>Turn back on for all devices:</b> the cloud copy is protected with this device's PIN again. Your other devices will ask for it on their next sync.")} tags={{ b: (text) => <strong>{text}</strong> }} /></li>
+                  <li><Rich text={encryptionOff.turnOffHere} tags={{ b: (text) => <strong>{text}</strong> }} /></li>
+                  <li><Rich text={encryptionOff.turnOnForAll} tags={{ b: (text) => <strong>{text}</strong> }} /></li>
                 </ul>
                 {!getSessionPin() && (
                   <input
@@ -356,7 +370,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   </Button>
                   <Button onClick={reEnableForAllDevices} disabled={isAnySyncing}>
                     {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                    {t("Turn Encryption Back On for All Devices")}
+                    {encryptionOff.turnOnForAllButton}
                   </Button>
                   <Button variant="ghost" onClick={() => setConflictData(null)} disabled={isAnySyncing}>
                     {t("Cancel")}
