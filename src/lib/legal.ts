@@ -25,7 +25,7 @@ export interface LegalDoc {
 export const PRIVACY_POLICY: LegalDoc = {
   id: "privacy",
   title: "Privacy Policy",
-  updated: "13 December 2026",
+  updated: "16 December 2026",
   intro:
     "Open Keep (\"we\", \"us\") is a free, open-source note-taking app for Android, iPhone and iPad, Windows and the web (app.openkeep.net), made by Jack Barker Apps in the United Kingdom. This policy explains what data the app and its websites handle, and your rights under UK GDPR, EU GDPR and the CCPA/CPRA.",
   sections: [
@@ -49,7 +49,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       title: "Optional cloud sync",
       body: [
         "You can choose to sync notes with Dropbox, Google Drive, OneDrive or a WebDAV server (such as Nextcloud). If you have set a PIN, notes are encrypted on your device before upload. They go straight from your device to the provider you choose. Your sign-in for that provider stays on your device.",
-        "For Google Drive, sign-in codes and token refreshes pass through our server (Supabase) so they can be exchanged with Google; they are not stored. The provider's own privacy policy applies to files stored with it. You can delete cloud data by removing the Open Keep folder from your storage. We, not the storage provider, are responsible for the privacy, security and integrity of the data Open Keep collects or accesses through your cloud storage.",
+        "For Google Drive, and for OneDrive in the web app, sign-in codes and token refreshes pass through our server (Supabase) so they can be exchanged with Google or Microsoft; they are not stored. The provider's own privacy policy applies to files stored with it. You can delete cloud data by removing the Open Keep folder from your storage. We, not the storage provider, are responsible for the privacy, security and integrity of the data Open Keep collects or accesses through your cloud storage.",
       ],
     },
     {
@@ -98,7 +98,7 @@ export const PRIVACY_POLICY: LegalDoc = {
     {
       title: "Who we share data with",
       body: [
-        "We never sell data or share it for anyone else's own use. These providers process it only to run Open Keep: Supabase (anonymous ID, feedback and the Google Drive sign-in exchange), Sentry (error reports), Vercel (web app hosting and page views), GitHub (Windows app updates), SiteGround and Google Analytics (openkeep.net only), and Dropbox, Google Drive and Microsoft OneDrive (only if you choose them for sync). All data is sent over encrypted (HTTPS) connections.",
+        "We never sell data or share it for anyone else's own use. These providers process it only to run Open Keep: Supabase (anonymous ID, feedback and the Google Drive and OneDrive sign-in exchanges), Sentry (error reports), Vercel (web app hosting and page views), GitHub (Windows app updates), SiteGround and Google Analytics (openkeep.net only), and Dropbox, Google Drive and Microsoft OneDrive (only if you choose them for sync). All data is sent over encrypted (HTTPS) connections.",
       ],
     },
     {

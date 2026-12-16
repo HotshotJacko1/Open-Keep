@@ -3,7 +3,8 @@
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { t } from "@/i18n";
 import { usesAppSignInRedirect } from "@/lib/platform";
-import { setupOneDriveOAuthRedirect } from "@/lib/one-drive-oauth";
+import { completeOneDriveWebRedirect, setupOneDriveOAuthRedirect } from "@/lib/one-drive-oauth";
+import { classifyOneDriveError, hasOneDriveWebSignIn } from "@/lib/one-drive-web-auth";
 import type { SyncResult } from "@/lib/note-storage";
 import { runCloudSync, runOAuthSuccessSync, ForceResolution, clearKeepLocalPending } from "@/lib/cloud-sync-runner";
 import { useCloudSyncState, useLastSynced } from "@/lib/cloud-sync-state";
@@ -43,6 +44,12 @@ export const useOneDrive = () => {
         window.addEventListener("onedrive-oauth-success", handleOAuthSuccess);
 
         const checkExistingAccount = async () => {
+            if (!usesAppSignInRedirect()) {
+                // Web: the return from a OneDrive sign-in, if this page load is one.
+                await completeOneDriveWebRedirect();
+                // Signed in through the web flow: MSAL has nothing to add.
+                if (hasOneDriveWebSignIn()) return;
+            }
             // Native: nothing to restore unless OneDrive was connected. (Web always
             // loads it: MSAL has to process a sign-in redirect in the page URL.)
             if (usesAppSignInRedirect() && !localStorage.getItem("onedrive-user-email")) return;
@@ -84,17 +91,10 @@ export const useOneDrive = () => {
             prepare: async () => (await loadOneDrive()).initOneDrive(),
             checkMasterKey: async () => (await loadOneDrive()).checkOneDriveMasterKey(),
             syncNotes: async (local, options) => (await loadOneDrive()).syncNotesWithOneDrive(local, options),
-            classifyError: (error) => {
-                // MSAL couldn't get a token silently and the interactive fallback failed too.
-                // (Matched by name: importing the class would pull MSAL into the main bundle.)
-                if ((error as Error)?.name === "InteractionRequiredAuthError") return "auth";
-                const message = (error as Error)?.message || "";
-                if (message.startsWith("No active account")) return "auth";
-                // one-drive.ts embeds the Graph status as "Graph API error 401: …" or "… (401): …".
-                if (/(Graph API error |\()401\b/.test(message)) return "auth";
-                if (/(Graph API error |\()403\b/.test(message) && message.includes("accessDenied")) return "permission";
-                return null;
-            },
+            classifyError: classifyOneDriveError,
+            describeError: (error) => (error as Error)?.name === "OneDriveTokenServiceUnavailable"
+                ? t("Couldn't reach OneDrive's sign-in service. Check your connection and try again.")
+                : null,
             onSynced: setLastSynced,
         }, { forceResolution, cloudPayload, providedPin, silent });
 

@@ -638,6 +638,7 @@
   "Clay": "Argile",
   "Chalk": "Craie",
   "Failed to finalize OneDrive login.": "Impossible de finaliser la connexion à OneDrive.",
+  "Couldn't reach OneDrive's sign-in service. Check your connection and try again.": "Impossible de joindre le service de connexion de OneDrive. Vérifiez votre connexion et réessayez.",
   "Too many attempts. Try again in {{count}} minutes._one": "Trop de tentatives. Réessayez dans {{count}} minute.",
   "Too many attempts. Try again in {{count}} minutes._many": "Trop de tentatives. Réessayez dans {{count}} minutes.",
   "Too many attempts. Try again in {{count}} minutes._other": "Trop de tentatives. Réessayez dans {{count}} minutes.",

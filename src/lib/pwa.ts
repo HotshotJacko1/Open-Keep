@@ -12,6 +12,7 @@ import { t } from "@/i18n";
 import { isDesktopApp } from "./platform";
 import { FULL_BUILD_PLAY_URL } from "./build-flavor";
 import { captureWebShare } from "./share-intent";
+import { captureOneDriveWebCallback } from "./one-drive-web-auth";
 
 /** Chrome and Edge's install prompt event (not in TypeScript's DOM types). */
 interface BeforeInstallPromptEvent extends Event {
@@ -149,6 +150,8 @@ export const startPwa = (): void => {
     }
     // The installed app's share target (Android): the shared text becomes a note.
     captureWebShare();
+    // The return from a OneDrive sign-in (/onedrive-auth?code=…), finished by useOneDrive.
+    captureOneDriveWebCallback();
 
     window.addEventListener("beforeinstallprompt", (event) => {
         // Keep it for the Settings button instead of Chrome's own banner on Android.

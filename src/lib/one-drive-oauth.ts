@@ -3,6 +3,7 @@ import { Browser } from "@capacitor/browser";
 import { Capacitor } from "@capacitor/core";
 import { t } from "@/i18n";
 import { isOneDriveOAuthUrl, registerOAuthRedirectHandler } from "@/lib/oauth-redirect";
+import { completeOneDriveWebSignIn, takeOneDriveWebCallback } from "@/lib/one-drive-web-auth";
 import { usesAppSignInRedirect } from "@/lib/platform";
 import { showError, showSuccess } from "@/utils/toast";
 
@@ -50,6 +51,35 @@ const completeOneDriveLogin = async (redirectUrl: string): Promise<void> => {
         }
 
         console.error("OneDrive OAuth redirect error:", error);
+        showError(t("Failed to finalize OneDrive login."));
+    } finally {
+        authInProgress = false;
+    }
+};
+
+const announceSignIn = (username: string): void => {
+    localStorage.setItem("onedrive-user-email", username);
+    window.dispatchEvent(new Event("onedrive-user-updated"));
+    window.dispatchEvent(new CustomEvent("onedrive-oauth-success", { detail: { username } }));
+};
+
+/**
+ * Web: finishes a sign-in whose answer startPwa() caught in the address
+ * (one-drive-web-auth.ts). Does nothing when there isn't one.
+ */
+export const completeOneDriveWebRedirect = async (): Promise<void> => {
+    const callback = takeOneDriveWebCallback();
+    if (!callback) return;
+    authInProgress = true;
+    try {
+        const result = await completeOneDriveWebSignIn(callback);
+        if (!result) return; // Cancelled at Microsoft.
+        // An MSAL sign-in from before the web flow would otherwise still be found at startup.
+        await (await import("@/lib/one-drive")).clearMsalSession();
+        announceSignIn(result.username);
+        showSuccess(t("Connected to {{provider}} as {{account}}", { provider: "OneDrive", account: result.username }));
+    } catch (error) {
+        console.error("OneDrive web sign-in error:", error);
         showError(t("Failed to finalize OneDrive login."));
     } finally {
         authInProgress = false;

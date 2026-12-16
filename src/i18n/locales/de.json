@@ -606,6 +606,7 @@
   "Clay": "Ton",
   "Chalk": "Kreide",
   "Failed to finalize OneDrive login.": "OneDrive-Anmeldung konnte nicht abgeschlossen werden.",
+  "Couldn't reach OneDrive's sign-in service. Check your connection and try again.": "Der Anmeldedienst von OneDrive ist nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.",
   "Too many attempts. Try again in {{count}} minutes._one": "Zu viele Versuche. Versuche es in {{count}} Minute erneut.",
   "Too many attempts. Try again in {{count}} minutes._other": "Zu viele Versuche. Versuche es in {{count}} Minuten erneut.",
   "Too many attempts. Try again in {{count}} seconds._one": "Zu viele Versuche. Versuche es in {{count}} Sekunde erneut.",

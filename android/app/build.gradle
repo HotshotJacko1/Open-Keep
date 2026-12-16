@@ -10,8 +10,8 @@ android {
         applicationId "com.jackbarkerapps.openkeep"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 72
-        versionName "6.4.5"
+        versionCode 73
+        versionName "6.4.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -129,7 +129,7 @@ dependencies {
     // 4.18.0 and 4.19.0 set minCompileSdk=37 (needs AGP 9.1+ and compileSdk 37);
     // 4.19.1 onwards need compileSdk 36 again. Check the AAR's minCompileSdk before
     // bumping, and stay on 4.x: 5.0 changes the on-disk format.
-    implementation "net.zetetic:sqlcipher-android:4.21.0"
+    implementation "net.zetetic:sqlcipher-android:4.22.0"
     implementation "androidx.sqlite:sqlite:2.7.1"
     implementation "androidx.security:security-crypto:1.1.0"
 

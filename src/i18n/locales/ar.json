@@ -734,6 +734,7 @@
   "Clay": "طيني",
   "Chalk": "طباشيري",
   "Failed to finalize OneDrive login.": "تعذّر إكمال تسجيل الدخول إلى OneDrive.",
+  "Couldn't reach OneDrive's sign-in service. Check your connection and try again.": "تعذّر الوصول إلى خدمة تسجيل الدخول في OneDrive. تحقّق من اتصالك وحاول مرة أخرى.",
   "Too many attempts. Try again in {{count}} minutes._zero": "محاولات كثيرة جدًا. حاول مجددًا بعد قليل.",
   "Too many attempts. Try again in {{count}} minutes._one": "محاولات كثيرة جدًا. حاول مجددًا بعد دقيقة واحدة.",
   "Too many attempts. Try again in {{count}} minutes._two": "محاولات كثيرة جدًا. حاول مجددًا بعد دقيقتين.",
