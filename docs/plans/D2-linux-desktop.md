@@ -189,7 +189,15 @@ Chrome Remote Desktop:
   merged, and turned encryption on; new notes, an edit and a move to the Bin
   went both ways, as did notes made on both before either synced. Every
   `notes.json` write was conditional (`If-Match`) and unchanged syncs
-  uploaded nothing. Dropbox, OneDrive and Google Drive sign-in not tried.
+  uploaded nothing.
+- Sign-in, run as a normal desktop app (Firefox the default browser): Google
+  Drive came back to the 127.0.0.1 listener; Dropbox and OneDrive came back
+  as `openkeep://` links, which Firefox handed to a second process that passed
+  them on and exited. Each then read the account's existing (real) cloud copy
+  and stopped at its conflict prompt, which was cancelled, so uploads to
+  these three were not tried (they use the same requests as on Windows).
+  Firefox asks once before opening an `openkeep://` link; the first Dropbox
+  try stopped there.
 - Check for updates says up to date (the release's `latest.json` has no Linux
   entry yet, and that isn't an error).
 
