@@ -1,6 +1,6 @@
 # D2 — Linux desktop app
 
-Status: phases 1 and 2 done (2026-12-16); the CI AppImage was tried on Linux
+Status: released in 6.5.0 (2026-12-16), phases 1 to 3 done; the CI AppImage was tried on Linux
 Mint 22.3 XFCE and the CI .deb on Ubuntu 26.04 GNOME (Wayland) (see "Tried on
 Linux Mint" and "Tried on Ubuntu"). Not tried yet: KDE, Fedora and the .rpm,
 GNOME on X11 (Ubuntu 26.04 has no X11 session), a real update. Decisions

@@ -1,6 +1,6 @@
 # App PIN and encryption password: splitting the PIN without losing a note
 
-**Status:** Built on branch `encryption-password` (2026-12-16), not yet released; device tests run on web and Android (§12). §4.4's fixes are on `main` · **Written:** 2026-12-16 · Part of [open-keep-cloud.md](open-keep-cloud.md) §6.1
+**Status:** Released in 6.5.0 (2026-12-16); device tests run on web and Android before release (§12). §4.4's fixes are on `main` · **Written:** 2026-12-16 · Part of [open-keep-cloud.md](open-keep-cloud.md) §6.1
 
 **The rule above every other:** no user loses a note, in any mix of app versions, platforms and providers. Thousands of people sync encrypted notes today, and phones, F-Droid, iOS and the Windows and Linux apps update weeks apart, while the web app updates within a day. So mixed versions on one account are certain, not an edge case.
 
