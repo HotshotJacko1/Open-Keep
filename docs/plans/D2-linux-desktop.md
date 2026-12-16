@@ -183,6 +183,13 @@ Chrome Remote Desktop:
 - `OpenKeep.AppImage --mcp` reads the token from the keyring, and an AI tool
   listed the notes once "Let AI read notes" was on (the app finds a new relay
   within 30 s).
+- WebDAV sync between two copies (the second with its own data folders and
+  D-Bus session, so its own "device"), against a local test server: the
+  cloud files are encrypted; the second copy asked for the first one's PIN,
+  merged, and turned encryption on; new notes, an edit and a move to the Bin
+  went both ways, as did notes made on both before either synced. Every
+  `notes.json` write was conditional (`If-Match`) and unchanged syncs
+  uploaded nothing. Dropbox, OneDrive and Google Drive sign-in not tried.
 - Check for updates says up to date (the release's `latest.json` has no Linux
   entry yet, and that isn't an error).
 
