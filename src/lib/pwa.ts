@@ -53,13 +53,27 @@ const isMacSafari = (): boolean => {
 
 const isWindows = (): boolean => /Windows NT/.test(navigator.userAgent);
 
+/** A Linux desktop (phones are ruled out first). Chromebooks say "CrOS" and have no Linux app. */
+const isLinuxDesktop = (): boolean => /Linux|X11/.test(navigator.userAgent) && !/CrOS/.test(navigator.userAgent);
+
 /** The Windows app's installer, always the latest release (same link as the README). */
 export const WINDOWS_APP_URL =
     "https://github.com/HotshotJacko1/Open-Keep/releases/latest/download/OpenKeep-windows-x64-setup.exe";
 
+/** The README's Linux steps: which package for which distribution, and the terminal commands. */
+export const LINUX_APP_URL = "https://github.com/HotshotJacko1/Open-Keep#install-on-linux";
+
+/** The desktop app for this computer, if there is one. */
+export type DesktopApp = "windows" | "linux";
+
+const desktopAppHere = (): DesktopApp | undefined =>
+    isWindows() ? "windows" : isLinuxDesktop() ? "linux" : undefined;
+
+export const DESKTOP_APP_URL: Record<DesktopApp, string> = { windows: WINDOWS_APP_URL, linux: LINUX_APP_URL };
+
 export type InstallOption = {
-    /** Windows: the Windows app comes first, with its encrypted storage and AI tool access. */
-    windowsApp: boolean;
+    /** Windows and Linux: the desktop app comes first, with its encrypted storage and AI tool access. */
+    desktopApp?: DesktopApp;
     /** Chrome and Edge's install prompt, when the browser offered one. */
     install?: () => Promise<void>;
     /** Safari on a Mac: show the File → Add to Dock steps. */
@@ -70,9 +84,10 @@ export type InstallOption = {
 export const getInstallOption = (): InstallOption | null => {
     if (!isBrowserTab() || isRunningInstalled() || isMobileDevice()) return null;
     const install = installPrompt ? promptInstall : undefined;
-    if (isWindows()) return { windowsApp: true, install, safari: false };
-    if (install) return { windowsApp: false, install, safari: false };
-    if (isMacSafari()) return { windowsApp: false, safari: true };
+    const desktopApp = desktopAppHere();
+    if (desktopApp) return { desktopApp, install, safari: false };
+    if (install) return { install, safari: false };
+    if (isMacSafari()) return { safari: true };
     return null;
 };
 
@@ -83,8 +98,8 @@ export const APP_STORE_URL = "https://apps.apple.com/gb/app/open-keep/id67758573
  * in the phone and desktop apps, and when already running installed.
  */
 export type InstallHelp =
-    /** Windows: the Windows app first, the web app (when the browser offers it) second. */
-    | { kind: "windows"; install?: () => Promise<void> }
+    /** Windows and Linux: the desktop app first, the web app (when the browser offers it) second. */
+    | { kind: "windows" | "linux"; install?: () => Promise<void> }
     /** Chrome or Edge, with their install prompt ready. */
     | { kind: "prompt"; install: () => Promise<void> }
     /** Chrome or Edge without a prompt: not offered yet, or already installed. */
@@ -103,7 +118,8 @@ export const getInstallHelp = (): InstallHelp | null => {
             : { kind: "phone", store: "app-store", storeUrl: APP_STORE_URL };
     }
     const install = installPrompt ? promptInstall : undefined;
-    if (isWindows()) return { kind: "windows", install };
+    const desktopApp = desktopAppHere();
+    if (desktopApp) return { kind: desktopApp, install };
     if (install) return { kind: "prompt", install };
     if (isMacSafari()) return { kind: "safari" };
     if (/Firefox\//.test(ua)) return { kind: "firefox" };

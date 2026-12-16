@@ -216,9 +216,11 @@ through Remote Desktop while dragging the scrollbar did; check it on a local
 desktop.
 
 Moved to phase 3, so nothing points people at a Linux app before it's
-released: the browser install offer (`pwa.ts`, `InstallAppDialog.tsx`), the
-WebDAV form's "Android, iOS and Windows apps" sentence. The privacy policy
-and terms now cover the Linux app (`legal.ts`).
+released, and now done: the browser install offer (`pwa.ts`,
+`InstallAppDialog.tsx`, `InstallAppSettings.tsx`: Linux desktop browsers get
+"Get the Linux App", which opens the README's "Install on Linux"), the WebDAV
+form's sentence ("The phone and desktop apps..."), the privacy policy and
+terms (`legal.ts`), the README and the changelog.
 
 ### Tried on Ubuntu (2026-12-16)
 
