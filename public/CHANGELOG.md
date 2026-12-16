@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.5.0] - 2026-12-16
+
+### Added
+- Encryption now uses a password, separate from your PIN.
+- Change your encryption password in Settings.
+- "Start over" when nobody remembers the encryption password.
+- Notice when another device still syncs with an older version.
+
+### Changed
+- Your existing PIN becomes your encryption password.
+- New App Lock PINs are 4 digits.
+- "Forgot PIN?" now keeps your notes in the cloud.
+- Stronger protection for the encryption key stored in your cloud.
+
+### Fixed
+- Google Drive: an interrupted sync no longer leaves notes unreadable.
+- "Keep Cloud Data" restores your notes if the sync fails.
+
 ## [6.4.6] - 2026-12-16
 
 ### Fixed
