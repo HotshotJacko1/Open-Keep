@@ -160,6 +160,28 @@ describe("C1-20: a failed merge doesn't lose local notes", () => {
     });
 });
 
+describe("a failed \"Use cloud\" doesn't lose local notes", () => {
+    it("puts local notes back when the download fails after the wipe", async () => {
+        db.set("a", note("a"));
+        db.set("b", note("b"));
+        const result = await runCloudSync(adapter(emptyRemote(), { fail: true }), { forceResolution: "cloud", cloudPayload: "cloud-key" });
+        expect(result.status).toBe("error");
+        expect(keys.wipes).toBe(1);
+        expect([...db.keys()].sort()).toEqual(["a", "b"]);
+    });
+
+    it("puts local notes back when the cloud key doesn't open the cloud notes", async () => {
+        db.set("a", note("a"));
+        const undecryptable: Adapter = {
+            ...adapter(emptyRemote()),
+            syncNotes: async () => { throw new Error("Decryption failed"); },
+        };
+        const result = await runCloudSync(undecryptable, { forceResolution: "cloud", cloudPayload: "cloud-key" });
+        expect(result).toMatchObject({ status: "conflict", reason: "key_mismatch" });
+        expect([...db.keys()]).toEqual(["a"]);
+    });
+});
+
 describe("C1-29: the restore safety net covers the write-back and a failing prepare", () => {
     it("puts local notes back when a write-back save fails after a wiping merge", async () => {
         keys.verifyMatch = false;

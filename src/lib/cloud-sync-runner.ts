@@ -124,7 +124,7 @@ export const clearKeepLocalPending = (provider?: CloudSyncProvider): void => {
 };
 
 /**
- * Local notes a failed "merge" couldn't put back after its wipe (C1-20). Kept for
+ * Local notes a failed "merge" or "Use cloud" couldn't put back after its wipe (C1-20). Kept for
  * the rest of the session so the next sync attempt can save them before reading
  * local notes. An app kill still loses them; only a persisted snapshot would fix
  * that, and on web it would be plaintext (C1-21).
@@ -143,11 +143,11 @@ const restoreLocalNotes = async (notes: Note[], logTag: string): Promise<boolean
             if (existing && existing.updatedAt >= note.updatedAt) continue;
             await saveNote(note, { skipLimits: true });
         }
-        console.log(`${logTag} Restored ${notes.length} local notes after a failed merge`);
+        console.log(`${logTag} Restored ${notes.length} local notes after a failed sync`);
         window.dispatchEvent(new Event("notes-updated"));
         return true;
     } catch (error) {
-        console.error(`${logTag} Could not restore local notes after a failed merge`, error);
+        console.error(`${logTag} Could not restore local notes after a failed sync`, error);
         return false;
     }
 };
@@ -172,7 +172,7 @@ export const runCloudSync = async (
 ): Promise<SyncResult> => {
     const logTag = `[${adapter.label} Sync]`;
     setCloudSyncState(adapter.provider, true);
-    // Set while a "merge" may have wiped the local DB: the local notes to put back if the sync fails.
+    // Set while a "merge" or "Use cloud" may have wiped the local DB: the local notes to put back if the sync fails.
     let restoreOnFailure: Note[] | null = null;
     try {
         // Before prepare: putting notes back is purely local, so it mustn't wait on a
@@ -218,7 +218,9 @@ export const runCloudSync = async (
         if (forceResolution) {
             if (pin === null) return pinRequired(cloudPayload ?? "");
             // Set before the import: importMasterKey can throw after the wipe has run.
-            if (forceResolution === "merge") restoreOnFailure = localNotes;
+            // "Use cloud" too: it wipes before the cloud notes have been read, so a cloud key
+            // that doesn't open them (or a failed download) would otherwise leave nothing here.
+            if (forceResolution === "merge" || forceResolution === "cloud") restoreOnFailure = localNotes;
             const keyImport = await resolveCloudKeyImport(forceResolution, cloudPayload, pin, providedPin);
             if (keyImport.ok === true && !keyImport.wiped) restoreOnFailure = null;
             if (keyImport.ok === false) {
@@ -432,7 +434,7 @@ export const runCloudSync = async (
         return { status: "success" };
     } catch (error) {
         if (restoreOnFailure && restoreOnFailure.length > 0) {
-            // A "merge" wiped the local DB and the sync then failed: put the local
+            // A "merge" or "Use cloud" wiped the local DB and the sync then failed: put the local
             // notes back, under whichever key the DB now has.
             if (!(await restoreLocalNotes(restoreOnFailure, logTag))) {
                 unrestoredNotes = restoreOnFailure;

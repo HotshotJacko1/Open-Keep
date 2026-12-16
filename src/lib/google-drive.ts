@@ -478,12 +478,11 @@ export const syncNotesWithDrive = async (
             throw new Error("Refusing to overwrite cloud with an empty local set");
         }
 
-        if (masterKeyPayload) {
-            await uploadMasterKey(folderId, masterKeyPayload, keyFileId);
-        }
-
         // If Keep Local, ignore remote notes entirely
         if (forceResolution === "local") {
+            if (masterKeyPayload) {
+                await uploadMasterKey(folderId, masterKeyPayload, keyFileId);
+            }
             await uploadNotes(folderId, local, fileId);
             return takeSide(local);
         }
@@ -509,6 +508,14 @@ export const syncNotesWithDrive = async (
         }
 
         const merged = mergeSyncData({ local, remote: remote.data, lastSyncStartedAt, now: Date.now(), logTag: "[Google Drive Sync]" });
+
+        // Only once the cloud notes have been read with this device's key, as Dropbox,
+        // OneDrive and WebDAV do. Uploaded first, a device holding a different key left
+        // the cloud with a key that no longer opens the notes when the download then
+        // failed, and another device choosing "Use cloud" would import it.
+        if (masterKeyPayload) {
+            await uploadMasterKey(folderId, masterKeyPayload, keyFileId);
+        }
 
         // Upload merged data, unless the cloud already holds exactly this
         if (fileId && isCloudCopyCurrent(merged, remote)) {

@@ -199,3 +199,36 @@ describe.each(providers)("$name: the cloud copy after turning encryption on", ({
         expect(readableInCloud()).toBe(false);
     });
 });
+
+// A device whose key can't open the cloud notes must leave the cloud key alone.
+// Google Drive used to upload its key first, so the cloud ended up with a key that
+// no longer opened the notes, and another device choosing "Use cloud" imported it.
+describe.each(providers)("$name: a key that can't open the cloud notes", ({ connect }) => {
+    let sync: Sync;
+
+    beforeEach(async () => {
+        localStorage.clear();
+        cloud.files.clear();
+        cloud.notesWrites = 0;
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        sync = await connect();
+    });
+
+    it("isn't uploaded when the cloud notes can't be read", async () => {
+        setEncryption(true);
+        cloud.files.set("notes.json", "%%% locked under another key %%%");
+        cloud.files.set("encrypted_master_key.json", "their-key");
+
+        await expect(sync(local, { masterKeyPayload: "my-key", lastSyncStartedAt: null })).rejects.toThrow();
+
+        expect(cloud.files.get("encrypted_master_key.json")).toBe("their-key");
+        expect(cloud.files.get("notes.json")).toBe("%%% locked under another key %%%");
+    });
+
+    it("is uploaded once the cloud notes have been read", async () => {
+        setEncryption(true);
+        await sync(local, { masterKeyPayload: "my-key", lastSyncStartedAt: null });
+        expect(cloud.files.get("encrypted_master_key.json")).toContain("my-key");
+    });
+});
