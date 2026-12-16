@@ -22,13 +22,19 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      linux_tag:
+        description: "Only build the Linux packages for this existing release tag (e.g. v6.5.0) and add them to it"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   build-and-release:
+    if: ${{ !inputs.linux_tag }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -108,6 +114,7 @@ jobs:
   # reproducible build compares against those). The installer is not
   # code-signed yet, so Windows SmartScreen warns on first run.
   windows-desktop:
+    if: ${{ !inputs.linux_tag }}
     needs: build-and-release
     runs-on: windows-latest
     steps:
@@ -256,11 +263,18 @@ jobs:
   # looks for linux-x86_64-<appimage|deb|rpm> first, so each install updates
   # with its own format. Built on Ubuntu 22.04, which sets the oldest glibc the
   # AppImage runs on. Same Sentry and update-signing secrets as Windows.
+  # Run on its own (workflow_dispatch with linux_tag) to add Linux packages to a
+  # release whose Linux job failed: it builds that tag's source.
   linux-desktop:
     needs: windows-desktop
+    if: ${{ !cancelled() && (needs.windows-desktop.result == 'success' || inputs.linux_tag) }}
     runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ inputs.linux_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.linux_tag || github.ref }}
 
       - name: Install system libraries
         run: |
@@ -320,11 +334,11 @@ jobs:
             echo "No update signatures: latest.json left as it is."
             exit 0
           fi
-          if ! gh release download "$GITHUB_REF_NAME" --pattern latest.json --clobber; then
+          if ! gh release download "$TAG" --pattern latest.json --clobber; then
             echo "::warning::The release has no latest.json (the Windows job didn't sign its installer), so Linux apps won't be offered this release."
             exit 0
           fi
-          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           node -e '
             const fs = require("fs");
             const [base, dir] = process.argv.slice(1);
@@ -339,7 +353,8 @@ jobs:
               "linux-x86_64-appimage": appimage,
               "linux-x86_64-deb": { signature: sig(["deb", ".deb"]), url: `${base}/OpenKeep-linux-amd64.deb` },
               "linux-x86_64-rpm": { signature: sig(["rpm", ".rpm"]), url: `${base}/OpenKeep-linux-x86_64.rpm` },
-              // For an updater that doesn't know its format.
+              // For an updater that does not know its format. (No apostrophes in
+              // this script: it is inside a single-quoted shell string.)
               "linux-x86_64": appimage,
             });
             fs.writeFileSync("latest.json", JSON.stringify(latest, null, 2));
@@ -352,4 +367,4 @@ jobs:
         run: |
           FILES="OpenKeep-linux-x86_64.AppImage OpenKeep-linux-amd64.deb OpenKeep-linux-x86_64.rpm"
           [ -f latest.json ] && FILES="$FILES latest.json"
-          gh release upload "$GITHUB_REF_NAME" $FILES --clobber
+          gh release upload "$TAG" $FILES --clobber
