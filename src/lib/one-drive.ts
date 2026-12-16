@@ -8,6 +8,7 @@ import { encryptData, decryptData } from "@/lib/note-storage";
 import { isCloudCopyCurrent, parseSyncData, serializeSyncData, type CloudNotes } from "@/lib/sync-data";
 import { emptySyncData, mergeSyncData, takeSide, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { normalizeCloudMasterKeyPayload } from "@/lib/cloud-master-key";
+import { V2_KEY_FILE_NAME } from "@/lib/cloud-key-v2";
 import { isDesktopApp, openInSystemBrowser, usesAppSignInRedirect } from "@/lib/platform";
 import { keepMsalCacheKeyInApp } from "@/lib/msal-cache-key";
 
@@ -350,6 +351,37 @@ export const checkOneDriveMasterKey = async (): Promise<{ exists: boolean, fileI
     return { exists: true, fileId, payload };
 };
 
+const v2KeyPath = `${GRAPH_ENDPOINT}/me/drive/special/approot:/${V2_KEY_FILE_NAME}`;
+
+/** The encryption password's key file as stored, or null when there is none. */
+export const checkOneDriveMasterKeyV2 = async (): Promise<string | null> => {
+    const accessToken = await getGraphAccessToken();
+    const response = await fetch(`${v2KeyPath}:/content`, {
+        headers: { Authorization: `Bearer ${accessToken}` }
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`Failed to download the OneDrive key file (${response.status}): ${detail}`);
+    }
+    return await response.text();
+};
+
+const writeMasterKeyV2 = async (file: string | null) => {
+    const accessToken = await getGraphAccessToken();
+    const response = file === null
+        ? await fetch(v2KeyPath, { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } })
+        : await fetch(`${v2KeyPath}:/content`, {
+            method: "PUT",
+            headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+            body: file,
+        });
+    if (!response.ok && !(file === null && response.status === 404)) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`Failed to write the OneDrive key file (${response.status}): ${detail}`);
+    }
+};
+
 const downloadMasterKey = async (fileId: string): Promise<string | null> => {
     const accessToken = await getGraphAccessToken();
     const response = await fetch(`${GRAPH_ENDPOINT}/me/drive/items/${fileId}/content`, {
@@ -455,7 +487,7 @@ const uploadMasterKey = async (payload: string, fileId: string | null) => {
 
 export const syncNotesWithOneDrive = async (
     local: SyncData,
-    { masterKeyPayload, forceResolution, lastSyncStartedAt }: SyncNotesOptions
+    { masterKeyPayload, masterKeyV2, forceResolution, lastSyncStartedAt }: SyncNotesOptions
 ): Promise<SyncMergeResult> => {
     let folderId = await findFolder();
     if (!folderId) {
@@ -473,6 +505,7 @@ export const syncNotesWithOneDrive = async (
             const keyFileId = await findKeyFile(folderId);
             await uploadMasterKey(masterKeyPayload, keyFileId);
         }
+        if (masterKeyV2 !== undefined) await writeMasterKeyV2(masterKeyV2);
         await uploadNotes(folderId, local, fileId);
         return takeSide(local);
     }
@@ -500,13 +533,14 @@ export const syncNotesWithOneDrive = async (
         const keyFileId = await findKeyFile(folderId);
         await uploadMasterKey(masterKeyPayload, keyFileId);
     }
+    if (masterKeyV2 !== undefined) await writeMasterKeyV2(masterKeyV2);
     if (fileId && isCloudCopyCurrent(merged, remote)) {
         console.log("[OneDrive Sync] Cloud already up to date, skipping upload");
     } else {
         await uploadNotes(folderId, merged, fileId);
     }
 
-    return merged;
+    return { ...merged, remoteFormatVersion: remote.data.formatVersion };
 };
 
 const silentAccessToken = async (): Promise<string | null> => {
@@ -526,7 +560,7 @@ export const deleteRemoteData = async (): Promise<void> => {
     const accessToken = await silentAccessToken();
     if (!accessToken) return;
 
-    for (const name of [NOTES_FILE_NAME, ENCRYPTED_KEY_FILE_NAME]) {
+    for (const name of [NOTES_FILE_NAME, ENCRYPTED_KEY_FILE_NAME, V2_KEY_FILE_NAME]) {
         const response = await fetch(`${GRAPH_ENDPOINT}/me/drive/special/approot:/${name}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${accessToken}` },

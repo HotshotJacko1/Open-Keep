@@ -90,6 +90,7 @@ export const useOneDrive = () => {
             permissionMessage: t("OneDrive denied Open Keep access to its folder. Disconnect OneDrive in Settings, then reconnect and allow access."),
             prepare: async () => (await loadOneDrive()).initOneDrive(),
             checkMasterKey: async () => (await loadOneDrive()).checkOneDriveMasterKey(),
+            checkMasterKeyV2: async () => (await loadOneDrive()).checkOneDriveMasterKeyV2(),
             syncNotes: async (local, options) => (await loadOneDrive()).syncNotesWithOneDrive(local, options),
             classifyError: classifyOneDriveError,
             describeError: (error) => (error as Error)?.name === "OneDriveTokenServiceUnavailable"

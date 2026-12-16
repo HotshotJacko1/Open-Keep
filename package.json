@@ -83,6 +83,7 @@
     "dompurify": "^3.5.1",
     "dropbox": "^10.66.0",
     "file-saver": "^2.0.5",
+    "hash-wasm": "4.13.0",
     "i18next": "^27.2.12",
     "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",

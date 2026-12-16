@@ -25,12 +25,15 @@ import {
   APP_LOCK_CHANGED_EVENT,
   getSessionPin,
   isAppLockEnabled,
-  isEncryptionEnabled,
+  isPinKeyEnabled,
   migrateLegacyPins,
+  PIN_KEY_ENABLED_KEY,
   setAppLockPin,
   setEncryptionEnabled,
+  setPinKeyEnabled,
   setSessionPin,
 } from "./lib/pin";
+import { isV2Migrated } from "./lib/cloud-key-v2";
 import { upgradeLegacyNativeKey } from "./lib/encryption-pin";
 import { syncImageEncryption } from "./lib/image-storage";
 import { shouldRelock } from "./lib/app-relock";
@@ -137,7 +140,7 @@ const App = () => {
   useEffect(() => {
     const handleUnverified = () => {
       setRelocked(false);
-      if (!isEncryptionEnabled() && !isAppLockEnabled()) {
+      if (!isPinKeyEnabled() && !isAppLockEnabled()) {
         void reopenWithoutPin();
         return;
       }
@@ -165,7 +168,8 @@ const App = () => {
       try {
         // Converts the cleartext PIN keys from <= 5.0.5 before anything reads PIN state.
         const { legacyEncryptionPin } = await migrateLegacyPins();
-        const encryptionOn = isEncryptionEnabled();
+        // Whether the PIN unlocks the key (encryption before the split, App Lock after it).
+        const encryptionOn = isPinKeyEnabled();
         const isLockEnabled = isAppLockEnabled();
 
         if (isNative) {
@@ -246,13 +250,16 @@ const App = () => {
     } catch (e) {
       console.error("Unlock failed", e);
     }
-    // An enable/disable interrupted at the wrong moment leaves the flag on over a
+    // Setting a PIN on the key, interrupted at the wrong moment, leaves the flag on over a
     // key wrapped under the empty PIN (see encryption-pin.ts). If the key opens
     // with no PIN, it wasn't protected anyway: repair the flag and let them in,
     // keeping App Lock on with the PIN they just typed.
     try {
       await initializeDatabase("");
-      setEncryptionEnabled(false);
+      // Before the split, this was an interrupted "turn encryption on": it never got
+      // a password, so encryption goes off, as it did then.
+      if (localStorage.getItem(PIN_KEY_ENABLED_KEY) === null && !isV2Migrated()) setEncryptionEnabled(false);
+      setPinKeyEnabled(false);
       if (isAppLockEnabled()) await setAppLockPin(pin);
       setAppState('ready');
       return true;
@@ -267,7 +274,7 @@ const App = () => {
   // Deliberately not handleUnlock: native initialize() resets the open database,
   // and closes it on a wrong PIN, which would pull it out from under the widgets.
   const handleRelockUnlock = async (pin?: string): Promise<boolean> => {
-    if (isEncryptionEnabled()) {
+    if (isPinKeyEnabled()) {
       if (!pin || !(await verifyEncryptionPin(pin))) return false;
       setSessionPin(pin);
     }
@@ -324,7 +331,7 @@ const App = () => {
         <LockScreen
           onUnlock={async (pin) => {
             if (relocked) return handleRelockUnlock(pin);
-            if (isEncryptionEnabled()) {
+            if (isPinKeyEnabled()) {
               return handleUnlock(pin);
             } else {
               // Encryption disabled (transparent/empty PIN database):
@@ -340,7 +347,7 @@ const App = () => {
               }
             }
           }}
-          isEncryptionEnabled={isEncryptionEnabled()}
+          isEncryptionEnabled={isPinKeyEnabled()}
           onReset={handleReset}
         />
       )}

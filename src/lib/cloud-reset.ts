@@ -28,6 +28,23 @@ export const deleteAllRemoteData = async (): Promise<void> => {
     });
 };
 
+export type CloudProviderName = "Google Drive" | "Dropbox" | "OneDrive" | "WebDAV";
+
+/**
+ * Deletes the app's files (notes and both key files) from one provider, for
+ * "Start over" in the sync dialog. Throws if it fails, so nothing is synced over
+ * a half-deleted folder.
+ */
+export const deleteProviderData = async (provider: CloudProviderName): Promise<void> => {
+    const remove = {
+        "Google Drive": deleteGoogleDriveData,
+        Dropbox: deleteDropboxData,
+        OneDrive: deleteOneDriveData,
+        WebDAV: deleteWebDavData,
+    }[provider];
+    await remove();
+};
+
 /**
  * Forgets every cloud sign-in on this device, as each provider's disconnect()
  * does, without the hooks or their toasts. Used by the "Forgot PIN" reset

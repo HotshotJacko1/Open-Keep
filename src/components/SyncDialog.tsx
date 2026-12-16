@@ -22,9 +22,12 @@ import { FULL_BUILD_PLAY_URL, FULL_BUILD_GITHUB_URL, areOAuthSyncProvidersAvaila
 import { Loader2, Server, ArrowLeft, AlertCircle, Check } from "lucide-react";
 import { GoogleDriveIcon, OneDriveIcon, DropboxIcon } from "@/components/icons/SyncProviderIcons";
 import { showSuccess, showError } from "@/utils/toast";
-import { loadNotes, verifyEncryptionPin, type SyncConflictReason, type SyncResult } from "@/lib/note-storage";
+import { loadNotes, type SyncConflictReason, type SyncResult } from "@/lib/note-storage";
 import { disableEncryption } from "@/lib/encryption-pin";
-import { getSessionPin, isEncryptionEnabled, setCloudKeyCache, setCloudKeyPushPending, setSessionPin } from "@/lib/pin";
+import { isEncryptionEnabled, setCloudKeyCache, setCloudKeyPushPending } from "@/lib/pin";
+import { getOwnV2File, setV2Push } from "@/lib/cloud-key-v2";
+import { deleteProviderData, type CloudProviderName } from "@/lib/cloud-reset";
+import { hasRecentOldWriter } from "@/lib/sync-data";
 import { useBackToClose } from "@/hooks/use-back-to-close";
 import { encryptionOffWording, pinRequiredText } from "@/lib/sync-conflict-wording";
 
@@ -50,6 +53,9 @@ const formatLastSynced = (stored: string): string => {
   return date.toLocaleString(dateLocale(), { dateStyle: "medium", timeStyle: "short" });
 };
 
+/** Typed to confirm "Start over". English in every language, like the app's other typed confirmations. */
+const START_OVER_WORD = "DELETE";
+
 const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
   const googleDrive = useGoogleDrive();
   const oneDrive = useOneDrive();
@@ -59,15 +65,17 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
 
   const [conflictData, setConflictData] = useState<{ activeService: SyncService, cloudPayload: string, reason?: SyncConflictReason } | null>(null);
   const [providedPin, setProvidedPin] = useState("");
-  // The PIN field belongs to one kind of conflict: "Enter your PIN to sync" asks for
-  // this device's PIN, a key mismatch for the other device's. Start it empty whenever
-  // the kind changes or the panel closes, so one is never offered as the other.
+  // The field belongs to one kind of conflict: "Enter your PIN to sync" asks for
+  // this device's PIN, a key mismatch for the encryption password. Start it empty
+  // whenever the kind changes or the panel closes, so one is never offered as the other.
   const conflictKind = conflictData ? conflictData.reason ?? "conflict" : null;
   const [pinFieldKind, setPinFieldKind] = useState(conflictKind);
   if (pinFieldKind !== conflictKind) {
     setPinFieldKind(conflictKind);
     setProvidedPin("");
   }
+  // "Start over": the typed confirmation, shown once the button is pressed.
+  const [startOverText, setStartOverText] = useState<string | null>(null);
   const [localNotesCount, setLocalNotesCount] = useState<number | null>(null);
 
   // The count belongs to one conflict. Clear it first, so "Keep Local" stays off
@@ -154,26 +162,10 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
     if (result?.status === "success") {
       setConflictData(null);
       setProvidedPin("");
+      setStartOverText(null);
     } else if (result?.status === "conflict") {
       setConflictData({ activeService: service, cloudPayload: result.cloudPayload, reason: result.reason });
     }
-  };
-
-  // This device's own encryption PIN: from this session, or typed into the panel.
-  const getOwnPin = async (): Promise<string | null> => {
-    const sessionPin = getSessionPin();
-    if (sessionPin) return sessionPin;
-    const typed = providedPin.trim();
-    if (!typed) {
-      showError(t("Enter this device's encryption PIN"));
-      return null;
-    }
-    if (!(await verifyEncryptionPin(typed))) {
-      showError(t("Incorrect PIN"));
-      return null;
-    }
-    setSessionPin(typed);
-    return typed;
   };
 
   const syncWithOwnPin = async () => {
@@ -183,13 +175,11 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
   };
 
   // C2-22. Cloud encryption is one setting shared by every synced device, so the
-  // only choices are to match the other device or to put the PIN back for everyone.
+  // only choices are to match the other device or to put the password back for everyone.
   const turnEncryptionOffHere = async () => {
     if (!conflictData) return;
-    const pin = await getOwnPin();
-    if (pin === null) return;
     try {
-      await disableEncryption(pin);
+      await disableEncryption();
     } catch (e) {
       console.error(e);
       showError(t("Failed to turn off encryption. Please try again."));
@@ -201,12 +191,27 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
 
   const reEnableForAllDevices = async () => {
     if (!conflictData) return;
-    const pin = await getOwnPin();
-    if (pin === null) return;
-    // Treat the empty-PIN copy as this device's previous wrap, so the next sync
-    // replaces it with one under this PIN. Other devices then get asked for it.
+    // Treat the unencrypted copy's key file as this device's previous wrap, so the
+    // next sync replaces it with this device's password wrap, and puts the
+    // password's own file back. Other devices then get asked for the password.
     setCloudKeyCache(conflictData.cloudPayload);
     setCloudKeyPushPending(true);
+    if (getOwnV2File()) setV2Push("upload");
+    applyResult(await conflictData.activeService.sync(), conflictData.activeService);
+  };
+
+  // For when neither the cloud copy's password nor this device's notes can be had:
+  // deletes the copy in this provider, then syncs this device's notes as a new one.
+  const startOver = async () => {
+    if (!conflictData || !activeService) return;
+    try {
+      await deleteProviderData(activeService.name as CloudProviderName);
+    } catch (e) {
+      console.error(e);
+      showError(t("Couldn't delete the notes in {{provider}}. Please try again.", { provider: activeService.name }));
+      return;
+    }
+    setStartOverText(null);
     applyResult(await conflictData.activeService.sync(), conflictData.activeService);
   };
 
@@ -220,6 +225,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
     if (result?.status === "success") {
       setConflictData(null);
       setProvidedPin("");
+      setStartOverText(null);
     } else if (result?.status === "conflict") {
       setConflictData({
         activeService: conflictData.activeService,
@@ -318,7 +324,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   {pinRequiredText(activeService.name, isFirstConnect)}
                 </p>
                 {/* iOS zooms the page in on a focused field smaller than 16px, and can stay
-                    zoomed. Keep these PIN fields at text-body-lg. */}
+                    zoomed. Keep these PIN and password fields at text-body-lg. */}
                 <input
                   type="password"
                   inputMode="numeric"
@@ -326,7 +332,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   value={providedPin}
                   onChange={e => setProvidedPin(e.target.value)}
                   onKeyDown={e => { if (e.key === "Enter" && providedPin) syncWithOwnPin(); }}
-                  placeholder={t("Encryption PIN")}
+                  placeholder={t("PIN")}
                   className="border rounded px-2 py-1 bg-background text-body-lg"
                   autoFocus
                 />
@@ -353,18 +359,6 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   <li><Rich text={encryptionOff.turnOffHere} tags={{ b: (text) => <strong>{text}</strong> }} /></li>
                   <li><Rich text={encryptionOff.turnOnForAll} tags={{ b: (text) => <strong>{text}</strong> }} /></li>
                 </ul>
-                {!getSessionPin() && (
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={providedPin}
-                    onChange={e => setProvidedPin(e.target.value)}
-                    placeholder={t("This device's encryption PIN")}
-                    className="border rounded px-2 py-1 bg-background text-body-lg"
-                    autoFocus
-                  />
-                )}
                 <div className="flex flex-col gap-3 mt-2">
                   <Button variant="outline" onClick={turnEncryptionOffHere} disabled={isAnySyncing}>
                     {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
@@ -402,16 +396,15 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     <Label className="text-warning">{t("🔐 Cloud notes are encrypted")}</Label>
                     <p className="text-xs text-warning/90 mb-1">
                       {isEncryptionEnabled()
-                        ? t("Enter the encryption PIN from your other device to decrypt and restore your notes.")
-                        : t("These notes are protected by a PIN set on another device. Enter that PIN to keep syncing. This turns encryption on here too, with the same PIN. To keep this device without a PIN, disconnect sync here instead.")}
+                        ? t("Enter your encryption password to open your cloud notes. If you set up encryption before it had a password, it's the PIN you used then.")
+                        : t("Enter your encryption password to open your cloud notes. This turns encryption on here too. If you set up encryption before it had a password, it's the PIN you used then.")}
                     </p>
-                    <input 
-                      type="password" 
-                      inputMode="numeric"
-                      pattern="[0-9]*"
+                    <input
+                      type="password"
+                      autoComplete="current-password"
                       value={providedPin}
                       onChange={e => setProvidedPin(e.target.value)}
-                      placeholder={t("Enter your PIN")}
+                      placeholder={t("Encryption password")}
                       className="border rounded px-2 py-1 bg-background text-body-lg"
                       autoFocus
                     />
@@ -444,9 +437,45 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                      {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                     {t("Keep Local Data (Overwrites Cloud)")}
                   </Button>
+                  {conflictData.reason === "key_mismatch" && (startOverText === null ? (
+                    <Button
+                      variant="ghost"
+                      className="text-destructive hover:text-destructive"
+                      onClick={() => setStartOverText("")}
+                      disabled={isAnySyncing}
+                    >
+                      {t("Forgot your encryption password? Start over")}
+                    </Button>
+                  ) : (
+                    <div className="flex flex-col gap-2 p-3 border border-destructive/50 rounded-md">
+                      <p className="text-sm text-destructive">
+                        {t("This permanently deletes your notes in {{provider}}, then uploads the notes on this device. Notes that are only in the cloud are lost.", { provider: activeService.name })}{" "}
+                        <Rich
+                          text={t("Please type <b>{{word}}</b> to confirm this action.", { word: START_OVER_WORD })}
+                          tags={{ b: (word) => <strong dir="ltr">{word}</strong> }}
+                        />
+                      </p>
+                      <input
+                        value={startOverText}
+                        onChange={e => setStartOverText(e.target.value)}
+                        dir="ltr"
+                        autoCapitalize="characters"
+                        placeholder={START_OVER_WORD}
+                        className="border rounded px-2 py-1 bg-background text-body-lg rtl:text-right"
+                      />
+                      <Button
+                        variant="destructive"
+                        onClick={startOver}
+                        disabled={isAnySyncing || startOverText !== START_OVER_WORD}
+                      >
+                        {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
+                        {t("Delete Cloud Notes and Start Over")}
+                      </Button>
+                    </div>
+                  ))}
                   <Button 
                     variant="ghost" 
-                    onClick={() => setConflictData(null)}
+                    onClick={() => { setConflictData(null); setStartOverText(null); }}
                     disabled={isAnySyncing}
                   >
                     {t("Cancel")}
@@ -470,6 +499,14 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     {activeService.lastSynced ? formatLastSynced(activeService.lastSynced) : t("Never")}
                   </span>
                 </div>
+
+                {/* Read at render: a sync re-renders the dialog (lastSynced changes). */}
+                {hasRecentOldWriter() && (
+                  <p className="text-sm text-muted-foreground flex gap-2">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-warning" />
+                    {t("Another device synced here with an older version of Open Keep. Update Open Keep on all your devices, so they can use your encryption password.")}
+                  </p>
+                )}
 
                 <div className="flex gap-2 mt-2">
                   <Button

@@ -4,7 +4,7 @@ import { LocalNotifications } from "@capacitor/local-notifications";
 import { currentLanguage, dateLocale, dayNames, t } from "@/i18n";
 import { Note } from "@/types/note";
 import { saveNote } from "@/lib/note-storage";
-import { isAppLockEnabled, isEncryptionEnabled } from "@/lib/pin";
+import { isAppLockEnabled, isEncryptionEnabled, isPinKeyEnabled } from "@/lib/pin";
 import { openNoteFromNotification } from "@/hooks/use-widget-deep-link";
 
 export interface ReminderOption {
@@ -82,7 +82,7 @@ export function getReminderOptions(now: Date): ReminderOption[] {
  * Lock or encryption on, a note's title must not appear there (C3-30).
  */
 function reminderTitle(note: Note): string {
-  if (isAppLockEnabled() || isEncryptionEnabled()) return t("Open Keep reminder");
+  if (isAppLockEnabled() || isPinKeyEnabled() || isEncryptionEnabled()) return t("Open Keep reminder");
   return note.title || t("Reminder");
 }
 

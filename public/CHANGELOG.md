@@ -8,18 +8,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 - Linux app: AppImage, .deb and .rpm.
+- Encryption now uses a password, separate from your PIN.
+- Change your encryption password in Settings.
+- "Start over" when nobody remembers the encryption password.
+- Notice when another device still syncs with an older version.
 
 ### Changed
-- Changing your PIN or disabling encryption now syncs straight away.
+- Your existing PIN becomes your encryption password.
+- New App Lock PINs are 4 digits.
+- "Forgot PIN?" now keeps your notes in the cloud.
+- Stronger protection for the encryption key stored in your cloud.
+- Turning encryption off now syncs straight away.
 
 ### Fixed
+- Google Drive: an interrupted sync no longer leaves notes unreadable.
+- "Keep Cloud Data" restores your notes if the sync fails.
+- Opening encrypted cloud notes no longer turns on App Lock.
+- Clearer sync messages when connecting a device for the first time.
 - iPhone and iPad: WebDAV sync no longer misses other devices' changes.
 - iPhone and iPad: turning on encryption encrypts WebDAV notes reliably.
 - iPhone and iPad: first WebDAV connection works on home networks.
 - iPhone and iPad: widgets no longer show yellow and red stripes.
 - iPhone and iPad: the Widget Theme setting now works.
 - Items ticked in a widget stay ticked when editing.
-- Entering another device's PIN no longer turns on App Lock.
 - iPhone: the screen no longer stays zoomed after entering PINs.
 
 ## [6.4.6] - 2026-12-16

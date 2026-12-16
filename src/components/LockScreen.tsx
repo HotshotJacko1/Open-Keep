@@ -198,8 +198,9 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
         setIsResetting(true);
         try {
             // A forgotten PIN costs this device's notes, with or without
-            // encryption (C2-32); the cloud copy goes only with encryption on.
-            await resetAppState({ deleteCloudData: isEncryptionEnabled });
+            // encryption (C2-32). The cloud copy stays: with encryption on it
+            // opens with the encryption password, which isn't the PIN.
+            await resetAppState({ deleteCloudData: false });
 
             if (onReset) onReset();
 
@@ -225,7 +226,7 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
                     <p className="text-muted-foreground">
                         {lockRemainingMs > 0
                             ? lockoutMessage(lockRemainingMs)
-                            : t("Enter your 4-6 digit PIN to unlock")}
+                            : t("Enter your PIN to unlock")}
                     </p>
                 </div>
 

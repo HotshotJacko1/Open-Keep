@@ -9,14 +9,15 @@ import { encryptionOffWording, pinRequiredText } from "./sync-conflict-wording";
  * whose key came from the system keyring hits both panels on its first connect.
  */
 describe("sync conflict wording", () => {
-  it("asks for the PIN on a first connect without saying the cloud key changed", () => {
+  it("asks for the PIN on a first connect without saying anything changed", () => {
     const text = pinRequiredText("Dropbox", true);
     expect(text).toContain("Dropbox");
     expect(text).not.toMatch(/changed|last checked/);
   });
 
-  it("says the cloud key changed once this device has synced before", () => {
-    expect(pinRequiredText("Dropbox", false)).toMatch(/has changed since this device last checked it/);
+  it("asks to keep syncing once this device has synced before", () => {
+    expect(pinRequiredText("Dropbox", false)).toMatch(/keep syncing with Dropbox/);
+    expect(pinRequiredText("Dropbox", true)).toMatch(/start syncing with Dropbox/);
   });
 
   it("doesn't blame another device for an unencrypted cloud copy on a first connect", () => {

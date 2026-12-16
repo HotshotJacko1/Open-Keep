@@ -72,10 +72,16 @@ export interface NoteStoragePlugin {
   initialize(options: { key: string }): Promise<void>;
   checkStatus(): Promise<{ isConfigured: boolean; isLocked?: boolean }>;
   changeEncryptionKey(options: { oldPin: string; newPin: string }): Promise<void>;
-  exportMasterKey(options: { pin: string }): Promise<{ payload: string }>;
-  importMasterKey(options: { payload: string; pin: string }): Promise<void>;
-  verifyCloudMasterKeyMatch(options: { payload: string; pin: string }): Promise<{ isMatch: boolean }>;
-  canDecryptCloudMasterKey(options: { payload: string; pin: string }): Promise<{ canDecrypt: boolean }>;
+  /**
+   * The four cloud-key methods lock the cloud copy of the master key with the
+   * old PIN-derived export key, or, when `kek` is given (base64, 32 bytes), with
+   * that key instead: the encryption password's key for the v2 key file
+   * (cloud-key-v2.ts). `pin` still unlocks this device's own copy.
+   */
+  exportMasterKey(options: { pin: string; kek?: string }): Promise<{ payload: string }>;
+  importMasterKey(options: { payload: string; pin: string; kek?: string }): Promise<void>;
+  verifyCloudMasterKeyMatch(options: { payload: string; pin: string; kek?: string }): Promise<{ isMatch: boolean }>;
+  canDecryptCloudMasterKey(options: { payload: string; pin: string; kek?: string }): Promise<{ canDecrypt: boolean }>;
   wipeDatabaseButKeepKeys(): Promise<void>;
   encrypt(options: { data: string }): Promise<{ data: string }>;
   decrypt(options: { data: string }): Promise<{ data: string }>;
@@ -604,13 +610,13 @@ export const verifyEncryptionPin = async (pin: string): Promise<boolean> => {
   }
 };
 
-export const exportMasterKey = async (pin: string): Promise<string> => {
+export const exportMasterKey = async (pin: string, kek?: string): Promise<string> => {
   const effectivePin = getEffectivePin(pin);
   if (!isNative) {
-    return await exportCloudMasterKeyWeb(effectivePin);
+    return await exportCloudMasterKeyWeb(effectivePin, kek);
   }
   try {
-    const result = await NoteStorage.exportMasterKey({ pin: effectivePin });
+    const result = await NoteStorage.exportMasterKey(kek ? { pin: effectivePin, kek } : { pin: effectivePin });
     const payload = normalizeCloudMasterKeyPayload(result.payload);
     if (!payload) throw new Error("The exported master key is empty");
     return payload;
@@ -620,7 +626,7 @@ export const exportMasterKey = async (pin: string): Promise<string> => {
   }
 };
 
-export const importMasterKey = async (payload: string, pin: string): Promise<void> => {
+export const importMasterKey = async (payload: string, pin: string, kek?: string): Promise<void> => {
   const effectivePin = getEffectivePin(pin);
   const normalizedPayload = normalizeCloudMasterKeyPayload(payload);
   if (!normalizedPayload) {
@@ -628,27 +634,27 @@ export const importMasterKey = async (payload: string, pin: string): Promise<voi
   }
 
   if (!isNative) {
-    await importCloudMasterKeyWeb(normalizedPayload, effectivePin);
+    await importCloudMasterKeyWeb(normalizedPayload, effectivePin, kek);
     return;
   }
   try {
-    await NoteStorage.importMasterKey({ payload: normalizedPayload, pin: effectivePin });
+    await NoteStorage.importMasterKey({ payload: normalizedPayload, pin: effectivePin, ...(kek ? { kek } : {}) });
   } catch (error) {
     console.error("Error importing master key:", error);
     throw error;
   }
 };
 
-export const verifyCloudMasterKeyMatch = async (payload: string, pin: string): Promise<boolean> => {
+export const verifyCloudMasterKeyMatch = async (payload: string, pin: string, kek?: string): Promise<boolean> => {
   const effectivePin = getEffectivePin(pin);
   const normalizedPayload = normalizeCloudMasterKeyPayload(payload);
   if (!normalizedPayload) return false;
 
   if (!isNative) {
-    return await verifyCloudMasterKeyMatchWeb(normalizedPayload, effectivePin);
+    return await verifyCloudMasterKeyMatchWeb(normalizedPayload, effectivePin, kek);
   }
   try {
-    const result = await NoteStorage.verifyCloudMasterKeyMatch({ payload: normalizedPayload, pin: effectivePin });
+    const result = await NoteStorage.verifyCloudMasterKeyMatch({ payload: normalizedPayload, pin: effectivePin, ...(kek ? { kek } : {}) });
     return result.isMatch;
   } catch (error) {
     console.error("Error verifying master key match:", error);
@@ -656,22 +662,22 @@ export const verifyCloudMasterKeyMatch = async (payload: string, pin: string): P
   }
 };
 
-export const canDecryptCloudMasterKey = async (payload: string, pin: string): Promise<boolean> => {
+export const canDecryptCloudMasterKey = async (payload: string, pin: string, kek?: string): Promise<boolean> => {
   const effectivePin = getEffectivePin(pin);
   const normalizedPayload = normalizeCloudMasterKeyPayload(payload);
   if (!normalizedPayload) return false;
 
   if (!isNative) {
-    return await canDecryptCloudMasterKeyWeb(normalizedPayload, effectivePin);
+    return await canDecryptCloudMasterKeyWeb(normalizedPayload, effectivePin, kek);
   }
   try {
-    const result = await NoteStorage.canDecryptCloudMasterKey({ payload: normalizedPayload, pin: effectivePin });
+    const result = await NoteStorage.canDecryptCloudMasterKey({ payload: normalizedPayload, pin: effectivePin, ...(kek ? { kek } : {}) });
     return result.canDecrypt;
   } catch (error) {
     const err = error as { code?: string };
     // Native plugin not rebuilt yet — same crypto logic runs in JS via Web Crypto.
     if (err.code === "UNIMPLEMENTED") {
-      return await canDecryptCloudMasterKeyWeb(normalizedPayload, effectivePin);
+      return await canDecryptCloudMasterKeyWeb(normalizedPayload, effectivePin, kek);
     }
     console.error("Error checking cloud master key decryption:", error);
     return false;

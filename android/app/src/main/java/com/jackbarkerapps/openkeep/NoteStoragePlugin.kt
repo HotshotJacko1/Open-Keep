@@ -563,7 +563,7 @@ class NoteStoragePlugin : Plugin() {
         }
         try {
             val keyManager = com.jackbarkerapps.openkeep.security.KeyManager(context)
-            val payload = keyManager.exportCloudMasterKey(pin)
+            val payload = keyManager.exportCloudMasterKey(pin, call.getString("kek"))
             val ret = JSObject()
             ret.put("payload", payload)
             call.resolve(ret)
@@ -582,7 +582,7 @@ class NoteStoragePlugin : Plugin() {
         }
         try {
             val keyManager = com.jackbarkerapps.openkeep.security.KeyManager(context)
-            keyManager.importCloudMasterKey(payload, pin)
+            keyManager.importCloudMasterKey(payload, pin, call.getString("kek"))
             
             // Re-initialize repository with the newly imported master key to prove it works
             val masterKey = keyManager.getMasterKeyForPin(pin)
@@ -606,7 +606,7 @@ class NoteStoragePlugin : Plugin() {
         }
         try {
             val keyManager = com.jackbarkerapps.openkeep.security.KeyManager(context)
-            val isMatch = keyManager.verifyCloudMasterKeyMatch(payload, pin)
+            val isMatch = keyManager.verifyCloudMasterKeyMatch(payload, pin, call.getString("kek"))
             val ret = JSObject()
             ret.put("isMatch", isMatch)
             call.resolve(ret)
@@ -625,7 +625,7 @@ class NoteStoragePlugin : Plugin() {
         }
         try {
             val keyManager = com.jackbarkerapps.openkeep.security.KeyManager(context)
-            val canDecrypt = keyManager.canDecryptCloudMasterKey(payload, pin)
+            val canDecrypt = keyManager.canDecryptCloudMasterKey(payload, pin, call.getString("kek"))
             val ret = JSObject()
             ret.put("canDecrypt", canDecrypt)
             call.resolve(ret)

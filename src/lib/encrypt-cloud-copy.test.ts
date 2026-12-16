@@ -65,6 +65,9 @@ vi.mock("dropbox", () => ({
         async filesUpload({ path, contents }: { path: string; contents: string }) {
             cloud.write(path.slice(1), contents);
         }
+        async filesDeleteV2({ path }: { path: string }) {
+            if (!cloud.files.delete(path.slice(1))) throw { status: 409, error: { error_summary: "path_lookup/not_found/" } };
+        }
     },
 }));
 vi.mock("@azure/msal-browser", () => ({
@@ -82,7 +85,7 @@ const json = (value: unknown) => new Response(JSON.stringify(value), { status: 2
 /** Google Drive, Microsoft Graph and WebDAV, with file names standing in for file ids. */
 const fakeFetch = async (input: string, init: RequestInit = {}): Promise<Response> => {
     const url = decodeURIComponent(input);
-    const name = /encrypted_master_key\.json|notes\.json/.exec(url)?.[0];
+    const name = /encrypted_master_key(_v2)?\.json|notes\.json/.exec(url)?.[0];
     const isSearch = /[?&](q|\$filter)=/.test(url);
 
     switch (init.method ?? "GET") {
@@ -102,6 +105,8 @@ const fakeFetch = async (input: string, init: RequestInit = {}): Promise<Respons
         case "PUT":
             cloud.write(name!, String(init.body));
             return json({ id: name });
+        case "DELETE":
+            return new Response(null, { status: name !== undefined && cloud.files.delete(name) ? 204 : 404 });
         default:
             throw new Error(`unexpected ${init.method} ${url}`);
     }
@@ -230,5 +235,46 @@ describe.each(providers)("$name: a key that can't open the cloud notes", ({ conn
         setEncryption(true);
         await sync(local, { masterKeyPayload: "my-key", lastSyncStartedAt: null });
         expect(cloud.files.get("encrypted_master_key.json")).toContain("my-key");
+    });
+});
+
+// The encryption password's key file goes with the old one: never ahead of notes it can't open.
+describe.each(providers)("$name: the encryption password's key file", ({ connect }) => {
+    let sync: Sync;
+    const V2 = "encrypted_master_key_v2.json";
+
+    beforeEach(async () => {
+        localStorage.clear();
+        cloud.files.clear();
+        cloud.notesWrites = 0;
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        sync = await connect();
+    });
+
+    it("isn't uploaded when the cloud notes can't be read", async () => {
+        setEncryption(true);
+        cloud.files.set("notes.json", "%%% locked under another key %%%");
+        cloud.files.set(V2, "their-file");
+        await expect(sync(local, { masterKeyV2: "my-file", lastSyncStartedAt: null })).rejects.toThrow();
+        expect(cloud.files.get(V2)).toBe("their-file");
+    });
+
+    it("is uploaded once the cloud notes have been read, and read back as it was", async () => {
+        setEncryption(true);
+        await sync(local, { masterKeyV2: "my-file", lastSyncStartedAt: null });
+        expect(cloud.files.get(V2)).toBe("my-file");
+        // Untouched when the sync leaves it alone.
+        await sync(local, { lastSyncStartedAt: null });
+        expect(cloud.files.get(V2)).toBe("my-file");
+    });
+
+    it("is deleted when asked, and a missing one is no error", async () => {
+        setEncryption(true);
+        await sync(local, { masterKeyV2: "my-file", lastSyncStartedAt: null });
+        await sync(local, { masterKeyV2: null, lastSyncStartedAt: null });
+        expect(cloud.files.has(V2)).toBe(false);
+        await sync(local, { masterKeyV2: null, lastSyncStartedAt: null });
+        expect(cloud.files.has(V2)).toBe(false);
     });
 });

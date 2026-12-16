@@ -163,15 +163,30 @@ class KeyManager {
         }
     }
     
-    func exportCloudMasterKey(pin: String) throws -> String {
+    // The key that locks the cloud copy: the old PIN-derived export key, or the
+    // encryption password's key (base64, 32 bytes) for the v2 key file. JS derives
+    // that one with Argon2id (src/lib/cloud-key-v2.ts) and passes it in.
+    private func cloudKEK(pin: String, kek: String?) throws -> [UInt8] {
+        guard let kek = kek else { return try deriveExportKEK(pin: pin) }
+        let cleaned = kek.components(separatedBy: .whitespacesAndNewlines).joined()
+        guard let raw = Data(base64Encoded: cleaned), raw.count == 32 else {
+            throw NSError(domain: "KeyManager", code: 3, userInfo: [NSLocalizedDescriptionKey: "Invalid key-encryption key"])
+        }
+        return [UInt8](raw)
+    }
+
+    func exportCloudMasterKey(pin: String, kek: String? = nil) throws -> String {
         let masterKey = try getMasterKeyForPin(pin: pin)
-        let exportKEK = try deriveExportKEK(pin: pin)
+        let exportKEK = try cloudKEK(pin: pin, kek: kek)
         return try encryptWithKEK(payload: masterKey, kek: exportKEK)
     }
     
-    func importCloudMasterKey(payload: String, pin: String) throws {
-        let exportKEK = try deriveExportKEK(pin: pin)
+    func importCloudMasterKey(payload: String, pin: String, kek: String? = nil) throws {
+        let exportKEK = try cloudKEK(pin: pin, kek: kek)
         let masterKey = try decryptWithKEK(encryptedBase64: payload, kek: exportKEK)
+        if masterKey.count != 32 {
+            throw NSError(domain: "KeyManager", code: 4, userInfo: [NSLocalizedDescriptionKey: "Invalid master key"])
+        }
         
         let localKEK = try deriveLocalKEK(pin: pin)
         let encryptedLocal = try encryptWithKEK(payload: masterKey, kek: localKEK)
@@ -180,9 +195,9 @@ class KeyManager {
         try storeMasterKey(key: masterKey)
     }
     
-    func canDecryptCloudMasterKey(payload: String, pin: String) -> Bool {
+    func canDecryptCloudMasterKey(payload: String, pin: String, kek: String? = nil) -> Bool {
         do {
-            let exportKEK = try deriveExportKEK(pin: pin)
+            let exportKEK = try cloudKEK(pin: pin, kek: kek)
             _ = try decryptWithKEK(encryptedBase64: payload, kek: exportKEK)
             return true
         } catch {
@@ -190,9 +205,9 @@ class KeyManager {
         }
     }
     
-    func verifyCloudMasterKeyMatch(payload: String, pin: String) -> Bool {
+    func verifyCloudMasterKeyMatch(payload: String, pin: String, kek: String? = nil) -> Bool {
         do {
-            let exportKEK = try deriveExportKEK(pin: pin)
+            let exportKEK = try cloudKEK(pin: pin, kek: kek)
             let cloudMasterKey = try decryptWithKEK(encryptedBase64: payload, kek: exportKEK)
             let currentMasterKey = try getMasterKeyForPin(pin: pin)
             return cloudMasterKey == currentMasterKey

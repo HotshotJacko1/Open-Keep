@@ -150,15 +150,26 @@ class KeyManager(private val context: Context) {
         }
     }
 
-    fun exportCloudMasterKey(pin: String): String {
+    // The key that locks the cloud copy: the old PIN-derived export key, or the
+    // encryption password's key (base64, 32 bytes) for the v2 key file. JS derives
+    // that one with Argon2id (src/lib/cloud-key-v2.ts) and passes it in.
+    private fun cloudKEK(pin: String, kek: String?): ByteArray {
+        if (kek == null) return deriveExportKEK(pin)
+        val raw = Base64.decode(kek, Base64.DEFAULT)
+        if (raw.size != 32) throw IllegalArgumentException("Invalid key-encryption key")
+        return raw
+    }
+
+    fun exportCloudMasterKey(pin: String, kek: String? = null): String {
         val masterKey = getMasterKeyForPin(pin)
-        val exportKEK = deriveExportKEK(pin)
+        val exportKEK = cloudKEK(pin, kek)
         return encryptWithKEK(masterKey, exportKEK)
     }
 
-    fun importCloudMasterKey(payload: String, pin: String) {
-        val exportKEK = deriveExportKEK(pin)
+    fun importCloudMasterKey(payload: String, pin: String, kek: String? = null) {
+        val exportKEK = cloudKEK(pin, kek)
         val masterKey = decryptWithKEK(payload, exportKEK)
+        if (masterKey.size != 32) throw IllegalArgumentException("Invalid master key")
         // Save it locally wrapped with local KEK
         val localKEK = deriveLocalKEK(pin)
         val encryptedLocal = encryptWithKEK(masterKey, localKEK)
@@ -167,9 +178,9 @@ class KeyManager(private val context: Context) {
         storeMasterKey(masterKey)
     }
 
-    fun canDecryptCloudMasterKey(payload: String, pin: String): Boolean {
+    fun canDecryptCloudMasterKey(payload: String, pin: String, kek: String? = null): Boolean {
         return try {
-            val exportKEK = deriveExportKEK(pin)
+            val exportKEK = cloudKEK(pin, kek)
             decryptWithKEK(payload, exportKEK)
             true
         } catch (e: Exception) {
@@ -177,9 +188,9 @@ class KeyManager(private val context: Context) {
         }
     }
 
-    fun verifyCloudMasterKeyMatch(payload: String, pin: String): Boolean {
+    fun verifyCloudMasterKeyMatch(payload: String, pin: String, kek: String? = null): Boolean {
         try {
-            val exportKEK = deriveExportKEK(pin)
+            val exportKEK = cloudKEK(pin, kek)
             val cloudMasterKey = decryptWithKEK(payload, exportKEK)
             val currentMasterKey = getMasterKeyForPin(pin)
             return cloudMasterKey.contentEquals(currentMasterKey)

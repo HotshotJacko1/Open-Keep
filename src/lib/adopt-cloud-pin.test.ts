@@ -1,8 +1,9 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 
-// Taking over the cloud's key and PIN from a sync conflict. The dialog says this
-// turns encryption on; App Lock is a separate setting and must stay as it was.
+// Opening the cloud copy with its encryption password from a sync conflict. The
+// dialog says this turns encryption on; App Lock and this device's PIN are
+// separate settings and must stay as they were.
 
 class MemoryStorage {
     private map = new Map<string, string>();
@@ -14,11 +15,15 @@ class MemoryStorage {
 vi.stubGlobal("localStorage", new MemoryStorage());
 vi.stubGlobal("window", new EventTarget());
 
+/** The key that unlocks the cloud's old key file: derived from the password "5555". */
+const cloud = vi.hoisted(() => ({ kek: "" }));
+
 vi.mock("@/lib/note-storage", () => ({
     verifyCloudMasterKeyMatch: async () => false,
-    canDecryptCloudMasterKey: async (_payload: string, pin: string) => pin === "5555",
+    canDecryptCloudMasterKey: async (_payload: string, _pin: string, kek?: string) => kek === cloud.kek,
     wipeDatabaseButKeepKeys: async () => {},
     importMasterKey: async () => {},
+    exportMasterKey: async () => "wrapped",
 }));
 vi.mock("@/lib/image-storage", () => ({
     withImagesInPlaintext: async <T>(fn: () => Promise<T>) => fn(),
@@ -31,17 +36,25 @@ let resolveCloudKeyImport: typeof import("@/lib/cloud-sync-resolver").resolveClo
 beforeAll(async () => {
     pin = await import("@/lib/pin");
     ({ resolveCloudKeyImport } = await import("@/lib/cloud-sync-resolver"));
+    cloud.kek = await (await import("@/lib/cloud-key-v2")).deriveOldCloudKek("5555");
 });
 
 beforeEach(() => localStorage.clear());
 
-describe("taking over the cloud's PIN", () => {
+describe("opening the cloud copy with its password", () => {
     it.each([false, true])("turns encryption on and leaves App Lock at %s", async (appLock) => {
         pin.setAppLockEnabled(appLock);
         const result = await resolveCloudKeyImport("merge", "wrapped", "", "5555");
-        expect(result).toEqual({ ok: true, effectivePin: "5555", wiped: true });
+        expect(result).toMatchObject({ ok: true, wiped: true });
         expect(pin.isEncryptionEnabled()).toBe(true);
-        expect(pin.getSessionPin()).toBe("5555");
         expect(pin.isAppLockEnabled()).toBe(appLock);
+        expect(pin.isPinKeyEnabled()).toBe(false);
+    });
+
+    it("refuses a wrong password and changes nothing", async () => {
+        const result = await resolveCloudKeyImport("merge", "wrapped", "", "1111");
+        expect(result).toEqual({ ok: false, reason: "invalid_pin" });
+        expect(pin.isEncryptionEnabled()).toBe(false);
+        expect(pin.isAppLockEnabled()).toBe(false);
     });
 });

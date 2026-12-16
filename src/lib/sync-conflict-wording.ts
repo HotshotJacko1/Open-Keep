@@ -13,8 +13,8 @@ import { t } from "@/i18n";
  */
 export const pinRequiredText = (provider: string, firstConnect: boolean): string =>
     firstConnect
-        ? t("Your notes are encrypted. Enter this device's encryption PIN to start syncing with {{provider}}.", { provider })
-        : t("Your notes are encrypted, and the key stored in {{provider}} has changed since this device last checked it. Enter this device's encryption PIN to keep syncing.", { provider });
+        ? t("Your PIN locks the key to your notes on this device. Enter it to start syncing with {{provider}}.", { provider })
+        : t("Your PIN locks the key to your notes on this device. Enter it to keep syncing with {{provider}}.", { provider });
 
 export interface EncryptionOffWording {
     title: string;
@@ -30,15 +30,15 @@ export const encryptionOffWording = (provider: string, firstConnect: boolean): E
     firstConnect
         ? {
             title: t("The copy in {{provider}} isn't encrypted", { provider }),
-            explanation: t("This device protects your notes with a PIN, but the copy in {{provider}} has no PIN. Encryption applies to all your synced devices together, so choose one setting for all of them:", { provider }),
-            turnOffHere: t("<b>Turn off here too:</b> this device stops using a PIN, like the cloud copy."),
-            turnOnForAll: t("<b>Turn on for all devices:</b> the cloud copy is protected with this device's PIN. Any other devices using it will ask for the PIN on their next sync."),
+            explanation: t("This device encrypts your cloud notes with your encryption password, but the copy in {{provider}} isn't encrypted. Encryption applies to all your synced devices together, so choose one setting for all of them:", { provider }),
+            turnOffHere: t("<b>Turn off here too:</b> this device stops encrypting your cloud notes, like the cloud copy. Your PIN and App Lock stay as they are."),
+            turnOnForAll: t("<b>Turn on for all devices:</b> the cloud copy is protected with your encryption password. Any other devices using it will ask for it on their next sync."),
             turnOnForAllButton: t("Turn On Encryption for All Devices"),
         }
         : {
             title: t("Encryption was turned off on another device"),
-            explanation: t("The copy in {{provider}} is no longer protected by a PIN. Encryption applies to all your synced devices together, so choose one setting for all of them:", { provider }),
-            turnOffHere: t("<b>Turn off here too:</b> this device stops using a PIN, like the other one."),
-            turnOnForAll: t("<b>Turn back on for all devices:</b> the cloud copy is protected with this device's PIN again. Your other devices will ask for it on their next sync."),
+            explanation: t("The copy in {{provider}} is no longer protected by your encryption password. Encryption applies to all your synced devices together, so choose one setting for all of them:", { provider }),
+            turnOffHere: t("<b>Turn off here too:</b> this device stops encrypting your cloud notes, like the other one. Your PIN and App Lock stay as they are."),
+            turnOnForAll: t("<b>Turn back on for all devices:</b> the cloud copy is protected with your encryption password again. Your other devices will ask for it on their next sync."),
             turnOnForAllButton: t("Turn Encryption Back On for All Devices"),
         };
