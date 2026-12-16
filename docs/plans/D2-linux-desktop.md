@@ -1,7 +1,8 @@
 # D2 — Linux desktop app
 
-Status: phase 1 done and built on Linux in CI (2026-12-16). Phase 2 code done,
-not yet run on a Linux desktop: see "Phase 2 progress". Decisions agreed (below).
+Status: phases 1 and 2 done (2026-12-16); the CI AppImage was tried on Linux
+Mint 22.3 XFCE (see "Tried on Linux Mint"). Not tried yet: GNOME, KDE,
+Fedora, Wayland, the .deb/.rpm, a real update. Decisions agreed (below).
 
 Goal: the Windows app (D1, `src-tauri/`) on Linux, from the same project: the
 same SQLCipher database, sync, App Lock and `--mcp` server, installed as an
@@ -163,8 +164,39 @@ attaches `OpenKeep-linux-x86_64.AppImage`, `OpenKeep-linux-amd64.deb` and
 Tested on Windows: `cargo test` 26/26, `pnpm test` 380/380, typecheck, lint
 and `i18n:check` clean. The Linux-only Rust (`tray_visible`, `linux_links`,
 the locale reading) is compiled and tested by the `linux-desktop` workflow.
-**Not yet tried on a Linux desktop**: tray detection, minimise, autostart,
-links and updates need a Ubuntu and a Fedora VM.
+### Tried on Linux Mint (2026-12-16)
+
+The CI AppImage on Linux Mint 22.3 XFCE (X11, en_GB, GNOME Keyring), over
+Chrome Remote Desktop:
+- Starts, saves notes, English (UK) texts; tray icon and its menu work.
+- Close hides to the tray with the one-time notice; tray Open and Quit work;
+  Settings → Quit Open Keep ends the process.
+- Launch at Startup writes the autostart entry with the AppImage's own path
+  and `--autostart`; started that way it stays hidden in the tray.
+- `openkeep://` registered to the AppImage path; a link focuses the running
+  window and the second process exits.
+- Encryption on: `keys.json` holds only the PIN-wrapped key, the database
+  header is not plain SQLite, and the next start opens without the PIN (key
+  from Secret Service).
+- On a private D-Bus session (no tray watcher, no keyring): the PIN is asked,
+  the Settings notice shows, and close minimises with the Ctrl+Q notice.
+- `OpenKeep.AppImage --mcp` reads the token from the keyring, and an AI tool
+  listed the notes once "Let AI read notes" was on (the app finds a new relay
+  within 30 s).
+- Check for updates says up to date (the release's `latest.json` has no Linux
+  entry yet, and that isn't an error).
+
+Found and fixed: notifications from an AppImage had a blank icon, because the
+icon is named `open-keep` and only a .deb/.rpm installs it. An AppImage now
+copies its icons into `~/.local/share/icons/hicolor` at start
+(`linux_links.rs`).
+
+Not tested there: Ctrl+Q (Remote Desktop sent no modifier keys) and a real
+update. Two notes: with no StatusNotifierWatcher, libappindicator falls back
+to an XEmbed tray icon where the panel has one, but close still minimises
+(safe, just not hidden). Mouse-wheel scrolling in Settings didn't respond
+through Remote Desktop while dragging the scrollbar did; check it on a local
+desktop.
 
 Moved to phase 3, so nothing points people at a Linux app before it's
 released: the browser install offer (`pwa.ts`, `InstallAppDialog.tsx`), the
@@ -179,7 +211,8 @@ WebDAV form's "Android, iOS and Windows apps" sentence, and the privacy policy.
 2. **Beta**: key storage fallback, tray/close behaviour, deep links (AppImage
    self-registration), autostart, language, frontend texts, AppImage + `.deb` +
    `.rpm` on the release, AppImage auto-update.
-3. **Release**: tested on Ubuntu and Fedora VMs; privacy policy, browser
+3. **Release**: tested on GNOME (Ubuntu) and KDE/Fedora, the .deb/.rpm
+   and a real update; privacy policy, browser
    install offer, WebDAV form text, README/website download, changelog.
    Flathub later (decision 4).
 
