@@ -4,12 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
-## [6.5.1] - 2026-12-16
-
-### Fixed
-- Linux (.deb and .rpm): OneDrive and Dropbox sign-in now finishes.
-
-## [6.5.0] - 2026-12-16
+## [6.5.0] - 2026-12-17
 
 ### Added
 - Linux app: AppImage, .deb and .rpm.
@@ -17,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Change your encryption password in Settings.
 - "Start over" when nobody remembers the encryption password.
 - Notice when another device still syncs with an older version.
+- Android: WebDAV works with http:// and self-signed certificates.
+- Sync settings show your Dropbox account.
 
 ### Changed
 - Your existing PIN becomes your encryption password.
@@ -37,6 +34,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - iPhone and iPad: the Widget Theme setting now works.
 - Items ticked in a widget stay ticked when editing.
 - iPhone: the screen no longer stays zoomed after entering PINs.
+- iPhone and iPad: sign-in prompts name the app Open Keep.
+- Linux (.deb and .rpm): OneDrive and Dropbox sign-in now finishes.
+- Grid view no longer breaks after switching from list view.
+- F-Droid: updates arrive again.
 
 ## [6.4.6] - 2026-12-16
 
