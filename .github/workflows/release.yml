@@ -16,7 +16,9 @@ name: Release APKs and desktop installers
 # So the fdroid build below must stay identical to the recipe in fdroiddata
 # (metadata/com.jackbarkerapps.openkeep.yml): same Node version (.nvmrc), built first
 # from a clean checkout, VITE_APP_FLAVOR=fdroid for both the web build and
-# `cap sync`. Change one, change the other.
+# `cap sync`. Change one, change the other. The fdroid flavor's JS file names
+# come from stableJsName in vite.config.ts, because Rolldown's own hashes differ
+# between this runner and F-Droid's even when the code is identical.
 
 on:
   push:

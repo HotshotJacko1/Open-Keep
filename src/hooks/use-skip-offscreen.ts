@@ -12,6 +12,12 @@ import { useLayoutEffect, type RefObject } from "react";
  * out in full, the browser remembers that size (contain-intrinsic-size: auto),
  * and only then may it be skipped. It is measured again when its content or
  * its width changes.
+ *
+ * Chrome remembers the width too, whatever contain-intrinsic-width says, and a
+ * skipped card's min-content width is that remembered one. After list view
+ * that is the full list width, so anything sized to fit its content grows:
+ * the flex item holding the grid has to keep min-width: 0 (min-w-0 in Index),
+ * or the grid becomes two list-wide columns with the second off screen.
  */
 
 // Both features are needed: WebViews between Chrome 85 and 97 have the first

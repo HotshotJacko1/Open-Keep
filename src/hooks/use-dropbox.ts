@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { t } from "@/i18n";
-import { initDropbox, getAuthenticationUrl, handleAuthRedirect, syncNotesWithDropbox, checkDropboxMasterKey, checkDropboxMasterKeyV2, consumeOAuthState, clearDropboxTokens } from "@/lib/dropbox";
+import { initDropbox, getAuthenticationUrl, handleAuthRedirect, syncNotesWithDropbox, checkDropboxMasterKey, checkDropboxMasterKeyV2, consumeOAuthState, clearDropboxTokens, fetchDropboxAccountEmail, DROPBOX_EMAIL_KEY } from "@/lib/dropbox";
 import type { SyncResult } from "@/lib/note-storage";
 import { runCloudSync, runOAuthSuccessSync, ForceResolution, clearKeepLocalPending } from "@/lib/cloud-sync-runner";
 import { setupDropboxOAuthRedirect } from "@/lib/dropbox-oauth";
@@ -15,19 +15,33 @@ export const useDropbox = () => {
     const isSyncing = useCloudSyncState("dropbox");
     const [lastSynced, setLastSynced] = useLastSynced("dropbox-last-synced");
     const [accessToken, setAccessToken] = useState<string | null>(localStorage.getItem("dropbox-access-token"));
+    const [accountEmail, setAccountEmail] = useState<string | null>(localStorage.getItem(DROPBOX_EMAIL_KEY));
 
     // Initialize on mount if token exists, and listen for cross-component token updates
     useEffect(() => {
+        let cancelled = false;
         if (accessToken) {
             initDropbox(accessToken);
+            // Connections made before the account was kept have none stored yet.
+            if (!localStorage.getItem(DROPBOX_EMAIL_KEY)) {
+                void fetchDropboxAccountEmail().then((email) => {
+                    if (cancelled || !email) return;
+                    setAccountEmail(email);
+                    window.dispatchEvent(new Event("dropbox-token-updated"));
+                });
+            }
         }
 
         const handleTokenUpdate = () => {
             setAccessToken(localStorage.getItem("dropbox-access-token"));
+            setAccountEmail(localStorage.getItem(DROPBOX_EMAIL_KEY));
         };
 
         window.addEventListener("dropbox-token-updated", handleTokenUpdate);
-        return () => window.removeEventListener("dropbox-token-updated", handleTokenUpdate);
+        return () => {
+            cancelled = true;
+            window.removeEventListener("dropbox-token-updated", handleTokenUpdate);
+        };
     }, [accessToken]);
 
     // Handle redirect return (web query param + native deep link via shared handler)
@@ -130,6 +144,7 @@ export const useDropbox = () => {
 
     const disconnect = useCallback(() => {
         setAccessToken(null);
+        setAccountEmail(null);
         clearDropboxTokens();
         localStorage.removeItem("dropbox-last-synced");
         clearKeepLocalPending("dropbox");
@@ -148,7 +163,7 @@ export const useDropbox = () => {
         isSyncing,
         lastSynced,
         isConnected: !!accessToken,
-        // userEmail is not easily available without another API call, skipping for now or fetching in init
-        userEmail: accessToken ? t("Dropbox User") : null
-    }), [login, sync, disconnect, isSyncing, lastSynced, accessToken]);
+        // The generic label covers the moment before Dropbox answers, or when it can't.
+        userEmail: accessToken ? (accountEmail ?? t("Dropbox User")) : null
+    }), [login, sync, disconnect, isSyncing, lastSynced, accessToken, accountEmail]);
 };

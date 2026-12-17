@@ -6,6 +6,7 @@ import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
 import fs from "fs";
+import { createHash } from "node:crypto";
 
 // Read version from build.gradle
 const buildGradlePath = path.resolve(import.meta.dirname, 'android/app/build.gradle');
@@ -33,6 +34,29 @@ export default defineConfig(({ mode }) => {
   // Without a token the build behaves exactly as it did before this change.
   const uploadSourcemaps = mode === "production" && !!sentryAuthToken;
 
+  // F-Droid rebuilds the app itself and only publishes it if its APK matches
+  // ours byte for byte (.github/workflows/release.yml). Rolldown's chunk hashes
+  // differ between machines even when the code is identical (6.4.0 failed on
+  // that alone), so this flavor names its JS files from the source paths each
+  // one holds instead: fixed by the code and pnpm-lock.yaml, not the machine,
+  // and unique, so no file gets a number that depends on build order. Fine
+  // here: the APK ships its own copy of dist/ and never registers the service
+  // worker, so no browser cache needs the name to change with the content.
+  const isFdroid = env.VITE_APP_FLAVOR === "fdroid";
+  const root = import.meta.dirname;
+  const stableJsName = (chunk: { name: string; moduleIds: readonly string[] }) => {
+    // Files in the project by their path from it; anything else (virtual
+    // modules such as /@vite-plugin-pwa/...) by its id as it is.
+    const ids = chunk.moduleIds
+      .map((id) => {
+        const rel = path.relative(root, id);
+        return rel.startsWith("..") || path.isAbsolute(rel) ? id : rel.split(path.sep).join("/");
+      })
+      .sort()
+      .join("\n");
+    return `assets/${chunk.name}-${createHash("sha256").update(ids).digest("hex").slice(0, 10)}.js`;
+  };
+
   return {
     server: {
       host: "::",
@@ -47,6 +71,16 @@ export default defineConfig(({ mode }) => {
       // with filesToDeleteAfterUpload below, maps reach Sentry and nothing
       // else - important because `npx cap sync` copies dist/ into the APK.
       sourcemap: uploadSourcemaps ? "hidden" : false,
+      ...(isFdroid
+        ? {
+          rolldownOptions: {
+            output: {
+              entryFileNames: stableJsName,
+              chunkFileNames: stableJsName,
+            },
+          },
+        }
+        : {}),
     },
     plugins: [
       dyadComponentTagger(),

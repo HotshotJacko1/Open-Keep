@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    For WebDAV sync to a server on the user's own network (src/lib/webdav.ts,
+    WebDavFolderPlugin.kt).
+
+    Trust anchors: certificates the user installed in Android's settings are
+    trusted as well as the system ones, so a home server's own root CA, or its
+    self-signed certificate installed as a CA, works. Since Android 7 apps
+    ignore them unless they say so here. Hostnames are still checked.
+
+    Cleartext: plain HTTP is allowed so a WebDAV server on the local network
+    works without HTTPS, as it does on desktop. Android can't limit this to
+    local addresses. The app only sends HTTP when the user types an http://
+    WebDAV address; every other provider and the WebView (https://localhost)
+    use HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

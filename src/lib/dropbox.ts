@@ -23,6 +23,7 @@ const ACCESS_TOKEN_KEY = "dropbox-access-token";
 const REFRESH_TOKEN_KEY = "dropbox-refresh-token";
 const EXPIRES_AT_KEY = "dropbox-token-expires-at";
 const OAUTH_STATE_KEY = "dropbox_oauth_state";
+export const DROPBOX_EMAIL_KEY = "dropbox-user-email";
 
 export const initDropbox = (accessToken?: string) => {
     if (accessToken) {
@@ -45,7 +46,34 @@ export const clearDropboxTokens = () => {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(EXPIRES_AT_KEY);
+    localStorage.removeItem(DROPBOX_EMAIL_KEY);
     dbx = null;
+};
+
+let accountRequest: Promise<string | null> | null = null;
+
+/**
+ * The connected account's email (its display name if it has none), asked of
+ * Dropbox once and kept on this device. Null when it can't be fetched; the
+ * caller shows a generic label then and asks again next time.
+ */
+export const fetchDropboxAccountEmail = (): Promise<string | null> => {
+    const stored = localStorage.getItem(DROPBOX_EMAIL_KEY);
+    if (stored) return Promise.resolve(stored);
+    if (!dbx) return Promise.resolve(null);
+    accountRequest ??= dbx.usersGetCurrentAccount()
+        .then((response) => {
+            const email = response.result.email || response.result.name?.display_name || null;
+            // A disconnect while the request was out cleared dbx: don't store it then.
+            if (email && dbx) localStorage.setItem(DROPBOX_EMAIL_KEY, email);
+            return email;
+        })
+        .catch((error) => {
+            console.warn("Couldn't read the Dropbox account", error);
+            return null;
+        })
+        .finally(() => { accountRequest = null; });
+    return accountRequest;
 };
 
 const createOAuthState = (): string => {
