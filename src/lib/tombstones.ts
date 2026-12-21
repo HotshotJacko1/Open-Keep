@@ -1,5 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
-import type { TagChange, Tombstone } from "@/types/note";
+import type { Note, TagChange, Tombstone } from "@/types/note";
 
 /**
  * Local store of tombstones: ids of notes this device has permanently deleted,
@@ -31,6 +31,15 @@ export const writeTombstones = (tombstones: Tombstone[]): void => {
         console.error("Failed to save tombstones:", error);
     }
 };
+
+/**
+ * The time to give the tombstone of a note permanently deleted from the Bin, by hand or by
+ * the 30-day cleanup: when this device last knew it to change, not now. A sync keeps a note edited after its tombstone, so if the
+ * note was restored on another device and that hasn't synced here yet, the restore wins
+ * instead of the note being deleted everywhere.
+ */
+export const binnedNoteTombstoneTime = (note: Pick<Note, "updatedAt" | "deletedAt">): number =>
+    Math.max(note.updatedAt, note.deletedAt ?? 0);
 
 export const recordTombstone = (id: string, deletedAt: number = Date.now()): void => {
     writeTombstones(mergeTombstones(readTombstones(), [{ id, deletedAt }]));

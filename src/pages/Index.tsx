@@ -21,6 +21,7 @@ import { useDropbox } from "@/hooks/use-dropbox";
 import { Loader2 } from "lucide-react";
 import SidebarNav from "@/components/SidebarNav";
 import EditLabels from "@/components/EditLabels";
+import EmptyBinDialog from "@/components/EmptyBinDialog";
 import AddNoteOptions from "@/components/AddNoteOptions";
 import WelcomeMessage from "@/components/WelcomeMessage";
 import { Button } from "@/components/ui/button";
@@ -47,7 +48,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
 import { subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
 import { useMcpBridge } from "@/hooks/use-mcp-bridge";
-import { recordTagChange, recordTombstone } from "@/lib/tombstones";
+import { binnedNoteTombstoneTime, recordTagChange, recordTombstone } from "@/lib/tombstones";
 import { CLOUD_SYNC_REQUESTED_EVENT } from "@/lib/cloud-sync-state";
 import LaunchCard from "@/components/LaunchCard";
 
@@ -56,6 +57,8 @@ import LaunchCard from "@/components/LaunchCard";
 // permanent delete is gated on this too. Since C3-01 a hard delete records a
 // tombstone that stops other devices merging the note back in, but app versions
 // before that ignore tombstones, so the gate stays until few devices run them.
+// "Empty bin" isn't gated: it asks first, and on those old versions the notes only
+// stay in that device's own Bin until its 30 days are up.
 // Split out of the startup bundle so the note list appears sooner. The editor
 // (TipTap/ProseMirror) and Settings load once the notes are on screen.
 const loadSettingsDialog = () => import("@/components/SettingsDialog");
@@ -115,6 +118,7 @@ const Index = () => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isEditLabelsOpen, setIsEditLabelsOpen] = useState(false);
+  const [isEmptyBinOpen, setIsEmptyBinOpen] = useState(false);
   const [selectedNoteIds, setSelectedNoteIds] = useState<Set<string>>(new Set());
   const [exitingNoteIds, setExitingNoteIds] = useState<Set<string>>(new Set());
   const [isFileInfoOpen, setIsFileInfoOpen] = useState(false);
@@ -358,13 +362,15 @@ const Index = () => {
     }
   };
 
-  const persistDelete = async (id: string) => {
+  /** Permanently deletes a note in the Bin. False if it couldn't be deleted. */
+  const persistDelete = async (note: Note): Promise<boolean> => {
     try {
       // Every permanent delete comes through here. Record it first, so a sync that
       // runs straight after can't merge a remote copy back in (C3-01).
-      recordTombstone(id);
-      await localDeleteNote(id);
+      recordTombstone(note.id, binnedNoteTombstoneTime(note));
+      await localDeleteNote(note.id);
       triggerEditAutoSync();
+      return true;
     } catch (error) {
       console.error("Failed to delete note:", error);
       showError(t("Failed to delete note."));
@@ -375,6 +381,7 @@ const Index = () => {
       } catch {
         setDbUnavailable(true);
       }
+      return false;
     }
   };
 
@@ -389,7 +396,7 @@ const Index = () => {
   };
 
   const saveNote = (note: Note) => trackWrite(persistNote(note));
-  const deleteNote = (id: string) => trackWrite(persistDelete(id));
+  const deleteNote = (note: Note) => trackWrite(persistDelete(note));
 
   // Sync as soon as the editor closes (done, delete or archive), instead of
   // waiting out the 30s timer. Only when there's something to send: the timer
@@ -577,16 +584,18 @@ const Index = () => {
 
       // AUTO-DELETE CLEANUP (30 days)
       const now = Date.now();
-      const notesToPermanentlyDelete = loadedNotes.filter(n => n.isDeleted && n.deletedAt && (now - n.deletedAt > BIN_RETENTION_MS));
-      if (notesToPermanentlyDelete.length === 0) return;
+      const isExpired = (n: Note) => n.isDeleted && n.deletedAt && (now - n.deletedAt > BIN_RETENTION_MS);
+      if (!loadedNotes.some(isExpired)) return;
 
-      console.log(`Cleaning up ${notesToPermanentlyDelete.length} old deleted notes`);
       try {
+        // Read again: a sync may have brought in a restore from another device since.
+        const notesToPermanentlyDelete = (await loadNotes()).filter(isExpired);
+        console.log(`Cleaning up ${notesToPermanentlyDelete.length} old deleted notes`);
         await Promise.all(notesToPermanentlyDelete.map(async n => {
           if (n.images && n.images.length > 0) {
             await Promise.all(n.images.map(deleteImage));
           }
-          await deleteNote(n.id);
+          await deleteNote(n);
         }));
         const idsToDelete = new Set(notesToPermanentlyDelete.map(n => n.id));
         setNotes(prev => prev.filter(n => !idsToDelete.has(n.id)));
@@ -807,7 +816,7 @@ const Index = () => {
       if (note.images && note.images.length > 0) {
         await Promise.all(note.images.map(deleteImage));
       }
-      void deleteNote(id);
+      void deleteNote(note);
       setTimeout(() => {
         setNotes((prevNotes) => prevNotes.filter((n) => n.id !== id));
         setExitingNoteIds(prev => {
@@ -1300,7 +1309,7 @@ const Index = () => {
           if (n.images && n.images.length > 0) {
             await Promise.all(n.images.map(deleteImage));
           }
-          await deleteNote(n.id);
+          await deleteNote(n);
         }));
 
         setTimeout(() => {
@@ -1375,6 +1384,34 @@ const Index = () => {
         });
       }, 320);
     }
+  };
+
+  /** Deletes every note in the Bin now, including any a search is hiding. */
+  const handleEmptyBin = async () => {
+    const binnedNotes = notes.filter(n => n.isDeleted);
+    if (binnedNotes.length === 0) return;
+
+    handleClearSelection();
+    const ids = binnedNotes.map(n => n.id);
+    setExitingNoteIds(prev => new Set([...prev, ...ids]));
+
+    const exitAnimation = new Promise(resolve => setTimeout(resolve, 320));
+    const results = await Promise.all(binnedNotes.map(async n => {
+      const deleted = await deleteNote(n);
+      if (deleted && n.images) await Promise.all(n.images.map(deleteImage));
+      return deleted;
+    }));
+    await exitAnimation;
+
+    const deletedIds = new Set(ids.filter((_, i) => results[i]));
+    setNotes(prev => prev.filter(n => !deletedIds.has(n.id)));
+    setExitingNoteIds(prev => {
+      const next = new Set(prev);
+      ids.forEach(id => next.delete(id));
+      return next;
+    });
+    // A failed delete has shown its own message.
+    if (deletedIds.size === ids.length) showSuccess(t("Bin emptied"));
   };
 
   const handleBulkRestore = async () => {
@@ -1650,8 +1687,15 @@ const Index = () => {
           </div>
         )}
         {selectedTag === "bin" && (
-          <div className="text-center italic text-muted-foreground mb-4">
-            {t("Notes in the bin will be deleted after 30 days.")}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mb-4">
+            <span className="text-center italic text-muted-foreground">
+              {t("Notes in the bin will be deleted after 30 days.")}
+            </span>
+            {notes.some(n => n.isDeleted) && (
+              <Button variant="text" size="sm" onClick={() => setIsEmptyBinOpen(true)}>
+                {t("Empty bin")}
+              </Button>
+            )}
           </div>
         )}
 
@@ -1974,6 +2018,12 @@ const Index = () => {
           availableTags={uniqueTags}
           tagStates={tagStates}
           onTagToggle={handleTagToggle}
+        />
+
+        <EmptyBinDialog
+          isOpen={isEmptyBinOpen}
+          onOpenChange={setIsEmptyBinOpen}
+          onConfirm={() => void handleEmptyBin()}
         />
 
         {isFileInfoOpen && selectedNoteIds.size === 1 && (() => {

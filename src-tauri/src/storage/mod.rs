@@ -135,6 +135,7 @@ pub async fn ns_initialize(state: State<'_, Storage>, key: String) -> CmdResult 
     };
     if let Err(e) = state.open_verified(&master) {
         state.close();
+        log::error!("Could not open the notes database: {e}");
         return Err(e);
     }
     state.keys.upgrade_to_v2(&master, &key)?;
@@ -143,6 +144,7 @@ pub async fn ns_initialize(state: State<'_, Storage>, key: String) -> CmdResult 
         .store_master_key(&master)
         .map_err(|e| format!("Database verified but failed to save encryption key state: {e}"))?;
     state.set_master(Some(master));
+    log::info!("Notes database open (new: {})", !db_exists);
     Ok(Value::Null)
 }
 
@@ -163,6 +165,7 @@ pub async fn ns_check_status(state: State<'_, Storage>) -> CmdResult {
             }
         }
     }
+    log::info!("Notes database found: {is_configured}, opened with the stored key: {}", !is_locked);
     Ok(json!({ "isConfigured": is_configured, "isLocked": is_locked }))
 }
 

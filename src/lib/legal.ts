@@ -25,7 +25,7 @@ export interface LegalDoc {
 export const PRIVACY_POLICY: LegalDoc = {
   id: "privacy",
   title: "Privacy Policy",
-  updated: "16 December 2026",
+  updated: "21 December 2026",
   intro:
     "Open Keep (\"we\", \"us\") is a free, open-source note-taking app for Android, iPhone and iPad, Windows, Linux and the web (app.openkeep.net), made by Jack Barker Apps in the United Kingdom. This policy explains what data the app and its websites handle, and your rights under UK GDPR, EU GDPR and the CCPA/CPRA.",
   sections: [
@@ -56,9 +56,9 @@ export const PRIVACY_POLICY: LegalDoc = {
     {
       title: "What the app sends to us",
       body: [
-        "Anonymous ID: the app signs in anonymously with Supabase, which gives your install a random ID (shown in Settings) that isn't linked to your name, email or device. Once a day at most, the app records the date it was last used, so that IDs unused for 3 months can be deleted automatically.",
+        "Anonymous ID: the app signs in anonymously with Supabase, which gives your install a random ID (shown in Settings) that isn't linked to your name, email or device. Once a day at most, the app records the date it was last used, so that IDs unused for 3 months can be deleted automatically, and which kind of Open Keep it is (Android from Google Play or F-Droid, iPhone or iPad, web, Windows or Linux), so we can count how many people use each.",
         "Feedback: if you answer \"Would you recommend Open Keep?\", we receive your answer, any comments you write and the date, stored against your anonymous ID. After a thumbs up, the App Store or Google Play may show its own rating card; anything you do there goes to Apple or Google, not us.",
-        "Error reports: the app uses Sentry to report crashes and errors, with device and app details (such as operating system, app version and the error itself) and a sample of performance data. For a share of sessions, and for sessions where an error happens, Sentry records a replay of the screen with all text and images masked, so your note content is not captured.",
+        "Error reports: the app uses Sentry to report crashes and errors, with device and app details (such as operating system, app version and the error itself) and a sample of performance data.",
         "Page views: the web app at app.openkeep.net is hosted by Vercel, which counts page views with Vercel Web Analytics. It uses no cookies and doesn't identify you. The phone and desktop apps don't use it.",
         "Update checks: the Windows and Linux apps check GitHub for new versions, which shares your IP address with GitHub as any download does.",
       ],

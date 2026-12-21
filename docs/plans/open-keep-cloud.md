@@ -39,7 +39,7 @@ Each note is **one row in Postgres, encrypted on the device** with its own rando
 | Built-in auth email is heavily rate-limited | — | Even the beta needs custom SMTP (Resend, Brevo, etc.) for sign-in codes. |
 | Realtime concurrent connections / messages | — | Not confirmed for the free plan. Connect Realtime only while the app is in the foreground, and sync on resume anyway. |
 
-**When to go Pro:** with our own backups, the free plan can carry the start of sales too, as long as images stay within a small quota. Upgrade the org to Pro (about $25/month, plus roughly $10 for the org's second project's compute: 8 GB database, 100 GB storage, 250 GB egress, daily backups) when storage or egress reaches about 70% of the free limits, or when subscriptions cover it (about 25 subscribers, §11.1), whichever comes first. Pro applies to the existing project, so nothing has to move. A separate project would be better isolated but needs a migration of `auth.users`; only do it if the other apps' traffic or rules become a risk.
+**When to go Pro:** with our own backups, the free plan can carry the start of sales too, as long as images stay within a small quota. Upgrade the org to Pro (about $25/month, plus roughly $10 for the org's second project's compute: 8 GB database, 100 GB storage, 250 GB egress, daily backups) when storage or egress reaches about 70% of the free limits, or when subscriptions cover it (about 23 subscribers, §11.1), whichever comes first. Pro applies to the existing project, so nothing has to move. A separate project would be better isolated but needs a migration of `auth.users`; only do it if the other apps' traffic or rules become a risk.
 
 **Images elsewhere (option):** Cloudflare R2 has 10 GB free and charges nothing for downloads. Keeping images there, through signed links from an edge function, would let the free plan last much longer. It adds a second service to run, so only worth it if Pro's cost matters before income covers it.
 
@@ -182,9 +182,9 @@ Private Storage bucket `open-keep-cloud`, object path `<note id>/<image id>`, co
 Why this level:
 
 - **Below Joplin Basic, with sharing included.** Keep-style notes are small and images are capped, so storage per user stays low; and Cloud competes with free sync through the user's own storage, which Joplin also offers.
-- **What a subscriber brings in:** £1.99 is £1.66 after UK VAT and £1.41 after Play's 15%. The yearly plan is £10.62 a year after VAT and fee, about £0.89 a month. With half on each, about **£1.15 a month per subscriber**.
+- **What a subscriber brings in:** £1.99 is £1.66 after UK VAT and £1.41 after Play's 15%. The yearly plan is £14.99 after VAT and £12.74 a year after the fee, about £1.06 a month. With half on each, about **£1.24 a month per subscriber**.
 - **Costs:** £0 on the free plan; about £28 a month on Pro (both projects' compute included). Email sending and backup storage fit in free tiers.
-- **With 5,000 active Android users:** paid add-ons in free apps usually convert 1–3%. That's **50–150 subscribers, about £58–£173 a month**. Pro breaks even at about **25 subscribers**, so the free plan is enough until then.
+- **With 5,000 active Android users:** paid add-ons in free apps usually convert 1–3%. That's **50–150 subscribers, about £62–£186 a month**. Pro breaks even at about **23 subscribers**, so the free plan is enough until then.
 - **Yearly at about 25% off** (9× the monthly) nudges people to the plan that churns less; Joplin gives 20%.
 - Going lower (£0.99) would need about 50 subscribers just to pay for Pro; going higher (£2.99) matches Joplin Basic without its brand, and is worth testing only once sharing has proven itself.
 

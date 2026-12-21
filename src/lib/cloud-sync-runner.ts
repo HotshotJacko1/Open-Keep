@@ -53,7 +53,7 @@ import {
 } from "@/lib/cloud-key-v2";
 import { showSuccess, showError } from "@/utils/toast";
 import { deleteImage, withImagesInPlaintext } from "@/lib/image-storage";
-import { mergeTagChanges, mergeTombstones, pruneTagChanges, pruneTombstones, readTagChanges, readTombstones, writeTagChanges, writeTombstones } from "@/lib/tombstones";
+import { mergeTagChanges, mergeTombstones, pruneTagChanges, readTagChanges, readTombstones, writeTagChanges, writeTombstones } from "@/lib/tombstones";
 import { withLatestPosition } from "@/lib/note-order";
 import { isSameNote, type SyncData, type SyncMergeResult, type SyncNotesOptions } from "@/lib/sync-merge";
 import { noteCloudWriter } from "@/lib/sync-data";
@@ -519,7 +519,10 @@ export const runCloudSync = async (
             const keyInCloud = masterKeyPayload ?? verifiedPayload;
             if (keyInCloud) localStorage.setItem(keepLocalPendingKey(adapter.provider), keyInCloud);
         }
-        const localTombstones = pruneTombstones(readTombstones(), syncStartedAt);
+        // Not pruned here: the merge applies them first, then prunes. On a device unopened
+        // for months, one just recorded for an old Bin note can already be past the cutoff.
+        const localTombstones = readTombstones();
+        const tombstonesAtStart = new Map(localTombstones.map((t) => [t.id, t.deletedAt]));
         const {
             notes: mergedNotes,
             customTags: mergedTags,
@@ -548,9 +551,13 @@ export const runCloudSync = async (
 
         // Deletes and label changes recorded on this device while the sync ran (C1-22).
         // They aren't in the merge result, which was built from the state at sync start,
-        // so overwriting the local stores with it would drop them. Recorded with
-        // Date.now(), so anything at or after syncStartedAt is new.
-        const tombstonesDuringSync = readTombstones().filter((t) => t.deletedAt >= syncStartedAt);
+        // so overwriting the local stores with it would drop them. Label changes are
+        // recorded with Date.now(), so anything at or after syncStartedAt is new. Deleting
+        // from the Bin records an earlier time (binnedNoteTombstoneTime), so tombstones are
+        // also compared with the ones there at the start.
+        const tombstonesDuringSync = readTombstones().filter(
+            (t) => t.deletedAt >= syncStartedAt || tombstonesAtStart.get(t.id) !== t.deletedAt
+        );
         const tombstonedDuringSync = new Set(tombstonesDuringSync.map((t) => t.id));
         const tagChangesDuringSync = readTagChanges().filter((c) => c.at >= syncStartedAt);
         const currentCustomTags = readCustomTags();

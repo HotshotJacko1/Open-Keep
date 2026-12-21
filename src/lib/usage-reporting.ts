@@ -3,9 +3,15 @@
 // Everything Open Keep sends to its Supabase project about a (anonymous) user:
 //  - `last_login`, at most once a day, so cleanup_old_users can remove rows of
 //    people who stopped using the app (it deletes those idle for 3 months);
+//  - `platform` with it (android, android-fdroid, ios, web, windows or linux),
+//    so use and retention can be counted per platform;
 //  - feedback, only when the person submits it.
 // When to ask for feedback is decided on the device (launch-prompts.ts).
+// The privacy policy (legal.ts) lists all of it: keep the two in step.
+import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
+import { APP_FLAVOR } from "@/lib/build-flavor";
+import { desktopOs } from "@/lib/platform";
 import {
     FEEDBACK_PROMPT,
     feedbackStateFromServer,
@@ -32,11 +38,31 @@ export const shouldReportLastLogin = (
     }
 };
 
+export type UsagePlatform = "android" | "android-fdroid" | "ios" | "web" | "windows" | "linux";
+
+/** Which kind of Open Keep this is, from what the build and runtime say. */
+export const usagePlatformOf = (
+    capacitorPlatform: string,
+    desktop: "windows" | "linux" | null,
+    flavor: string,
+): UsagePlatform => {
+    if (desktop) return desktop;
+    if (capacitorPlatform === "android") return flavor === "fdroid" ? "android-fdroid" : "android";
+    if (capacitorPlatform === "ios") return "ios";
+    return "web";
+};
+
+export const usagePlatform = (): UsagePlatform =>
+    usagePlatformOf(Capacitor.getPlatform(), desktopOs(), APP_FLAVOR);
+
 const reportLastLogin = async (userId: string, now: Date) => {
     if (!shouldReportLastLogin(now)) return;
     const { error } = await supabase
         .from(TABLE)
-        .upsert({ user_id: userId, last_login: now.toISOString() }, { onConflict: "user_id" });
+        .upsert(
+            { user_id: userId, last_login: now.toISOString(), platform: usagePlatform() },
+            { onConflict: "user_id" },
+        );
     if (error) {
         console.error("Failed to record last login:", error.message);
         return;

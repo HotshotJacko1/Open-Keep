@@ -21,7 +21,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { X, ArrowLeft, Pin, Archive, Type, Tag, Trash2, FileDown, ListChecks, Bold, Italic, Underline, Upload, Bell, Info, Palette, Copy, Share2 } from "lucide-react";
+import { X, ArrowLeft, Pin, Archive, Type, Tag, Trash2, FileDown, ListChecks, Bold, Italic, Underline, Upload, Bell, Info, Palette, Copy, Share2, Search } from "lucide-react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -31,6 +31,7 @@ import {
 import NoteLabels from "@/components/NoteLabels";
 import ReminderSheet from "@/components/ReminderSheet";
 import FileInfo from "@/components/FileInfo";
+import FindInNoteBar from "@/components/FindInNoteBar";
 import NoteColorPicker from "@/components/NoteColorPicker";
 import {
     Popover,
@@ -176,6 +177,15 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     const [isFileInfoOpen, setIsFileInfoOpen] = useState(false);
     const [color, setColor] = useState<string>(DEFAULT_NOTE_COLOR);
     const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
+    const [isFindOpen, setIsFindOpen] = useState(false);
+    // Every note opens without the find bar. Reset here rather than in an effect,
+    // so the last note's bar can't appear for a moment and open the keyboard.
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        if (isOpen) setIsFindOpen(false);
+    }
+    const bodyRef = useRef<HTMLDivElement>(null);
 
     const noteIdRef = useRef<string>(initialNote?.id || safeRandomUUID());
     const titleTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -195,6 +205,12 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     // ticked version stored, because the final state matched the opening one.
     const lastSavedUpdatedAtRef = useRef<number | undefined>(undefined);
 
+    const openFind = () => {
+        // Matches in the ticked items need to be on screen to be found.
+        setShowCheckedItems(true);
+        setIsFindOpen(true);
+    };
+
     const adjustTitleHeight = () => {
         const textarea = titleTextareaRef.current;
         if (textarea) {
@@ -206,6 +222,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     const isLabelsOpenRef = useRef(isLabelsOpen);
     const isReminderSheetOpenRef = useRef(isReminderSheetOpen);
     const fullscreenImageSrcRef = useRef(fullscreenImageSrc);
+    const isFindOpenRef = useRef(isFindOpen);
     const fullscreenOverlayRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -220,6 +237,24 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
         fullscreenImageSrcRef.current = fullscreenImageSrc;
     }, [fullscreenImageSrc]);
 
+    useEffect(() => {
+        isFindOpenRef.current = isFindOpen;
+    }, [isFindOpen]);
+
+    // Ctrl+F (Cmd+F). On the document, as a note just opened doesn't have the focus
+    // yet. With the find bar already open, the browser's own find still works.
+    const canOpenFind = isOpen && !isFindOpen && !isLabelsOpen && !isReminderSheetOpen && !isFileInfoOpen;
+    useEffect(() => {
+        if (!canOpenFind) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== "f") return;
+            e.preventDefault();
+            openFind();
+        };
+        document.addEventListener("keydown", handleKeyDown);
+        return () => document.removeEventListener("keydown", handleKeyDown);
+    }, [canOpenFind]);
+
     // Mobile back button: close the innermost open panel first, then the editor.
     useBackToClose("note-editor", isMobile && isOpen, () => handleCloseEditorRef.current(), () => {
         if (fullscreenImageSrcRef.current) {
@@ -228,6 +263,8 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
             setIsLabelsOpen(false);
         } else if (isReminderSheetOpenRef.current) {
             setIsReminderSheetOpen(false);
+        } else if (isFindOpenRef.current) {
+            setIsFindOpen(false);
         } else {
             return false;
         }
@@ -1032,6 +1069,11 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                         ...getNoteTintVars(color),
                     } as React.CSSProperties}
                     onOpenAutoFocus={(e) => e.preventDefault()}
+                    onEscapeKeyDown={(e) => {
+                        if (!isFindOpen) return;
+                        e.preventDefault();
+                        setIsFindOpen(false);
+                    }}
                 >
                     <DialogTitle className="sr-only">{t("Edit Note")}</DialogTitle>
                     <DialogDescription className="sr-only">{t("Note editor modal")}</DialogDescription>
@@ -1049,10 +1091,26 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                             <TooltipContent><p>{t("Back")}</p></TooltipContent>
                         </Tooltip>
 
-                        <div className="flex gap-2">
+                        <div className="flex gap-1 sm:gap-2">
                             {!isDeleted && (
                                 <UndoRedoButtons editor={editor} isListMode={isChecklistMode} list={checklistHistory} />
                             )}
+
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-expanded={isFindOpen}
+                                        onClick={() => (isFindOpen ? setIsFindOpen(false) : openFind())}
+                                        className={isFindOpen ? "bg-brand-container text-brand-container-foreground" : "text-secondary"}
+                                    >
+                                        <Search className="h-5 w-5" />
+                                        <span className="sr-only">{t("Find in note")}</span>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent><p>{t("Find in note")}</p></TooltipContent>
+                            </Tooltip>
 
                             <Tooltip>
                                 <TooltipTrigger asChild>
@@ -1105,8 +1163,12 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                         </div>
                     </div>
 
+                    {/* At the top, not above the footer: some phone keyboards cover the bottom of the page. */}
+                    {isFindOpen && <FindInNoteBar bodyRef={bodyRef} onClose={() => setIsFindOpen(false)} />}
+
                     {/* Scrollable Body */}
                     <div
+                        ref={bodyRef}
                         className="flex-auto overflow-y-auto min-h-0 p-4 cursor-text"
                         onClick={(e) => {
                             if (e.target === e.currentTarget && !isChecklistMode && editor) {

@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.6.0] - 2026-12-21
+
+### Added
+- Find in note: search inside an open note.
+- "Empty bin" button deletes everything in the bin at once.
+- Linux app for ARM64 computers.
+- Windows and Linux: a log file helps diagnose startup problems.
+
+### Changed
+- Sped up Search, Clear search, Delete a note, and Undo the delete by around 90%.
+- Anonymous usage counts now include your platform, such as Android.
+- Connecting WebDAV now checks that your server can save notes.
+
+### Fixed
+- WebDAV: sync no longer stops after your first change.
+- Bin cleanup no longer deletes notes restored on another device.
+- No more long freeze on opening with hundreds of notes.
+- Searching and deleting no longer freeze with hundreds of notes.
+- Phones: OneDrive sync no longer gets stuck after a restart.
+- OneDrive: clearer message when you're offline.
+- Linux: a locked keyring no longer stops the app opening.
+
 ## [6.5.0] - 2026-12-17
 
 ### Added

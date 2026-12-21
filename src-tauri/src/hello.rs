@@ -26,7 +26,8 @@ use windows::core::{HSTRING, factory};
 #[cfg(windows)]
 use windows_future::IAsyncOperation;
 
-const KEYRING_SERVICE: &str = "com.jackbarkerapps.openkeep";
+use crate::keyring_store;
+
 const KEYRING_USER: &str = "biometric_pin";
 
 /// True when Windows Hello is set up on this PC for this user.
@@ -88,28 +89,20 @@ pub async fn bio_verify(reason: String) -> Result<(), String> {
     Err("Biometric unlock is not available on this system".into())
 }
 
-fn entry() -> Result<keyring::Entry, String> {
-    keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|e| format!("Credential store unavailable: {e}"))
-}
-
-#[tauri::command]
+// (async): the keyring can wait for the user on Linux, which must not freeze the window.
+#[tauri::command(async)]
 pub fn bio_set_credential(pin: String) -> Result<(), String> {
-    entry()?
-        .set_password(&pin)
-        .map_err(|e| format!("Could not save the PIN to Credential Manager: {e}"))
+    keyring_store::set(KEYRING_USER, &pin).map_err(|e| format!("Could not save the PIN to the system keyring: {e}"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn bio_get_credential() -> Result<String, String> {
-    entry()?
-        .get_password()
+    keyring_store::get(KEYRING_USER)
+        .map(|pin| pin.to_string())
         .map_err(|e| format!("No PIN stored for biometric unlock: {e}"))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn bio_delete_credential() -> Result<(), String> {
-    match entry()?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("Could not delete the stored PIN: {e}")),
-    }
+    keyring_store::delete(KEYRING_USER).map_err(|e| format!("Could not delete the stored PIN: {e}"))
 }

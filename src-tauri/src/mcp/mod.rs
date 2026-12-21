@@ -25,7 +25,6 @@ use tokio::sync::mpsc;
 
 use bridge::{Bridge, TokenSource, log};
 
-pub(crate) const KEYRING_SERVICE: &str = "com.jackbarkerapps.openkeep";
 #[cfg(not(test))]
 pub(crate) const KEYRING_USER: &str = "mcp_pairing_token";
 // Tests use their own entry, so they never touch a real token.
@@ -48,11 +47,7 @@ pub fn requested() -> bool {
 }
 
 pub(crate) fn keyring_token() -> Option<String> {
-    keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER)
-        .ok()?
-        .get_password()
-        .ok()
-        .filter(|t| !t.is_empty())
+    crate::keyring_store::get(KEYRING_USER).ok().map(|t| t.to_string()).filter(|t| !t.is_empty())
 }
 
 fn token_source() -> TokenSource {

@@ -43,8 +43,19 @@ const server = {
     version: 0,
     password: "secret",
     weakEtags: false,
+    /** Apache with mod_deflate: what it adds to the ETag of a compressed answer, but doesn't accept back. */
+    compressedEtag: null as null | ((etag: string) => string),
+    /** Conditions the server always answers with 412, even when they hold. */
+    alwaysRefuses: [] as string[],
     lastModified: true,
     mkcolRejects: false,
+    /** What a browser does when the server's CORS rules don't allow a request's header or method. */
+    corsBlocks: null as null | ((method: string, headers: Record<string, string>) => boolean),
+    /** A server, or a proxy in front of it, that drops the If-... headers. */
+    ignoresConditions: false,
+    putStatus: null as null | number,
+    /** The answer to the nth request from now (0 = next) is lost, after the server acted on it. */
+    loseAnswer: null as null | number,
     requests: [] as Array<{ method: string; url: string; headers: Record<string, string> }>,
     /** Runs just before a PUT is applied, once: another device writing in between. */
     beforeNextPut: null as null | (() => void),
@@ -64,9 +75,19 @@ const write = (url: string, body: string) => {
 };
 
 const fakeFetch = async (input: string, init: RequestInit = {}): Promise<Response> => {
+    const lost = server.loseAnswer === 0;
+    if (server.loseAnswer !== null) server.loseAnswer = lost ? null : server.loseAnswer - 1;
+    const response = await answer(input, init);
+    if (lost) throw new TypeError("Failed to fetch");
+    return response;
+};
+
+const answer = async (input: string, init: RequestInit): Promise<Response> => {
     const method = init.method ?? "GET";
-    const headers = init.headers as Record<string, string>;
+    let headers = init.headers as Record<string, string>;
+    if (server.corsBlocks?.(method, headers)) throw new TypeError("Failed to fetch");
     server.requests.push({ method, url: input, headers });
+    if (server.ignoresConditions) headers = { Authorization: headers.Authorization };
 
     const expectedAuth = "Basic " + Buffer.from(`alice:${server.password}`, "utf8").toString("base64");
     if (headers.Authorization !== expectedAuth) return new Response("", { status: 401 });
@@ -78,19 +99,21 @@ const fakeFetch = async (input: string, init: RequestInit = {}): Promise<Respons
                 ? new Response(file.body, {
                     status: 200,
                     headers: {
-                        ETag: file.etag,
+                        ETag: server.compressedEtag?.(file.etag) ?? file.etag,
                         ...(server.lastModified && { "Last-Modified": new Date(file.modified).toUTCString() }),
                     },
                 })
                 : new Response("", { status: 404 });
         }
         case "PUT": {
+            if (server.putStatus) return new Response("", { status: server.putStatus });
             if (!server.folders.has(parentOf(input))) return new Response("", { status: 409 });
             if (server.beforeNextPut) {
                 const run = server.beforeNextPut;
                 server.beforeNextPut = null;
                 run();
             }
+            if (server.alwaysRefuses.some((name) => name in headers)) return new Response("", { status: 412 });
             const existing = server.files.get(input);
             const ifMatch = headers["If-Match"];
             const ifNoneMatch = headers["If-None-Match"];
@@ -139,8 +162,14 @@ beforeEach(() => {
         version: 0,
         password: "secret",
         weakEtags: false,
+        compressedEtag: null,
+        alwaysRefuses: [],
         lastModified: true,
         mkcolRejects: false,
+        corsBlocks: null,
+        ignoresConditions: false,
+        putStatus: null,
+        loseAnswer: null,
         requests: [],
         beforeNextPut: null,
     });
@@ -178,6 +207,93 @@ describe("probeWebDav", () => {
     it("explains a wrong password", async () => {
         server.password = "other";
         await expect(webdav.probeWebDav(webdav.readWebDavConfig()!)).rejects.toThrow(/username and password/);
+    });
+});
+
+describe("checkWebDavSaving", () => {
+    const check = () => webdav.checkWebDavSaving(webdav.readWebDavConfig()!);
+    const sent = (header: string) => server.requests.filter((r) => r.headers[header]).length;
+    const TEST_FILE = FOLDER + "open-keep-connection-test.json";
+
+    it("creates the folder, and leaves no test file in it", async () => {
+        await expect(check()).resolves.toBe(true);
+        expect(server.folders.has(FOLDER)).toBe(true);
+        expect(server.files.size).toBe(0);
+    });
+
+    it("leaves notes that are already there untouched", async () => {
+        await webdav.syncNotesWithWebDav(data([note("a")]), opts({}));
+        const before = { ...server.files.get(NOTES)! };
+        await expect(check()).resolves.toBe(true);
+        expect([...server.files.keys()]).toEqual([NOTES]);
+        expect(server.files.get(NOTES)).toEqual(before);
+    });
+
+    it.each(["If-Match", "If-None-Match"])("explains a CORS proxy that allows reading but not %s", async (blocked) => {
+        server.corsBlocks = (_method, headers) => blocked in headers;
+        await expect(webdav.probeWebDav(webdav.readWebDavConfig()!)).resolves.toBeUndefined();
+        await expect(check()).rejects.toThrow(/blocked saving.*If-Match, If-None-Match, If-Unmodified-Since/);
+        expect(server.files.size).toBe(0);
+    });
+
+    it("accepts CORS rules that cover only what the next sync sends", async () => {
+        await webdav.syncNotesWithWebDav(data([note("a")]), opts({}));
+        server.corsBlocks = (method, headers) => "If-None-Match" in headers || "If-Unmodified-Since" in headers || method === "DELETE";
+        await expect(check()).resolves.toBe(true);
+        await expect(webdav.syncNotesWithWebDav(data([note("b")]), opts({}))).resolves.toBeDefined();
+    });
+
+    it("still connects, but says so, when the version checks are ignored", async () => {
+        server.ignoresConditions = true;
+        await expect(check()).resolves.toBe(false);
+        expect(server.files.size).toBe(0);
+    });
+
+    it("checks Last-Modified when the ETags are weak, and reports when there's neither", async () => {
+        server.weakEtags = true;
+        await expect(check()).resolves.toBe(true);
+        expect(sent("If-Match")).toBe(0);
+        expect(sent("If-Unmodified-Since")).toBe(2);
+        server.lastModified = false;
+        await expect(check()).resolves.toBe(false);
+    });
+
+    it.each([0, 1, 2, 3, 4, 5, 6])("doesn't take a dropped connection for a CORS block (request %i)", async (n) => {
+        server.folders.add(FOLDER);
+        server.loseAnswer = n;
+        await expect(check()).resolves.toBe(true);
+        expect(server.loseAnswer).toBeNull();
+        expect(server.files.size).toBe(0);
+    });
+
+    it("accepts a server that refuses its own ETags but checks Last-Modified, as the sync copes with that", async () => {
+        server.alwaysRefuses = ["If-Match"];
+        await expect(check()).resolves.toBe(true);
+    });
+
+    it("explains a server that would refuse every change after the first sync", async () => {
+        server.alwaysRefuses = ["If-Match", "If-Unmodified-Since"];
+        await expect(check()).rejects.toThrow(/stop syncing after the first change/);
+        expect(server.files.size).toBe(0);
+    });
+
+    it("isn't put off by a test file left from before", async () => {
+        server.folders.add(FOLDER);
+        write(TEST_FILE, "{}");
+        await expect(check()).resolves.toBe(true);
+        expect(server.files.size).toBe(0);
+    });
+
+    it("explains a read-only account, a full server and a folder that can't be created", async () => {
+        server.putStatus = 403;
+        await expect(check()).rejects.toThrow(/isn't allowed to use this folder/);
+        server.putStatus = 507;
+        await expect(check()).rejects.toThrow(/out of space/);
+        server.putStatus = 500;
+        await expect(check()).rejects.toThrow(/error \(500\)/);
+        server.putStatus = null;
+        server.mkcolRejects = true;
+        await expect(check()).rejects.toThrow(/Create it there/);
     });
 });
 
@@ -257,6 +373,67 @@ describe("syncNotesWithWebDav", () => {
         expect(notesPut.headers["If-Match"]).toBeUndefined();
         expect(notesPut.headers["If-Unmodified-Since"]).toBeUndefined();
         expect(serverNoteIds()).toEqual(["a", "b"]);
+    });
+
+    // Issue #5: the first sync worked, then every change failed with "Another device kept changing your notes".
+    describe.each([
+        ['"v1-gzip"', (etag: string) => etag.replace(/"$/, '-gzip"')],
+        ['"v1-br"', (etag: string) => etag.replace(/"$/, '-br"')],
+        ['"v1"-gzip', (etag: string) => `${etag}-gzip`],
+    ])("when a compressed answer's ETag is %s", (_example, compressedEtag) => {
+        beforeEach(() => { server.compressedEtag = compressedEtag; });
+
+        it("keeps syncing changes, at the first try", async () => {
+            await webdav.syncNotesWithWebDav(data([note("a", 1000)]), opts({}));
+            server.requests = [];
+            await webdav.syncNotesWithWebDav(data([note("a", 2000), note("b")]), opts({}));
+            expect(serverNoteIds()).toEqual(["a", "b"]);
+            const puts = server.requests.filter((r) => r.method === "PUT");
+            expect(puts.map((r) => r.headers["If-Match"])).toEqual([`"v1"`]);
+        });
+
+        it("still merges a write from another device", async () => {
+            await webdav.syncNotesWithWebDav(data([note("first")]), opts({}));
+            server.beforeNextPut = () => {
+                write(NOTES, JSON.stringify({ formatVersion: 2, notes: [note("first"), note("sneaky")], customTags: [], noteImages: {}, tombstones: [], tagChanges: [] }));
+            };
+            await webdav.syncNotesWithWebDav(data([note("first"), note("mine")]), opts({}));
+            expect(serverNoteIds()).toEqual(["first", "mine", "sneaky"]);
+        });
+
+        it("passes the check on connecting", async () => {
+            await expect(webdav.checkWebDavSaving(webdav.readWebDavConfig()!)).resolves.toBe(true);
+        });
+    });
+
+    describe("when the server refuses its own ETag for any other reason", () => {
+        beforeEach(async () => {
+            await webdav.syncNotesWithWebDav(data([note("first")]), opts({}));
+            server.alwaysRefuses = ["If-Match"];
+        });
+
+        it("checks Last-Modified instead", async () => {
+            await webdav.syncNotesWithWebDav(data([note("first"), note("mine")]), opts({}));
+            expect(serverNoteIds()).toEqual(["first", "mine"]);
+        });
+
+        it("still merges a write from another device", async () => {
+            // Written after the switch to Last-Modified: the second PUT of the sync.
+            server.beforeNextPut = () => {
+                server.beforeNextPut = () => {
+                    write(NOTES, JSON.stringify({ formatVersion: 2, notes: [note("first"), note("sneaky")], customTags: [], noteImages: {}, tombstones: [], tagChanges: [] }));
+                };
+            };
+            await webdav.syncNotesWithWebDav(data([note("first"), note("mine")]), opts({}));
+            expect(serverNoteIds()).toEqual(["first", "mine", "sneaky"]);
+        });
+
+        it("without Last-Modified, reports it rather than overwriting unchecked", async () => {
+            server.lastModified = false;
+            const error = await webdav.syncNotesWithWebDav(data([note("first"), note("mine")]), opts({})).catch((e) => e);
+            expect(webdav.describeWebDavError(error)).toMatch(/Another device kept changing/);
+            expect(serverNoteIds()).toEqual(["first"]);
+        });
     });
 
     it("'Keep local' overwrites the server unconditionally", async () => {

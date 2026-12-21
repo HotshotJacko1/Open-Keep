@@ -353,6 +353,16 @@
     pointer-events: none;
   }
 
+  /* Matches marked by Find in note (lib/find-in-note.ts). The colours are
+     written out as well because not every browser reads variables here. */
+  ::highlight(note-find) {
+    background-color: hsl(var(--highlight, 44.71 100% 50%) / 0.35);
+  }
+  ::highlight(note-find-current) {
+    background-color: hsl(var(--highlight, 44.71 100% 50%));
+    color: black;
+  }
+
   /* Accessibility: respect the OS-level reduced motion preference.
      Uses 0.01ms (not 0s) so transitionend/animationend events still fire,
      which prevents dialog and toast unmount logic from breaking. */

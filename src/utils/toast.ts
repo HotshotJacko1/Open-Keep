@@ -9,6 +9,10 @@ export const showError = (message: string, options?: ExternalToast) => {
   toast.error(message, options);
 };
 
+export const showWarning = (message: string, options?: ExternalToast) => {
+  toast.warning(message, options);
+};
+
 export const showLoading = (message: string) => {
   return toast.loading(message);
 };

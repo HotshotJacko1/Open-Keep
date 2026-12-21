@@ -8,6 +8,8 @@
 use serde::Serialize;
 use tauri::AppHandle;
 
+use crate::keyring_store;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopInfo {
@@ -61,10 +63,7 @@ fn keyring_available() -> bool {
     if cfg!(windows) {
         return true;
     }
-    match keyring::Entry::new("com.jackbarkerapps.openkeep", "keyring_check") {
-        Ok(entry) => matches!(entry.get_password(), Ok(_) | Err(keyring::Error::NoEntry)),
-        Err(_) => false,
-    }
+    matches!(keyring_store::get("keyring_check"), Ok(_) | Err(keyring_store::Error::NoEntry))
 }
 
 /// The program that starts this copy: the AppImage file itself when running

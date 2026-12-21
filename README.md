@@ -61,6 +61,8 @@ chmod +x OpenKeep-linux-aarch64.AppImage
 
 The app checks for new versions itself and updates in place (the `.deb` and `.rpm` ask for your password to install them). It keeps its encryption key in your desktop's keyring (GNOME Keyring or KDE Wallet); without one, it asks for your PIN each time it starts. On GNOME without a tray extension, closing the window minimises it instead of hiding it to the tray.
 
+If something goes wrong, the app's log is `~/.local/share/com.jackbarkerapps.openkeep/logs/open-keep.log` (no note text, PINs or keys in it). Running `open-keep` from a terminal shows the same lines.
+
 ## Features
 Open source notes app with exporting, cloud sync, app lock, & encryption.
 

@@ -286,6 +286,29 @@ export const classifyOneDriveError = (error: unknown): "auth" | "permission" | n
     return null;
 };
 
+/** MSAL's codes for a token request that got no answer (offline, DNS, timed out). */
+const MSAL_NETWORK_ERROR_CODES = new Set(["network_error", "no_network_connectivity", "get_request_failed", "post_request_failed"]);
+
+/**
+ * Which OneDrive service a sync failure couldn't reach, if that was the
+ * trouble: "sign-in" for the token request (MSAL on phones and desktop, the
+ * token service on web), "onedrive" for a Graph request. Null otherwise.
+ *
+ * Neither is the sign-in's fault, so the message asks the person to check
+ * their connection rather than to reconnect. After a phone restarts, the first
+ * sync usually has to refresh the token, often before Wi-Fi is back.
+ */
+export const oneDriveUnreachable = (error: unknown): "sign-in" | "onedrive" | null => {
+    const { name, message = "" } = (error as Error) ?? {};
+    if (name === "OneDriveTokenServiceUnavailable") return "sign-in";
+    const code = (error as { errorCode?: string })?.errorCode;
+    if (code && MSAL_NETWORK_ERROR_CODES.has(code)) return "sign-in";
+    // fetch() itself failed: "Failed to fetch" (Chromium), "Load failed" (WebKit),
+    // "NetworkError when attempting to fetch resource." (Firefox).
+    if (error instanceof TypeError && /failed to fetch|load failed|networkerror/i.test(message)) return "onedrive";
+    return null;
+};
+
 /** For tests: forget the in-memory token and any refresh in flight. */
 export const resetOneDriveWebAuthForTests = (): void => {
     accessToken = null;

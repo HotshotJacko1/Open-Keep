@@ -64,13 +64,22 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layou
 
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (keyChanged && hadItems && !reduceMotion) {
-      for (const item of items(container)) {
+      // Read every card before animating any. getAnimations() and computed styles
+      // need an up-to-date layout, and starting or cancelling an animation puts it
+      // out of date, so card by card this laid out the whole grid once per card:
+      // seconds of freeze when searching hundreds of notes.
+      const cards = items(container).map((item) => {
+        const running = runningAnimations(item);
+        return { item, running, current: running.length > 0 ? drawnOffset(item) : { x: 0, y: 0 } };
+      });
+
+      for (const { item, running, current } of cards) {
         const id = item.dataset.flipId!;
         const before = positions.current.get(id);
         const after = next.get(id)!;
 
+        for (const animation of running) animation.cancel();
         if (!before) {
-          cancelRunning(item);
           item.animate(
             [{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }],
             { ...ENTER, id: ANIMATION_ID, fill: "backwards" }
@@ -80,10 +89,8 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layou
 
         // Start from where the card was actually drawn: its old layout spot
         // plus whatever an interrupted animation had it offset by.
-        const current = runningOffset(item);
         const dx = before.x + current.x - after.x;
         const dy = before.y + current.y - after.y;
-        cancelRunning(item);
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
 
         item.animate(
@@ -221,14 +228,10 @@ function runningAnimations(item: HTMLElement): Animation[] {
   return item.getAnimations?.().filter((a) => a.id === ANIMATION_ID) ?? [];
 }
 
-function runningOffset(item: HTMLElement): Point {
-  if (runningAnimations(item).length === 0) return { x: 0, y: 0 };
+/** How far a running animation has the card from its layout spot right now. */
+function drawnOffset(item: HTMLElement): Point {
   const transform = getComputedStyle(item).transform;
   if (!transform || transform === "none") return { x: 0, y: 0 };
   const m = new DOMMatrixReadOnly(transform);
   return { x: m.m41, y: m.m42 };
-}
-
-function cancelRunning(item: HTMLElement) {
-  for (const animation of runningAnimations(item)) animation.cancel();
 }

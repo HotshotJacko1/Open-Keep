@@ -27,6 +27,6 @@ signed by Microsoft.
 Open Keep does not send your notes anywhere except the cloud storage you
 choose to connect (Dropbox, OneDrive, Google Drive or your own WebDAV server),
 and those copies are encrypted when you set a PIN. It counts users anonymously
-and sends crash reports with all text masked. Details:
+and sends crash reports, without your notes in them. Details:
 [privacy policy](https://app.openkeep.net/privacy) and the
 [README](README.md#privacy).

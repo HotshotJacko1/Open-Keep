@@ -7,6 +7,7 @@
 //   pnpm webdav:dev                     # user "test", password "test", port 8765
 //   pnpm webdav:dev -- --user me --password pw --port 9000
 //   pnpm webdav:dev -- --weak-etags   # W/"..." ETags, like many compressing servers
+//   pnpm webdav:dev -- --gzip-etags   # compresses like Apache: "...-gzip" ETags, refused in If-Match
 //
 // It supports what Open Keep uses (GET, PUT, DELETE, MKCOL, with ETags,
 // Last-Modified and If-Match / If-None-Match / If-Unmodified-Since) and sends CORS headers so the web app on another
@@ -26,6 +27,7 @@ import { promises as fs } from "node:fs";
 import { createHash } from "node:crypto";
 import { networkInterfaces } from "node:os";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const arg = (name, fallback) => {
     const i = process.argv.indexOf(`--${name}`);
@@ -36,6 +38,7 @@ const USER = arg("user", "test");
 const PASSWORD = arg("password", "test");
 const DATA_DIR = path.resolve(arg("dir", ".webdav-dev-data"));
 const WEAK_ETAGS = process.argv.includes("--weak-etags");
+const GZIP_ETAGS = process.argv.includes("--gzip-etags");
 const PROXY = arg("proxy", null)?.replace(/\/+$/, "") ?? null;
 if (PROXY && !/^https?:\/\//.test(PROXY)) {
     console.error("--proxy needs a full address, e.g. https://cloud.example.com");
@@ -129,8 +132,10 @@ const handle = async (req, res, body) => {
                 return send(200, `<h1>${escapeHtml(urlPath)}</h1><ul>${items || "<li>(empty)</li>"}</ul>`, { "Content-Type": "text/html; charset=utf-8" });
             }
             const data = await fs.readFile(target);
-            return send(200, req.method === "HEAD" ? "" : data, {
-                ETag: etagOf(data),
+            const gzip = GZIP_ETAGS && /\bgzip\b/.test(req.headers["accept-encoding"] ?? "");
+            return send(200, req.method === "HEAD" ? "" : gzip ? gzipSync(data) : data, {
+                ETag: gzip ? etagOf(data).replace(/"$/, '-gzip"') : etagOf(data),
+                ...(gzip && { "Content-Encoding": "gzip", Vary: "Accept-Encoding" }),
                 "Last-Modified": info.mtime.toUTCString(),
                 "Content-Type": "application/json; charset=utf-8",
             });

@@ -37,6 +37,7 @@ import {
     ChecklistDisplayRow,
 } from "@/utils/markdown";
 import { useFlipNextChange } from "@/hooks/use-flip-layout";
+import { FINDABLE_TEXT } from "@/lib/find-in-note";
 import { LIST_ITEM_MAX, LIST_ITEMS_MAX } from "@/lib/note-limits";
 import { getTextDirection } from "@/utils/text-direction";
 
@@ -161,7 +162,7 @@ const ParentHeaderRow: React.FC<{ item: ChecklistItem }> = ({ item }) => (
 const StrayLineRow: React.FC<{ text: string; indented: boolean; disabled?: boolean; flipId: string; onConvert: () => void }> = ({ text, indented, disabled, flipId, onConvert }) => (
     <div data-flip-id={flipId} className={`flex items-start gap-2 py-2 ${indented ? 'ms-8' : ''}`}>
         <div className="h-6 w-12 shrink-0" />
-        <span className="auto-dir flex-1 min-w-0 text-base text-muted-foreground italic py-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+        <span {...{ [FINDABLE_TEXT]: "" }} className="auto-dir flex-1 min-w-0 text-base text-muted-foreground italic py-1 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
             {text}
         </span>
         {!disabled && (

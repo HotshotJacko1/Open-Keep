@@ -33,7 +33,7 @@ Privacy:
 • Your notes never reach our servers; we can't see them
 • No ads and no login
 • Anonymous usage counting (how many people use the app) and an occasional feedback prompt
-• Crash reports (Sentry) to fix bugs, with all text masked and images blocked, so your notes aren't included
+• Crash reports (Sentry) to fix bugs; your notes aren't included
 
 Your notes. Your storage. Your control.
 

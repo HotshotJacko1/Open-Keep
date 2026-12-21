@@ -3,6 +3,7 @@
 mod autostart;
 mod desktop;
 mod hello;
+mod keyring_store;
 mod lang;
 // Release builds on Linux keep openkeep:// pointing at this copy.
 #[cfg(target_os = "linux")]
@@ -54,6 +55,37 @@ fn still_running_hint_once(app: &AppHandle, in_tray: bool) {
     .show();
 }
 
+/// Logs to the terminal and to open-keep.log in the app's log folder (on Linux
+/// ~/.local/share/com.jackbarkerapps.openkeep/logs, on Windows
+/// %LOCALAPPDATA%\com.jackbarkerapps.openkeep\logs), so someone whose app won't
+/// start has something to send. The plugin keeps one file of about 40 KB.
+///
+/// Release builds log this crate's own lines only: a library's could name a
+/// WebDAV server or a file. Never log note text, PINs, keys or tokens.
+fn start_log(app: &AppHandle) {
+  use tauri_plugin_log::{Builder, Target, TargetKind};
+  let builder = Builder::new()
+    .targets([Target::new(TargetKind::Stdout), Target::new(TargetKind::LogDir { file_name: Some("open-keep".into()) })]);
+  let builder = if cfg!(debug_assertions) {
+    builder.level(log::LevelFilter::Info)
+  } else {
+    builder.level(log::LevelFilter::Off).level_for("open_keep_lib", log::LevelFilter::Info)
+  };
+  // The app works without a log, so a folder it can't write to mustn't stop it.
+  if let Err(error) = app.plugin(builder.build()) {
+    eprintln!("Could not start the log: {error}");
+  }
+  let env = |name| std::env::var(name).unwrap_or_else(|_| "-".into());
+  log::info!(
+    "Open Keep {} started ({} {}, desktop {}, session {})",
+    app.package_info().version,
+    std::env::consts::OS,
+    std::env::consts::ARCH,
+    env("XDG_CURRENT_DESKTOP"),
+    env("XDG_SESSION_TYPE"),
+  );
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
@@ -89,13 +121,7 @@ pub fn run() {
     .plugin(tauri_plugin_updater::Builder::new().build())
     .plugin(tauri_plugin_process::init())
     .setup(|app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
-      }
+      start_log(app.handle());
 
       // The installer registers openkeep:// for the installed app; a dev build
       // registers itself so sign-in can be tested without installing (on Linux,

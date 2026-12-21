@@ -29,12 +29,13 @@ use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
+use crate::keyring_store;
+
 const ITERATIONS: u32 = 10_000;
 const KEY_LEN: usize = 32;
 const SALT_LEN: usize = 16;
 const IV_LEN: usize = 12;
 const EXPORT_SALT: &[u8; 16] = b"OpenKeepCloudExp";
-const KEYRING_SERVICE: &str = "com.jackbarkerapps.openkeep";
 const KEYRING_USER: &str = "db_master_key";
 
 pub type MasterKey = Zeroizing<Vec<u8>>;
@@ -238,43 +239,44 @@ impl KeyManager {
 
     // ── Auto-unlock key (system keyring) ──────────────────────────────
 
-    fn entry() -> Result<keyring::Entry, String> {
-        keyring::Entry::new(KEYRING_SERVICE, KEYRING_USER).map_err(|e| format!("Credential store unavailable: {e}"))
-    }
-
     /// Windows: Credential Manager is always there, so failing to save is an error.
-    /// Linux: Secret Service may be missing (no GNOME Keyring or KWallet running)
-    /// or the user may cancel its unlock prompt. The database is open and
+    /// Linux: Secret Service may be missing (no GNOME Keyring or KWallet running),
+    /// the user may cancel its unlock prompt, or never see it. The database is open and
     /// keys.json still holds the PIN-wrapped key, so carry on: the next start
     /// finds no stored key, and the app reopens with the empty PIN or asks for
     /// the user's (docs/plans/D2-linux-desktop.md, decision 2).
     pub fn store_master_key(&self, master: &[u8]) -> Result<(), String> {
-        let saved = Self::entry().and_then(|entry| {
-            entry
-                .set_password(&STANDARD.encode(master))
-                .map_err(|e| format!("Could not save the key to the system keyring: {e}"))
-        });
-        match saved {
+        let encoded = Zeroizing::new(STANDARD.encode(master));
+        match keyring_store::set(KEYRING_USER, &encoded) {
             Err(e) if cfg!(not(windows)) => {
-                log::warn!("{e}; the PIN will be needed at the next start");
+                log::warn!("Could not save the key to the system keyring: {e}; the PIN will be needed at the next start");
                 // Don't leave an older key behind (an imported cloud key replaces it).
-                self.clear();
+                // While the keyring is waiting, it saves this one if it's unlocked
+                // later, and a delete would undo that.
+                if e != keyring_store::Error::NotAnswering {
+                    self.clear();
+                }
                 Ok(())
             }
-            other => other,
+            other => other.map_err(|e| format!("Could not save the key to the system keyring: {e}")),
         }
     }
 
     pub fn stored_master_key(&self) -> Option<MasterKey> {
-        let encoded = Zeroizing::new(Self::entry().ok()?.get_password().ok()?);
+        let encoded = match keyring_store::get(KEYRING_USER) {
+            Ok(encoded) => encoded,
+            Err(keyring_store::Error::NoEntry) => return None,
+            Err(e) => {
+                log::warn!("Could not read the key from the system keyring: {e}");
+                return None;
+            }
+        };
         decode_b64(&encoded).ok().map(Zeroizing::new)
     }
 
     /// Android's clear(): forget the auto-unlock key, keep the wrapped one.
     pub fn clear(&self) {
-        if let Ok(entry) = Self::entry() {
-            let _ = entry.delete_credential();
-        }
+        let _ = keyring_store::delete(KEYRING_USER);
     }
 
     /// Android's clearAll(): also the wrapped key and the salt, so a reset

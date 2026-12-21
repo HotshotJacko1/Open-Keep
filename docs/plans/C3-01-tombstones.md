@@ -104,7 +104,7 @@ We apply this rule **only when `lastSyncStartedAt < tombstonesPrunedBefore`**, i
 
 ### 4.6 Keep the 30-day Delete-Forever gate for now
 
-`BIN_RETENTION_MS` stays as-is for this release, because it still protects users who have an old-version device. Once Sentry shows almost nobody on pre-tombstone builds, it can be relaxed to allow immediate Delete Forever. Its comment in `Index.tsx:45-50` should be updated to say that.
+`BIN_RETENTION_MS` stays as-is for this release, because it still protects users who have an old-version device. Once Sentry shows almost nobody on pre-tombstone builds, it can be relaxed to allow immediate Delete Forever. "Empty bin" (added 2026-12-21) isn't gated: it asks first. Since then every permanent delete, including the 30-day cleanup, dates its tombstone by the note's last change, so a restore on another device that hasn't synced here yet still wins. The runner passes local tombstones to the merge unpruned, since such a tombstone can already be past 180 days. Its comment in `Index.tsx:45-50` should be updated to say that.
 
 ## 5. Implementation order
 

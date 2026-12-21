@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import { t } from "@/i18n";
 import { usesAppSignInRedirect } from "@/lib/platform";
 import { completeOneDriveWebRedirect, setupOneDriveOAuthRedirect } from "@/lib/one-drive-oauth";
-import { classifyOneDriveError, hasOneDriveWebSignIn } from "@/lib/one-drive-web-auth";
+import { classifyOneDriveError, hasOneDriveWebSignIn, oneDriveUnreachable } from "@/lib/one-drive-web-auth";
 import type { SyncResult } from "@/lib/note-storage";
 import { runCloudSync, runOAuthSuccessSync, ForceResolution, clearKeepLocalPending } from "@/lib/cloud-sync-runner";
 import { useCloudSyncState, useLastSynced } from "@/lib/cloud-sync-state";
@@ -93,9 +93,13 @@ export const useOneDrive = () => {
             checkMasterKeyV2: async () => (await loadOneDrive()).checkOneDriveMasterKeyV2(),
             syncNotes: async (local, options) => (await loadOneDrive()).syncNotesWithOneDrive(local, options),
             classifyError: classifyOneDriveError,
-            describeError: (error) => (error as Error)?.name === "OneDriveTokenServiceUnavailable"
-                ? t("Couldn't reach OneDrive's sign-in service. Check your connection and try again.")
-                : null,
+            describeError: (error) => {
+                switch (oneDriveUnreachable(error)) {
+                    case "sign-in": return t("Couldn't reach OneDrive's sign-in service. Check your connection and try again.");
+                    case "onedrive": return t("Couldn't reach OneDrive. Check your connection and try again.");
+                    default: return null;
+                }
+            },
             onSynced: setLastSynced,
         }, { forceResolution, cloudPayload, providedPin, silent });
 

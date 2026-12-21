@@ -252,6 +252,27 @@ reads `open-keep` (the icon is right); started from a terminal it reads
 "Open Keep". Probably the `.desktop` file name (`Open Keep.desktop`, with a
 space) not matching the Wayland app ID `open-keep`.
 
+### Stuck on "Loading..." (reported 2026-12-21)
+
+A user on Zorin OS (6.5.0 `.deb`) got a window that stayed on "Loading...",
+with no output in the terminal. Not reproduced; the cause below comes from
+reading the code:
+- The first start saves the master key to the login keyring. If that keyring is
+  locked, `dbus-secret-service` 4.2.1 opens the unlock prompt and waits up to a
+  year for its answer. GNOME sometimes doesn't show the prompt after automatic
+  login (gnome-shell issue 2720), so nothing could end the wait.
+- Release builds had no logger, so nothing said why.
+
+Changed: every keyring call goes through `src-tauri/src/keyring_store.rs`. After
+15 seconds the app carries on as if there were no keyring (decision 2). If the
+prompt is answered later, the latest value is saved then, never an older one.
+The commands that set the AI token and the biometric PIN no longer run on the
+main thread, where the same wait would have frozen the window. Release builds
+write `logs/open-keep.log` in the app's data folder.
+
+To test on a real desktop: lock the login keyring, start the app with a fresh
+data folder, and leave the prompt alone, then again answering it late.
+
 ## ARM64 (2026-12-21)
 
 Asked for by a Fedora Asahi Remix user (MacBook Air M1): the x86_64 `.rpm` fails

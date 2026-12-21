@@ -22,11 +22,25 @@ export const REDIRECT_URI = usesAppSignInRedirect()
     ? "openkeep://auth"
     : (import.meta.env.VITE_ONEDRIVE_REDIRECT_URI || window.location.origin);
 
-class NativeNetworkClient implements INetworkModule {
+/**
+ * Phones: how long MSAL's sign-in and token requests may take. CapacitorHttp has
+ * no limit of its own, so a request caught by a network change (Wi-Fi coming up
+ * after a restart, say) could wait forever, and MSAL hands that same pending
+ * request to every later sync that needs a token, until the app restarts.
+ */
+export const NATIVE_TOKEN_REQUEST_TIMEOUT_MS = 30_000;
+
+const nativeTimeouts = {
+    connectTimeout: NATIVE_TOKEN_REQUEST_TIMEOUT_MS,
+    readTimeout: NATIVE_TOKEN_REQUEST_TIMEOUT_MS,
+};
+
+export class NativeNetworkClient implements INetworkModule {
     async sendGetRequestAsync<T>(url: string, options?: NetworkRequestOptions): Promise<NetworkResponse<T>> {
         const response = await CapacitorHttp.get({
             url: url,
             headers: options?.headers,
+            ...nativeTimeouts,
         });
         return {
             body: (typeof response.data === 'string' && response.data ? JSON.parse(response.data) : response.data) as T,
@@ -44,6 +58,7 @@ class NativeNetworkClient implements INetworkModule {
             url: url,
             headers: headers,
             data: options?.body,
+            ...nativeTimeouts,
         });
 
         let body = response.data;

@@ -1,5 +1,6 @@
 import React, { useRef, useLayoutEffect } from 'react';
 import { queueAutosize } from '@/lib/autosize';
+import { FINDABLE_TEXT } from '@/lib/find-in-note';
 
 const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
 const trailingPunctuationRegex = /[.,;:!?)\]}'"]+$/;
@@ -85,6 +86,8 @@ export const LinkHighlightedTextarea = React.forwardRef<HTMLTextAreaElement, Lin
                 <div
                     className={`${className ?? ''} auto-dir absolute inset-0 pointer-events-none whitespace-pre-wrap break-words z-20`}
                     aria-hidden="true"
+                    // Not while it shows the placeholder, which isn't part of the note.
+                    {...(value ? { [FINDABLE_TEXT]: '' } : {})}
                 >
                     {!value && placeholder ? (
                         <span className="text-muted-foreground">{placeholder}</span>

@@ -301,6 +301,19 @@ describe("C1-22: deletes and label changes made during a sync are kept", () => {
         expect(tombstones.readTombstones().map((t) => t.id)).toEqual(["a"]);
     });
 
+    it("doesn't resurrect a note emptied from the Bin mid-sync", async () => {
+        const a = { ...note("a"), isDeleted: true, deletedAt: Date.now() - 60_000 };
+        db.set("a", a);
+        await runCloudSync(adapter(emptyRemote([a]), {
+            duringSync: async () => {
+                db.delete("a");
+                tombstones.recordTombstone("a", tombstones.binnedNoteTombstoneTime(a));
+            },
+        }));
+        expect(db.has("a")).toBe(false);
+        expect(tombstones.readTombstones().map((t) => t.id)).toEqual(["a"]);
+    });
+
     it("keeps a label created and a label deleted mid-sync", async () => {
         localStorage.setItem("custom-tags", JSON.stringify(["old"]));
         db.set("a", note("a"));
@@ -314,5 +327,43 @@ describe("C1-22: deletes and label changes made during a sync are kept", () => {
         expect(readCustomTags()).toEqual(["new", "remote"]);
         const changes = Object.fromEntries(tombstones.readTagChanges().map((c) => [c.name, c.deleted]));
         expect(changes).toEqual({ old: true, new: false });
+    });
+});
+
+describe("Permanent deletes from the Bin (Empty bin, 30-day cleanup)", () => {
+    beforeEach(() => localStorage.setItem("test-last-synced", "yes"));
+    const recent = (updatedAt: number) => ({ ...note("a", updatedAt), isDeleted: true, deletedAt: updatedAt });
+
+    it("removes the emptied note from the cloud", async () => {
+        const a = recent(Date.now() - 60_000);
+        tombstones.recordTombstone("a", tombstones.binnedNoteTombstoneTime(a));
+        await runCloudSync(adapter(emptyRemote([a])));
+        expect(db.has("a")).toBe(false);
+        expect(tombstones.readTombstones().map((t) => t.id)).toEqual(["a"]);
+    });
+
+    it("keeps a note another device had already restored", async () => {
+        const a = recent(Date.now() - 60_000);
+        tombstones.recordTombstone("a", tombstones.binnedNoteTombstoneTime(a));
+        const restored = { ...a, isDeleted: false, deletedAt: undefined, updatedAt: Date.now() - 30_000 };
+        await runCloudSync(adapter(emptyRemote([restored])));
+        expect(db.get("a")?.isDeleted).toBe(false);
+        expect(tombstones.readTombstones()).toEqual([]);
+    });
+
+    it("keeps a note restored elsewhere weeks before the cleanup here", async () => {
+        const day = 24 * 60 * 60 * 1000;
+        const a = recent(Date.now() - 31 * day);
+        tombstones.recordTombstone("a", tombstones.binnedNoteTombstoneTime(a));
+        const restored = { ...a, isDeleted: false, deletedAt: undefined, updatedAt: Date.now() - 20 * day };
+        await runCloudSync(adapter(emptyRemote([restored])));
+        expect(db.get("a")?.isDeleted).toBe(false);
+    });
+
+    it("still removes a note binned longer ago than tombstones are kept", async () => {
+        const a = recent(Date.now() - tombstones.TOMBSTONE_RETENTION_MS - 60_000);
+        tombstones.recordTombstone("a", tombstones.binnedNoteTombstoneTime(a));
+        await runCloudSync(adapter(emptyRemote([a])));
+        expect(db.has("a")).toBe(false);
     });
 });

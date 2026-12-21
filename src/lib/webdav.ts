@@ -29,6 +29,8 @@ import { t } from "@/i18n";
 
 const NOTES_FILE_NAME = "notes.json";
 const ENCRYPTED_KEY_FILE_NAME = "encrypted_master_key.json";
+/** Written and deleted again while connecting (checkWebDavSaving). */
+const TEST_FILE_NAME = "open-keep-connection-test.json";
 
 const SERVER_URL_KEY = "webdav-server-url";
 const FOLDER_KEY = "webdav-folder";
@@ -79,6 +81,9 @@ export class WebDavUserError extends Error {
         this.name = "WebDavUserError";
     }
 }
+
+/** In a browser, fetch failed: no connection, or blocked by CORS. The browser doesn't say which. */
+class WebDavBlockedError extends WebDavUserError {}
 
 // --- Config -----------------------------------------------------------------
 
@@ -289,10 +294,11 @@ const webDavRequest = async (
             credentials: "omit",
         });
     } catch (error) {
-        throw new WebDavUserError(
-            isDesktopApp()
-                ? t("Couldn't reach the WebDAV server. Check the address and your connection.")
-                : t("Couldn't reach the WebDAV server. Check the address, and that the server allows requests from this site (CORS)."),
+        if (isDesktopApp()) {
+            throw new WebDavUserError(t("Couldn't reach the WebDAV server. Check the address and your connection."), { cause: error });
+        }
+        throw new WebDavBlockedError(
+            t("Couldn't reach the WebDAV server. Check the address, and that the server allows requests from this site (CORS)."),
             { cause: error }
         );
     }
@@ -307,9 +313,24 @@ const webDavRequest = async (
 
 const isOk = (status: number) => status >= 200 && status < 300;
 
-/** A strong ETag, usable in If-Match. Weak ones (W/"...") never match a strong comparison, so they're dropped. */
-const strongEtag = (etag: string | null): string | null =>
-    etag && !etag.startsWith("W/") ? etag : null;
+/**
+ * The ETag to send in If-Match, or null when there's none that can match. Weak
+ * ones (W/"...") never do, so they're dropped.
+ *
+ * Apache adds the compression to the ETag of an answer it compresses
+ * ("abc-gzip", or "abc"-gzip before 2.4), then refuses that very ETag in
+ * If-Match, as it compares it with the file's own ("abc"). Android, iOS and
+ * browsers all ask for compressed answers by themselves, so take it off (issue #5).
+ */
+const matchableEtag = (etag: string | null): string | null =>
+    etag && !etag.startsWith("W/") ? etag.replace(/-(?:gzip|br|zstd|deflate)("?)$/, "$1") : null;
+
+/** The header that makes a PUT apply only to the version that was read; none if the server gave nothing to check. */
+const onlyIfUnchanged = (etag: string | null, lastModified: string | null): Record<string, string> => {
+    if (etag) return { "If-Match": etag };
+    if (lastModified) return { "If-Unmodified-Since": lastModified };
+    return {};
+};
 
 // --- Folder -----------------------------------------------------------------
 
@@ -451,6 +472,97 @@ export const probeWebDav = async (config: WebDavConfig): Promise<void> => {
     throw new WebDavUserError(t("The WebDAV server answered with an error ({{status}}).", { status: response.status }));
 };
 
+const savingError = (error: unknown): Error => {
+    if (error instanceof WebDavBlockedError) {
+        return new WebDavUserError(
+            t("Open Keep can read from your WebDAV server, but your browser blocked saving to it. The server, or the proxy in front of it, has to allow PUT requests with these headers (CORS): {{headers}}", {
+                headers: "Authorization, Content-Type, If-Match, If-None-Match, If-Unmodified-Since",
+            }),
+            { cause: error }
+        );
+    }
+    if (error instanceof WebDavHttpError) {
+        if (error.status === 401 || error.status === 403) return new WebDavUserError(t("That account isn't allowed to use this folder."));
+        const known = describeWebDavError(error);
+        return new WebDavUserError(known ?? t("The WebDAV server answered with an error ({{status}}).", { status: error.status }));
+    }
+    return error as Error;
+};
+
+/** Tries again once when a browser request fails: CORS blocks it every time, a dropped connection doesn't. */
+const retryIfBlocked = async <T>(send: () => Promise<T>): Promise<T> => {
+    try {
+        return await send();
+    } catch (error) {
+        if (!(error instanceof WebDavBlockedError)) throw error;
+        return send();
+    }
+};
+
+/**
+ * Checks that the server can be saved to, before the details are kept: reading
+ * can work where saving doesn't, as with a CORS proxy that doesn't allow the
+ * conditional headers. Writes a small test file the way uploadNotes writes the
+ * notes, and throws a user-facing message when that can't be done.
+ *
+ * Then writes it again as if based on an older version, which the server should
+ * refuse (412). Returns false when it doesn't: it ignores the headers (several
+ * servers do) or a proxy drops them, so two devices saving at the same moment
+ * can overwrite each other there. Sync still works, so that isn't an error.
+ *
+ * Last, writes it based on the version it really has. A server that refuses that
+ * too would stop syncing at the first change, so that is an error.
+ *
+ * Only sends headers the next sync would, so a server that works isn't refused.
+ */
+export const checkWebDavSaving = async (config: WebDavConfig): Promise<boolean> => {
+    const testUrl = folderUrlFor(config) + TEST_FILE_NAME;
+    let written = false;
+    try {
+        const notes = await retryIfBlocked(() => webDavRequest(config, "GET", folderUrlFor(config) + NOTES_FILE_NAME));
+        const notesExist = isOk(notes.status);
+        try {
+            await retryIfBlocked(() =>
+                putFile(config, TEST_FILE_NAME, JSON.stringify({ test: 1 }), notesExist ? undefined : { "If-None-Match": "*" })
+            );
+        } catch (error) {
+            // One is already there (from an earlier check, or a try whose answer was lost), and the server noticed.
+            if (!(error instanceof WebDavPreconditionError)) throw error;
+        }
+        written = true;
+
+        const overwriteTestFile = async (headers: Record<string, string>) =>
+            (await retryIfBlocked(() => webDavRequest(config, "PUT", testUrl, { body: JSON.stringify({ test: 2 }), headers }))).status;
+
+        const version = notesExist ? notes : await retryIfBlocked(() => webDavRequest(config, "GET", testUrl));
+        const stale = onlyIfUnchanged(
+            matchableEtag(version.etag) && '"open-keep-older-version"',
+            version.lastModified && "Thu, 01 Jan 2015 00:00:00 GMT"
+        );
+        if (Object.keys(stale).length === 0) return false;
+        if (isOk(await overwriteTestFile(stale))) return false;
+
+        // Twice, as a write whose answer was lost changes the version. The ETag first, then Last-Modified, as the sync does.
+        for (let round = 0; round < 2; round++) {
+            const current = await retryIfBlocked(() => webDavRequest(config, "GET", testUrl));
+            for (const headers of [onlyIfUnchanged(matchableEtag(current.etag), null), onlyIfUnchanged(null, current.lastModified)]) {
+                if (Object.keys(headers).length > 0 && (await overwriteTestFile(headers)) !== 412) return true;
+            }
+        }
+        throw new WebDavUserError(
+            t("Your WebDAV server won't let Open Keep update files it has already saved, so your notes would stop syncing after the first change. Check the server's settings.")
+        );
+    } catch (error) {
+        throw savingError(error);
+    } finally {
+        if (written) {
+            await retryIfBlocked(() => webDavRequest(config, "DELETE", testUrl)).catch((error) => {
+                console.warn("[WebDAV] Couldn't delete the connection test file", error);
+            });
+        }
+    }
+};
+
 export const checkWebDavMasterKey = async (): Promise<{ exists: boolean; payload: string | null }> => {
     const config = requireConfig();
     const response = await webDavRequest(config, "GET", folderUrlFor(config) + ENCRYPTED_KEY_FILE_NAME);
@@ -507,7 +619,7 @@ const downloadNotes = async (config: WebDavConfig): Promise<RemoteNotes> => {
         result = JSON.parse(text);
         readable = true;
     }
-    return { data: await parseSyncData(result), readable, exists: true, etag: strongEtag(response.etag), lastModified: response.lastModified };
+    return { data: await parseSyncData(result), readable, exists: true, etag: matchableEtag(response.etag), lastModified: response.lastModified };
 };
 
 /**
@@ -517,8 +629,8 @@ const downloadNotes = async (config: WebDavConfig): Promise<RemoteNotes> => {
  *
  * The version check is If-Match with the ETag. Many servers only hand out weak
  * ETags (W/"..."), typically because they compress responses, and If-Match
- * never matches those; then it falls back to If-Unmodified-Since with the
- * file's Last-Modified. That's only accurate to the second, so a write from
+ * never matches those; then, or when the server refuses its own ETag, it falls
+ * back to If-Unmodified-Since with the file's Last-Modified. That's only accurate to the second, so a write from
  * another device in the same second can still be overwritten, as it can with
  * no check at all.
  */
@@ -530,10 +642,8 @@ const uploadNotes = async (config: WebDavConfig, data: SyncData, basedOn?: Remot
         fileContent = JSON.stringify(encrypted);
     }
 
-    const headers: Record<string, string> = {};
-    if (basedOn?.exists && basedOn.etag) headers["If-Match"] = basedOn.etag;
-    else if (basedOn?.exists && basedOn.lastModified) headers["If-Unmodified-Since"] = basedOn.lastModified;
-    else if (basedOn && !basedOn.exists) headers["If-None-Match"] = "*";
+    let headers: Record<string, string> = {};
+    if (basedOn) headers = basedOn.exists ? onlyIfUnchanged(basedOn.etag, basedOn.lastModified) : { "If-None-Match": "*" };
 
     await putFile(config, NOTES_FILE_NAME, fileContent, headers);
 };
@@ -577,6 +687,8 @@ export const syncNotesWithWebDav = async (
     }
 
     let keyUploaded = false;
+    let refusedEtag: string | null = null;
+    let etagsWork = true;
     for (let attempt = 1; ; attempt++) {
         let remote: RemoteNotes;
         try {
@@ -585,6 +697,10 @@ export const syncNotesWithWebDav = async (
             console.error("[WebDAV Sync] Could not download/parse remote notes, aborting sync to prevent data loss", e);
             throw e;
         }
+        // Refused, yet it's still the file's ETag: nothing changed, the server just never
+        // accepts it. Check Last-Modified instead, or every change would fail to sync.
+        if (refusedEtag && remote.etag === refusedEtag && remote.lastModified) etagsWork = false;
+        if (!etagsWork) remote.etag = null;
 
         const merged = mergeSyncData({ local, remote: remote.data, lastSyncStartedAt, now: Date.now(), logTag: "[WebDAV Sync]" });
 
@@ -603,6 +719,7 @@ export const syncNotesWithWebDav = async (
         } catch (e) {
             if (e instanceof WebDavPreconditionError && attempt < MAX_SYNC_ATTEMPTS) {
                 console.log("[WebDAV Sync] Notes changed on the server during sync, merging again");
+                refusedEtag = remote.etag;
                 continue;
             }
             throw e;

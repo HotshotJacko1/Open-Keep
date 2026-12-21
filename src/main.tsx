@@ -24,14 +24,6 @@ import { setDeviceLanguages, setLanguage } from "./i18n";
 import { deviceLanguages } from "./i18n/device";
 import { getLanguageSetting, syncDesktopLanguage } from "./lib/language-setting";
 
-// Session Replay — 10% of sessions, 100% of sessions with errors.
-// CapacitorOptions omits these, but Sentry.init forwards every option to the
-// sibling SentryReact.init, which is where replay reads them.
-const replayOptions: Pick<SentryReact.BrowserOptions, "replaysSessionSampleRate" | "replaysOnErrorSampleRate"> = {
-  replaysSessionSampleRate: 0.1,
-  replaysOnErrorSampleRate: 1.0,
-};
-
 function isLocalDevSession(): boolean {
   if (import.meta.env.DEV) return true;
   if (Capacitor.isNativePlatform()) return false;
@@ -77,7 +69,8 @@ const startErrorReporting = () => {
       integrations: [
         // Use Sentry.browserTracingIntegration from @sentry/capacitor (not @sentry/react)
         Sentry.browserTracingIntegration(),
-        // Session Replay is added below, once its code has loaded.
+        // No Session Replay: its snapshot of the page laid the note grid out again
+        // for every card, which froze the app for seconds with hundreds of notes.
       ],
       // Tracing — 10% of transactions keeps startup fast and quota sane
       tracesSampleRate: 0.1,
@@ -87,7 +80,6 @@ const startErrorReporting = () => {
       // own origin, not all of "localhost": a WebDAV server on another local
       // port would refuse the headers in the same way.
       tracePropagationTargets: [window.location.origin],
-      ...replayOptions,
       // Send console logs to Sentry
       enableLogs: false,
     },
@@ -96,9 +88,6 @@ const startErrorReporting = () => {
   );
 
   earlyErrors.forEach((error) => Sentry.captureException(error));
-  void import("./lib/sentry-replay").then(({ replayIntegration }) => {
-    SentryReact.addIntegration(replayIntegration());
-  });
 };
 window.addEventListener(NOTES_SHOWN_EVENT, startErrorReporting, { once: true });
 // Desktop app: offer updates once the notes are on screen (lib/desktop-updater.ts).
