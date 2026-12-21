@@ -260,19 +260,30 @@ jobs:
           if-no-files-found: error
 
   # The Linux desktop app (docs/plans/D2-linux-desktop.md): AppImage, .deb and
-  # .rpm added to the same release. After the Windows job, because that one
-  # writes latest.json and this one adds the Linux entries to it: the updater
-  # looks for linux-x86_64-<appimage|deb|rpm> first, so each install updates
-  # with its own format. Built on Ubuntu 22.04, which sets the oldest glibc the
-  # AppImage runs on. Same Sentry and update-signing secrets as Windows.
+  # .rpm for x86_64 and ARM64 (aarch64), added to the same release by the
+  # linux-release job below. After the Windows job, because that one writes
+  # latest.json and linux-release adds the Linux entries to it. Built on Ubuntu
+  # 22.04, which sets the oldest glibc the AppImage runs on. Same Sentry and
+  # update-signing secrets as Windows.
   # Run on its own (workflow_dispatch with linux_tag) to add Linux packages to a
   # release whose Linux job failed: it builds that tag's source.
   linux-desktop:
     needs: windows-desktop
     if: ${{ !cancelled() && (needs.windows-desktop.result == 'success' || inputs.linux_tag) }}
-    runs-on: ubuntu-22.04
-    env:
-      TAG: ${{ inputs.linux_tag || github.ref_name }}
+    strategy:
+      # One architecture failing doesn't stop the other from being released.
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            deb_arch: amd64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            deb_arch: arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    # So a stuck build can't hold back the other architecture's packages.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -322,17 +333,72 @@ jobs:
           pnpm desktop:build --config "$CONFIG"
 
       # Fixed names, as on Windows, so .../releases/latest/download/<name>
-      # always works for the website. Then the Linux entries go into the
-      # latest.json the Windows job attached.
-      - name: Rename packages and add them to latest.json
+      # always works for the website. Each update signature keeps its package's
+      # name, for scripts/add-linux-to-latest-json.mjs.
+      - name: Rename packages
         env:
-          GH_TOKEN: ${{ github.token }}
+          ARCH: ${{ matrix.arch }}
+          DEB_ARCH: ${{ matrix.deb_arch }}
         run: |
           B=src-tauri/target/release/bundle
-          cp $B/appimage/*.AppImage OpenKeep-linux-x86_64.AppImage
-          cp $B/deb/*.deb OpenKeep-linux-amd64.deb
-          cp $B/rpm/*.rpm OpenKeep-linux-x86_64.rpm
-          if ! ls $B/appimage/*.AppImage.sig >/dev/null 2>&1; then
+          mkdir packages
+          cp $B/appimage/*.AppImage "packages/OpenKeep-linux-$ARCH.AppImage"
+          cp $B/deb/*.deb "packages/OpenKeep-linux-$DEB_ARCH.deb"
+          cp $B/rpm/*.rpm "packages/OpenKeep-linux-$ARCH.rpm"
+          if ls $B/appimage/*.AppImage.sig >/dev/null 2>&1; then
+            cp $B/appimage/*.AppImage.sig "packages/OpenKeep-linux-$ARCH.AppImage.sig"
+            cp $B/deb/*.deb.sig "packages/OpenKeep-linux-$DEB_ARCH.deb.sig"
+            cp $B/rpm/*.rpm.sig "packages/OpenKeep-linux-$ARCH.rpm.sig"
+          fi
+          ls -l packages
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages-${{ matrix.arch }}
+          path: packages/
+          if-no-files-found: error
+          # For "Re-run failed jobs", which can upload the same name again.
+          overwrite: true
+
+  # Attaches whatever the builds above made to the release and writes
+  # latest.json once for both, so they can't overwrite each other's. It runs
+  # even if one architecture failed; that one can be added later with linux_tag
+  # or "Re-run failed jobs".
+  linux-release:
+    needs: linux-desktop
+    if: ${{ !cancelled() && needs.linux-desktop.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.linux_tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # This workflow's own version, not linux_tag's: an older tag doesn't have
+      # the script.
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: linux-packages-*
+          path: packages
+          merge-multiple: true
+
+      - name: Attach the packages to the GitHub Release
+        run: |
+          shopt -s nullglob
+          FILES=(packages/*.AppImage packages/*.deb packages/*.rpm)
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "::error::No Linux packages were built."
+            exit 1
+          fi
+          for ARCH in x86_64 aarch64; do
+            [ -f "packages/OpenKeep-linux-$ARCH.AppImage" ] || echo "::warning::No $ARCH packages: that build failed, so this run doesn't add them to the release."
+          done
+          gh release upload "$TAG" "${FILES[@]}" --clobber
+
+      # After the packages, so no app is sent to a download that isn't there yet.
+      - name: Add the packages to latest.json
+        run: |
+          if ! ls packages/*.sig >/dev/null 2>&1; then
             echo "No update signatures: latest.json left as it is."
             exit 0
           fi
@@ -340,33 +406,6 @@ jobs:
             echo "::warning::The release has no latest.json (the Windows job didn't sign its installer), so Linux apps won't be offered this release."
             exit 0
           fi
-          BASE="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
-          node -e '
-            const fs = require("fs");
-            const [base, dir] = process.argv.slice(1);
-            const sig = (glob) => {
-              const [folder, ext] = glob;
-              const file = fs.readdirSync(`${dir}/${folder}`).find((f) => f.endsWith(ext + ".sig"));
-              return fs.readFileSync(`${dir}/${folder}/${file}`, "utf8").trim();
-            };
-            const latest = JSON.parse(fs.readFileSync("latest.json", "utf8"));
-            const appimage = { signature: sig(["appimage", ".AppImage"]), url: `${base}/OpenKeep-linux-x86_64.AppImage` };
-            Object.assign(latest.platforms, {
-              "linux-x86_64-appimage": appimage,
-              "linux-x86_64-deb": { signature: sig(["deb", ".deb"]), url: `${base}/OpenKeep-linux-amd64.deb` },
-              "linux-x86_64-rpm": { signature: sig(["rpm", ".rpm"]), url: `${base}/OpenKeep-linux-x86_64.rpm` },
-              // For an updater that does not know its format. (No apostrophes in
-              // this script: it is inside a single-quoted shell string.)
-              "linux-x86_64": appimage,
-            });
-            fs.writeFileSync("latest.json", JSON.stringify(latest, null, 2));
-          ' "$BASE" "$B"
+          node scripts/add-linux-to-latest-json.mjs latest.json packages "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
           cat latest.json
-
-      - name: Attach to the GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          FILES="OpenKeep-linux-x86_64.AppImage OpenKeep-linux-amd64.deb OpenKeep-linux-x86_64.rpm"
-          [ -f latest.json ] && FILES="$FILES latest.json"
-          gh release upload "$TAG" $FILES --clobber
+          gh release upload "$TAG" latest.json --clobber

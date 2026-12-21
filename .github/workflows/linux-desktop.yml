@@ -1,9 +1,10 @@
 name: Linux desktop build
 
-# The Linux desktop app (src-tauri/, docs/plans/D2-linux-desktop.md), phase 1:
-# proves it builds and its Rust tests pass on Linux, and keeps the AppImage,
-# .deb and .rpm as workflow artifacts for testing. Nothing is attached to a
-# release yet, and no update signature is made (phase 2).
+# The Linux desktop app (src-tauri/, docs/plans/D2-linux-desktop.md): proves it
+# builds and its Rust tests pass on Linux, on x86_64 and ARM64 (aarch64), and
+# keeps each one's AppImage, .deb and .rpm as workflow artifacts for testing.
+# Nothing is attached to a release and no update signature is made here:
+# release.yml does that.
 #
 # Runs on pull requests and pushes to main that touch the desktop app, and by
 # hand (Actions -> Linux desktop build -> Run workflow).
@@ -25,8 +26,19 @@ permissions:
 
 jobs:
   linux-desktop:
-    # The oldest Ubuntu we build on sets the oldest glibc the AppImage runs on.
-    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest Ubuntu we build on sets the oldest glibc the AppImage runs
+        # on. The same runners as release.yml. GitHub retires both 22.04 images
+        # on 2027-04-17 (docs/plans/D2-linux-desktop.md, "ARM64").
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+          - arch: aarch64
+            runner: ubuntu-22.04-arm
+    name: linux-desktop (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -76,7 +88,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenKeep-linux-x86_64
+          name: OpenKeep-linux-${{ matrix.arch }}
           path: |
             src-tauri/target/release/bundle/appimage/*.AppImage
             src-tauri/target/release/bundle/deb/*.deb

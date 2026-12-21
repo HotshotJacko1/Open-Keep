@@ -3,8 +3,9 @@
 Status: released in 6.5.0 (2026-12-16), phases 1 to 3 done; the CI AppImage was tried on Linux
 Mint 22.3 XFCE and the CI .deb on Ubuntu 26.04 GNOME (Wayland) (see "Tried on
 Linux Mint" and "Tried on Ubuntu"). Not tried yet: KDE, Fedora and the .rpm,
-GNOME on X11 (Ubuntu 26.04 has no X11 session), a real update. Decisions
-agreed (below).
+GNOME on X11 (Ubuntu 26.04 has no X11 session), a real update. ARM64 (aarch64)
+packages are set up in the workflows but not built or run yet (see "ARM64").
+Decisions agreed (below).
 
 Goal: the Windows app (D1, `src-tauri/`) on Linux, from the same project: the
 same SQLCipher database, sync, App Lock and `--mcp` server, installed as an
@@ -85,7 +86,7 @@ check (`@tauri-apps/plugin-os`, or `navigator.userAgent`) in `platform.ts`, then
    sandbox affecting Secret Service (portal), autostart (Background portal) and
    `--mcp` (an AI tool outside the sandbox runs `flatpak run … --mcp`). AUR
    could come from the community.
-4. ARM64 later (`ubuntu-24.04-arm` runner) if anyone asks.
+4. ARM64: asked for after 6.5.0, see "ARM64" below.
 
 No code signing equivalent to SmartScreen; AppImage and the `.deb` just work.
 
@@ -250,6 +251,52 @@ Cosmetic: started from the app grid, the "still running" notice's source
 reads `open-keep` (the icon is right); started from a terminal it reads
 "Open Keep". Probably the `.desktop` file name (`Open Keep.desktop`, with a
 space) not matching the Wayland app ID `open-keep`.
+
+## ARM64 (2026-12-21)
+
+Asked for by a Fedora Asahi Remix user (MacBook Air M1): the x86_64 `.rpm` fails
+with "does not have a compatible architecture".
+
+Done:
+- `linux-desktop.yml` and `release.yml` build on `ubuntu-22.04` and
+  `ubuntu-22.04-arm` (native, free for public repositories, the same glibc
+  2.35). Not cross-compiled: linuxdeploy can't make an ARM AppImage elsewhere.
+- Release names: `OpenKeep-linux-aarch64.AppImage`, `OpenKeep-linux-arm64.deb`,
+  `OpenKeep-linux-aarch64.rpm`. The x86_64 names are unchanged.
+- The two builds only hand over their packages. One job after them,
+  `linux-release`, attaches the packages and then writes `latest.json` once, with
+  `scripts/add-linux-to-latest-json.mjs`. If one architecture fails, the other is
+  still released, and entries already in the file are kept.
+- Updater keys: `linux-aarch64-appimage`, `-deb`, `-rpm` and plain
+  `linux-aarch64` (`updater_arch()` and `get_urls()` in tauri-plugin-updater
+  2.14.1). The `.deb` key says `aarch64` although its file says `arm64`.
+- A `linux_tag` run rebuilds and replaces both architectures' packages on that
+  release.
+
+Checked without an ARM machine: the packaging steps and the script, run locally
+on sample files (both architectures, either one missing, unsigned, none). From
+reading: the Rust code has nothing x86-specific, LibTomCrypt is built with
+`LTC_NO_ASM`, and the lockfile has the ARM build of every native npm tool.
+
+**Not tested: everything on ARM.** The first `linux-desktop` workflow run proves
+whether it compiles and passes the Rust tests, SQLCipher's included. After that
+it needs a real machine, for:
+- Starting at all on Asahi, whose kernel uses **16K memory pages** (the CI runner
+  uses 4K, so CI can't show this). A program or library whose segments are
+  aligned to only 4K won't load there, and an allocator built for 4K pages can
+  crash. The `.rpm` is the safer choice: it uses Fedora's own WebKitGTK, built
+  for this. The AppImage matters most, because it brings Ubuntu's WebKitGTK and
+  a prebuilt AppImage runtime. `readelf -lW <file> | grep LOAD` on the CI
+  packages shows the alignment (last column; `0x4000` or more is needed).
+- Then the same checks as on Mint and Ubuntu: encryption on and a restart, the
+  keyring, tray or minimise, sign-in links, an update.
+
+**Ubuntu 22.04 runners go away on 2027-04-17**, x86_64 and ARM alike, with test
+outages from 14:00 UTC on 23 and 30 March and 6 and 13 April
+(https://github.com/actions/runner-images/issues/14254). Before then, move both
+workflows to 24.04, which raises the oldest glibc from 2.35 to 2.39 (dropping
+Ubuntu 22.04, Mint 21 and Debian 12), or build inside an `ubuntu:22.04`
+container on a newer runner, which keeps it.
 
 ## Phases
 
