@@ -73,7 +73,7 @@ check (`@tauri-apps/plugin-os`, or `navigator.userAgent`) in `platform.ts`, then
 ## Packaging and distribution
 
 1. **GitHub Releases**: AppImage, `.deb` and `.rpm` from a new `linux-desktop`
-   job in `release.yml` on `ubuntu-22.04` (the oldest glibc we want to support,
+   job in `release.yml` on Ubuntu 22.04 (the oldest glibc we want to support,
    since the AppImage only runs on glibc at least that new). Needs
    `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`. Fixed
    names like Windows (`OpenKeep-linux-x86_64.AppImage`, …).
@@ -258,9 +258,9 @@ Asked for by a Fedora Asahi Remix user (MacBook Air M1): the x86_64 `.rpm` fails
 with "does not have a compatible architecture".
 
 Done:
-- `linux-desktop.yml` and `release.yml` build on `ubuntu-22.04` and
-  `ubuntu-22.04-arm` (native, free for public repositories, the same glibc
-  2.35). Not cross-compiled: linuxdeploy can't make an ARM AppImage elsewhere.
+- `linux-desktop.yml` and `release.yml` build on an x86_64 and an ARM runner
+  (native, free for public repositories), both in the container described under
+  "Build container", so the same glibc 2.35. Not cross-compiled: linuxdeploy can't make an ARM AppImage elsewhere.
 - Release names: `OpenKeep-linux-aarch64.AppImage`, `OpenKeep-linux-arm64.deb`,
   `OpenKeep-linux-aarch64.rpm`. The x86_64 names are unchanged.
 - The two builds only hand over their packages. One job after them,
@@ -291,12 +291,32 @@ it needs a real machine, for:
 - Then the same checks as on Mint and Ubuntu: encryption on and a restart, the
   keyring, tray or minimise, sign-in links, an update.
 
-**Ubuntu 22.04 runners go away on 2027-04-17**, x86_64 and ARM alike, with test
-outages from 14:00 UTC on 23 and 30 March and 6 and 13 April
-(https://github.com/actions/runner-images/issues/14254). Before then, move both
-workflows to 24.04, which raises the oldest glibc from 2.35 to 2.39 (dropping
-Ubuntu 22.04, Mint 21 and Debian 12), or build inside an `ubuntu:22.04`
-container on a newer runner, which keeps it.
+### Build container (2026-12-21)
+
+GitHub removes its `ubuntu-22.04` and `ubuntu-22.04-arm` runners on 2027-04-17,
+with test outages from 14:00 UTC on 23 and 30 March and 6 and 13 April
+(https://github.com/actions/runner-images/issues/14254). So both workflows now
+run on `ubuntu-24.04` and `ubuntu-24.04-arm` and build inside an `ubuntu:22.04`
+container. That keeps the oldest glibc at 2.35; building on 24.04 itself would
+raise it to 2.39 and drop Ubuntu 22.04, Mint 21 and Debian 12. The package and
+artifact names are unchanged.
+
+What the container needs that the old runners had:
+- git, curl, certificates and zstd, installed before the checkout. No `sudo`:
+  the job runs as root.
+- `--cap-add IPC_LOCK`. Ubuntu's `gnome-keyring-daemon` carries that capability
+  and Docker withholds it, so the keyring test couldn't start it.
+- Nothing for FUSE, which containers don't have: Tauri already runs linuxdeploy
+  with `--appimage-extract-and-run`.
+
+**Not run yet.** Worked out from Tauri's bundler source and the last green CI
+log; there is no Docker on this PC. A run of `linux-desktop.yml` proves it, for
+ARM too. Then try its AppImage once on a real desktop before a release.
+
+Ubuntu 22.04's own free updates also end in 2027. The container still works
+after that, but the AppImage brings its own WebKitGTK, which would stop getting
+security fixes. Move to 24.04 by then, or accept that. The `.deb` and `.rpm` use
+the user's own WebKitGTK and aren't affected.
 
 ## Phases
 
