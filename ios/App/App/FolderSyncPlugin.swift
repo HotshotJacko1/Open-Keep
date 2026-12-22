@@ -183,6 +183,8 @@ public class FolderSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let folder = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &isStale) else {
             throw FolderError.unavailable("The folder isn't there")
         }
+        // Before anything is read or renewed: the bookmark follows a deleted folder.
+        if Self.isDeleted(folder) { throw FolderError.unavailable("The folder was deleted") }
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
         if isStale, let renewed = try? folder.bookmarkData() {
@@ -240,6 +242,17 @@ public class FolderSyncPlugin: CAPPlugin, CAPBridgedPlugin {
         let error = error as NSError
         return error.domain == NSCocoaErrorDomain
             && (error.code == NSFileReadNoSuchFileError || error.code == NSFileNoSuchFileError)
+    }
+
+    /// Whether the folder is in the Files app's "Recently Deleted". Deleting it there only moves
+    /// it, and a bookmark follows a moved folder, so notes would go on syncing into a folder
+    /// that no other app copies and iOS erases later. There's no official way to ask, but
+    /// everything in "Recently Deleted" is under a folder called ".Trash".
+    private static func isDeleted(_ folder: URL) -> Bool {
+        if folder.standardizedFileURL.pathComponents.contains(".Trash") { return true }
+        var relationship = FileManager.URLRelationship.other
+        try? FileManager.default.getRelationship(&relationship, of: .trashDirectory, in: .allDomainsMask, toItemAt: folder)
+        return relationship == .contains
     }
 
     /// iCloud Drive can show a file it hasn't downloaded as ".notes.json.icloud".

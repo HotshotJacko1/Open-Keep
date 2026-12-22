@@ -161,8 +161,10 @@ All platforms are released together (§13).
 | **Android and web together** | On the Pixel 6 and on the emulator: both edited while apart, with files carried between them by hand. Every note reached both, a wrong password changed nothing, and the conflict copies were removed. | The same through Syncthing |
 | **Windows** | Unit tests of the file handling | The folder dialog and a sync in the running app; the Store version |
 | **Linux** | Nothing yet: same code as Windows | Build and try it |
-| **iOS** | Only that the plugin is registered and in the Xcode project. **Never compiled.** | A Codemagic build, then Synctrain and Möbius Sync folders on an iPhone |
+| **iOS** | On an iPhone (6.7.0): choosing a new folder under On My iPhone, an encrypted setup, saving, access after a restart, and a renamed folder, which iOS follows. Edits made apart on the iPhone and in a browser were merged, and the conflict copies were removed. | A deleted folder, fixed in 6.7.1 (below); Synctrain and Möbius Sync folders; iCloud Drive |
 
 On Android the build order's prototype question is answered: writing through temporary, delete and rename works, and nothing named `notes (1).json` appears.
 
 **Android withdraws access for good when the folder is moved or renamed**, even if it comes back under its old name and even while Open Keep is closed (seen on the Pixel 6). Only choosing it again helps, so the message says that, and the phone apps show it once on the main screen each time the folder is lost. Choosing the same folder again carries on with no conflict question and no lost notes.
+
+**On iOS a bookmark follows a deleted folder too**, into the Files app's Recently Deleted, and 6.7.0 went on syncing there as if nothing had happened (seen on an iPhone). From 6.7.1 a folder under `.Trash` counts as one that can't be opened.
