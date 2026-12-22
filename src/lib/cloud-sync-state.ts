@@ -1,7 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useEffect, useState } from "react";
 
-export type CloudSyncProvider = "google-drive" | "onedrive" | "dropbox" | "webdav";
+export type CloudSyncProvider = "google-drive" | "onedrive" | "dropbox" | "webdav" | "folder";
 
 const SYNC_STATE_EVENT = "cloud-sync-state-changed";
 
@@ -10,6 +10,7 @@ const syncStateByProvider: Record<CloudSyncProvider, boolean> = {
     onedrive: false,
     dropbox: false,
     webdav: false,
+    folder: false,
 };
 
 /**

@@ -2,6 +2,7 @@
 
 mod autostart;
 mod desktop;
+mod folder_sync;
 mod hello;
 mod keyring_store;
 mod lang;
@@ -108,7 +109,8 @@ pub fn run() {
     )
     // Also patches window.Notification, so the web reminder code shows Windows notifications.
     .plugin(tauri_plugin_notification::init())
-    // Save dialog + writing the chosen file, for exports (src/lib/save-file.ts).
+    // Save dialog + writing the chosen file, for exports (src/lib/save-file.ts). The
+    // folder dialog for folder sync too (src/folder_sync.rs).
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
     // Opens Dropbox/OneDrive/Google sign-in in the default browser.
@@ -229,6 +231,12 @@ pub fn run() {
       storage::ns_decrypt,
       storage::ns_lock,
       storage::ns_clear_all_data,
+      folder_sync::folder_pick,
+      folder_sync::folder_list,
+      folder_sync::folder_read,
+      folder_sync::folder_write,
+      folder_sync::folder_remove,
+      folder_sync::folder_forget,
       hello::bio_is_available,
       hello::bio_verify,
       hello::bio_set_credential,

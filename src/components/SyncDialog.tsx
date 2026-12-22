@@ -16,10 +16,13 @@ import { useGoogleDrive } from "@/hooks/use-google-drive";
 import { useOneDrive } from "@/hooks/use-one-drive";
 import { useDropbox } from "@/hooks/use-dropbox";
 import { useWebDav, type WebDavConnectInput } from "@/hooks/use-webdav";
+import { useFolderSync, type PickedFolder } from "@/hooks/use-folder-sync";
+import { isFolderSyncAvailable } from "@/lib/folder-access";
+import EnableEncryptionDialog from "@/components/EnableEncryptionDialog";
 import WebDavConnectForm from "@/components/WebDavConnectForm";
 import { FULL_BUILD_PLAY_URL, FULL_BUILD_GITHUB_URL, areOAuthSyncProvidersAvailable, isSelfHosted } from "@/lib/build-flavor";
 
-import { Loader2, Server, ArrowLeft, AlertCircle, Check } from "lucide-react";
+import { Loader2, Server, ArrowLeft, AlertCircle, Check, FolderSync } from "lucide-react";
 import { GoogleDriveIcon, OneDriveIcon, DropboxIcon } from "@/components/icons/SyncProviderIcons";
 import { showSuccess, showError } from "@/utils/toast";
 import { loadNotes, type SyncConflictReason, type SyncResult } from "@/lib/note-storage";
@@ -29,7 +32,7 @@ import { getOwnV2File, setV2Push } from "@/lib/cloud-key-v2";
 import { deleteProviderData, type CloudProviderName } from "@/lib/cloud-reset";
 import { hasRecentOldWriter } from "@/lib/sync-data";
 import { useBackToClose } from "@/hooks/use-back-to-close";
-import { encryptionOffWording, pinRequiredText } from "@/lib/sync-conflict-wording";
+import { encryptionOffWording, pinRequiredText, providerInText } from "@/lib/sync-conflict-wording";
 
 interface SyncDialogProps {
   isOpen: boolean;
@@ -40,7 +43,8 @@ type SyncService =
   | ReturnType<typeof useGoogleDrive>
   | ReturnType<typeof useOneDrive>
   | ReturnType<typeof useDropbox>
-  | ReturnType<typeof useWebDav>;
+  | ReturnType<typeof useWebDav>
+  | ReturnType<typeof useFolderSync>;
 
 /**
  * When the last sync happened, in the app's language. Stored as an ISO time;
@@ -61,7 +65,11 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
   const oneDrive = useOneDrive();
   const dropbox = useDropbox();
   const webDav = useWebDav();
+  const folderSync = useFolderSync();
   const [showWebDavForm, setShowWebDavForm] = useState(false);
+  // An empty folder picked while encryption is off: asks how to save the notes there.
+  const [pickedFolder, setPickedFolder] = useState<PickedFolder | null>(null);
+  const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
 
   const [conflictData, setConflictData] = useState<{ activeService: SyncService, cloudPayload: string, reason?: SyncConflictReason } | null>(null);
   const [providedPin, setProvidedPin] = useState("");
@@ -98,6 +106,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
       if (service === 'onedrive') activeSvc = { ...oneDrive, name: "OneDrive" };
       else if (service === 'dropbox') activeSvc = { ...dropbox, name: "Dropbox" };
       else if (service === 'webdav') activeSvc = { ...webDav, name: "WebDAV" };
+      else if (service === 'folder') activeSvc = { ...folderSync, name: "Folder" };
       else activeSvc = { ...googleDrive, name: "Google Drive" };
       
       setConflictData({ activeService: activeSvc, cloudPayload: payload, reason });
@@ -105,7 +114,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
 
     window.addEventListener('open-sync-conflict', handleGlobalConflict);
     return () => window.removeEventListener('open-sync-conflict', handleGlobalConflict);
-  }, [oneDrive, dropbox, googleDrive, webDav]);
+  }, [oneDrive, dropbox, googleDrive, webDav, folderSync]);
   useBackToClose("sync", isOpen, onClose, () => {
       // Back from the conflict view returns to the main sync view.
       if (!conflictData) return false;
@@ -119,14 +128,17 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
     if (oneDrive.isConnected) return { ...oneDrive, name: "OneDrive" };
     if (dropbox.isConnected) return { ...dropbox, name: "Dropbox" };
     if (webDav.isConnected) return { ...webDav, name: "WebDAV" };
+    if (folderSync.isConnected) return { ...folderSync, name: "Folder" };
     return null;
-  }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, googleDrive, oneDrive, dropbox, webDav]);
+  }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, folderSync.isConnected, googleDrive, oneDrive, dropbox, webDav, folderSync]);
 
   // Never synced with this provider on this device (no last-synced time yet).
   const isFirstConnect = !activeService?.lastSynced;
-  const encryptionOff = encryptionOffWording(activeService?.name ?? "", isFirstConnect);
+  const encryptionOff = encryptionOffWording(providerInText(activeService?.name ?? ""), isFirstConnect);
 
-  const isAnySyncing = googleDrive.isSyncing || oneDrive.isSyncing || dropbox.isSyncing || webDav.isSyncing;
+  const isAnySyncing = googleDrive.isSyncing || oneDrive.isSyncing || dropbox.isSyncing || webDav.isSyncing || folderSync.isSyncing;
+  // Folder sync isn't a cloud, so the conflict panel words it differently.
+  const isFolder = activeService?.name === "Folder";
 
   const connectWebDav = async (input: WebDavConnectInput) => {
     const result = await webDav.connect(input);
@@ -135,6 +147,27 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
     if (result.status === "conflict") {
       setConflictData({ activeService: webDav, cloudPayload: result.cloudPayload, reason: result.reason });
     }
+  };
+
+  const connectFolder = async (picked: PickedFolder) => {
+    setPickedFolder(null);
+    const result = await folderSync.connect(picked);
+    if (result.status === "conflict") {
+      setConflictData({ activeService: folderSync, cloudPayload: result.cloudPayload, reason: result.reason });
+    }
+  };
+
+  const chooseFolder = async () => {
+    const picked = await folderSync.pick();
+    if (!picked) return;
+    // A folder that already has a copy keeps that copy's setting: the sync asks for its password.
+    if (picked.hasCopy || isEncryptionEnabled() || folderSync.isConnected) await connectFolder(picked);
+    else setPickedFolder(picked);
+  };
+
+  const cancelFolder = () => {
+    setPickedFolder(null);
+    void folderSync.cancelPick();
   };
 
   const [justSynced, setJustSynced] = useState(false);
@@ -146,9 +179,9 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
     };
   }, []);
 
-  const handleSync = async () => {
+  const runSync = async (sync: () => Promise<SyncResult | undefined>) => {
     if (!activeService) return;
-    const result = await activeService.sync();
+    const result = await sync();
     if (result && result.status === "conflict" && 'cloudPayload' in result) {
       setConflictData({ activeService, cloudPayload: result.cloudPayload, reason: result.reason });
     } else if (result && result.status === "success") {
@@ -157,6 +190,8 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
       justSyncedTimeoutRef.current = setTimeout(() => setJustSynced(false), 1200);
     }
   };
+
+  const handleSync = () => runSync(async () => activeService?.sync());
 
   const applyResult = (result: SyncResult | undefined, service: SyncService) => {
     if (result?.status === "success") {
@@ -208,7 +243,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
       await deleteProviderData(activeService.name as CloudProviderName);
     } catch (e) {
       console.error(e);
-      showError(t("Couldn't delete the notes in {{provider}}. Please try again.", { provider: activeService.name }));
+      showError(t("Couldn't delete the notes in {{provider}}. Please try again.", { provider: providerInText(activeService.name) }));
       return;
     }
     setStartOverText(null);
@@ -262,6 +297,24 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
 
             {!activeService && showWebDavForm ? (
               <WebDavConnectForm onConnect={connectWebDav} onCancel={() => setShowWebDavForm(false)} />
+            ) : !activeService && pickedFolder ? (
+              <div className="flex flex-col gap-4 border rounded-md p-4 bg-muted/50">
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-semibold text-lg text-text-primary">{t("Protect the notes in this folder?")}</h3>
+                  <span className="text-sm break-all" dir="auto">{pickedFolder.name}</span>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {t("Without an encryption password, anyone who can open this folder can read your notes, on every device it's copied to.")}
+                </p>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {t("Already syncing this folder from another device? Cancel, wait until its files have been copied here, then choose the folder again.")}
+                </p>
+                <div className="flex flex-col gap-3 mt-2">
+                  <Button onClick={() => setIsPasswordDialogOpen(true)}>{t("Set an Encryption Password")}</Button>
+                  <Button variant="outline" onClick={() => connectFolder(pickedFolder)}>{t("Continue Without Encryption")}</Button>
+                  <Button variant="ghost" onClick={cancelFolder}>{t("Cancel")}</Button>
+                </div>
+              </div>
             ) : !activeService ? (
               <div className="flex flex-col gap-2">
                 {/* Self-hosted: WebDAV only (see lib/build-flavor.ts). */}
@@ -313,6 +366,18 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                 <Button onClick={() => setShowWebDavForm(true)} className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button">
                   <Server className="me-2 h-4 w-4" />{" "}{t("Sync with WebDAV (Nextcloud, etc.)")}
                 </Button>
+                <div className="flex flex-col gap-1">
+                  <Button onClick={chooseFolder} disabled={!isFolderSyncAvailable()} className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button">
+                    <FolderSync className="me-2 h-4 w-4" />{" "}{t("Sync with a Folder (Syncthing, etc.)")}
+                  </Button>
+                  <p className="text-xs text-muted-foreground px-1">
+                    {isFolderSyncAvailable()
+                      ? t("Saves your notes in a folder you choose. Use Syncthing or another app to copy it between your devices.")
+                      : window.isSecureContext
+                        ? t("This browser can't sync with a folder. Use Chrome or Edge, the Open Keep app, or WebDAV.")
+                        : t("Syncing with a folder needs an HTTPS address.")}
+                  </p>
+                </div>
               </div>
             ) : conflictData?.reason === "pin_required" ? (
               <div className="flex flex-col gap-4 py-2 border rounded-md p-4 bg-muted/50">
@@ -321,7 +386,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   <h3 className="font-semibold text-lg text-text-primary">{t("Enter your PIN to sync")}</h3>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  {pinRequiredText(activeService.name, isFirstConnect)}
+                  {pinRequiredText(providerInText(activeService.name), isFirstConnect)}
                 </p>
                 {/* iOS zooms the page in on a focused field smaller than 16px, and can stay
                     zoomed. Keep these PIN and password fields at text-body-lg. */}
@@ -380,9 +445,19 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   <h3 className="font-semibold text-lg text-text-primary">{t("Sync Conflict Detected")}</h3>
                 </div>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  {t("Cloud data was found. Which version would you like to keep?")}{" "}
-                  <Rich text={t("Choosing <b>Cloud</b> will replace your local notes with the cloud backup.")} tags={{ b: (text) => <strong>{text}</strong> }} />{" "}
-                  <Rich text={t("Choosing <b>Local</b> will overwrite the cloud with your device's notes.")} tags={{ b: (text) => <strong>{text}</strong> }} />
+                  {isFolder ? t("Notes were found in this folder. Which version would you like to keep?") : t("Cloud data was found. Which version would you like to keep?")}{" "}
+                  <Rich
+                    text={isFolder
+                      ? t("Choosing <b>Folder</b> will replace the notes on this device with the folder's.")
+                      : t("Choosing <b>Cloud</b> will replace your local notes with the cloud backup.")}
+                    tags={{ b: (text) => <strong>{text}</strong> }}
+                  />{" "}
+                  <Rich
+                    text={isFolder
+                      ? t("Choosing <b>Local</b> will replace the folder's notes with this device's.")
+                      : t("Choosing <b>Local</b> will overwrite the cloud with your device's notes.")}
+                    tags={{ b: (text) => <strong>{text}</strong> }}
+                  />
                   {localNotesCount !== null && (
                     <span className="block mt-2 font-semibold">
                       {t("Local notes: {{number}}", { number: localNotesCount })}
@@ -393,9 +468,13 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                 
                 {conflictData.reason === "key_mismatch" && (
                   <div className="flex flex-col gap-2 mt-2 p-3 bg-warning/10 border border-warning/50 rounded-md">
-                    <Label className="text-warning">{t("🔐 Cloud notes are encrypted")}</Label>
+                    <Label className="text-warning">{isFolder ? t("🔐 The folder's notes are encrypted") : t("🔐 Cloud notes are encrypted")}</Label>
                     <p className="text-xs text-warning/90 mb-1">
-                      {isEncryptionEnabled()
+                      {isFolder
+                        ? isEncryptionEnabled()
+                          ? t("Enter the encryption password you use on your other device.")
+                          : t("Enter the encryption password you use on your other device. This turns encryption on here too.")
+                        : isEncryptionEnabled()
                         ? t("Enter your encryption password to open your cloud notes. If you set up encryption before it had a password, it's the PIN you used then.")
                         : t("Enter your encryption password to open your cloud notes. This turns encryption on here too. If you set up encryption before it had a password, it's the PIN you used then.")}
                     </p>
@@ -426,7 +505,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     disabled={isAnySyncing}
                   >
                      {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                    {t("Keep Cloud Data (Deletes Local Notes)")}
+                    {isFolder ? t("Keep Folder Data (Deletes Local Notes)") : t("Keep Cloud Data (Deletes Local Notes)")}
                   </Button>
                   <Button 
                     variant="outline" 
@@ -435,7 +514,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     disabled={isAnySyncing || !localNotesCount}
                   >
                      {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                    {t("Keep Local Data (Overwrites Cloud)")}
+                    {isFolder ? t("Keep Local Data (Overwrites Folder)") : t("Keep Local Data (Overwrites Cloud)")}
                   </Button>
                   {conflictData.reason === "key_mismatch" && (startOverText === null ? (
                     <Button
@@ -449,7 +528,9 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                   ) : (
                     <div className="flex flex-col gap-2 p-3 border border-destructive/50 rounded-md">
                       <p className="text-sm text-destructive">
-                        {t("This permanently deletes your notes in {{provider}}, then uploads the notes on this device. Notes that are only in the cloud are lost.", { provider: activeService.name })}{" "}
+                        {isFolder
+                          ? t("This permanently deletes your notes in this folder, on every device it's copied to, then saves the notes on this device there. Notes that are only in the folder are lost.")
+                          : t("This permanently deletes your notes in {{provider}}, then uploads the notes on this device. Notes that are only in the cloud are lost.", { provider: activeService.name })}{" "}
                         <Rich
                           text={t("Please type <b>{{word}}</b> to confirm this action.", { word: START_OVER_WORD })}
                           tags={{ b: (word) => <strong dir="ltr">{word}</strong> }}
@@ -469,7 +550,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                         disabled={isAnySyncing || startOverText !== START_OVER_WORD}
                       >
                         {isAnySyncing && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
-                        {t("Delete Cloud Notes and Start Over")}
+                        {isFolder ? t("Delete the Folder's Notes and Start Over") : t("Delete Cloud Notes and Start Over")}
                       </Button>
                     </div>
                   ))}
@@ -485,7 +566,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
             ) : (
               <div className="flex flex-col gap-3 border rounded-md p-4 bg-muted/50 text-text-primary">
                 <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">{t("Connected to {{provider}}", { provider: activeService.name })}</span>
+                  <span className="text-sm font-medium">{isFolder ? t("Syncing with a folder") : t("Connected to {{provider}}", { provider: activeService.name })}</span>
                   {/* An account email keeps its own direction. WebDAV's is a translated
                       sentence ("alice on cloud.example.com"), so it follows the app's. */}
                   <span className="text-sm break-all" dir={activeService.name === "WebDAV" ? undefined : "auto"}>
@@ -499,6 +580,33 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     {activeService.lastSynced ? formatLastSynced(activeService.lastSynced) : t("Never")}
                   </span>
                 </div>
+
+                {isFolder && folderSync.status !== "ok" && (
+                  <div className="flex flex-col gap-2 p-3 bg-warning/10 border border-warning/50 rounded-md text-sm">
+                    <p>
+                      {folderSync.status === "waiting"
+                        ? t("Waiting for your notes to arrive in this folder. They sync here once all the files have been copied.")
+                        : folderSync.status === "permission"
+                          ? t("Your browser needs your permission to open the sync folder again.")
+                          : t("Open Keep can't open your sync folder. If you moved or renamed it, choose it again in Sync Options.")}
+                    </p>
+                    {folderSync.status === "waiting" && (
+                      <Button variant="outline" size="sm" className="self-start" onClick={() => runSync(folderSync.syncWithoutWaiting)} disabled={isAnySyncing}>
+                        {t("Continue Anyway")}
+                      </Button>
+                    )}
+                    {folderSync.status === "permission" && (
+                      <Button variant="outline" size="sm" className="self-start" onClick={handleSync} disabled={isAnySyncing}>
+                        {t("Reconnect Folder")}
+                      </Button>
+                    )}
+                    {folderSync.status === "unavailable" && (
+                      <Button variant="outline" size="sm" className="self-start" onClick={chooseFolder} disabled={isAnySyncing}>
+                        {t("Choose Folder Again")}
+                      </Button>
+                    )}
+                  </div>
+                )}
 
                 {/* Read at render: a sync re-renders the dialog (lastSynced changes). */}
                 {hasRecentOldWriter() && (
@@ -539,6 +647,14 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
           </div>
         </div>
       </DialogContent>
+      <EnableEncryptionDialog
+        isOpen={isPasswordDialogOpen}
+        onClose={() => {
+          setIsPasswordDialogOpen(false);
+          // Closed without setting one: back to the choice.
+          if (pickedFolder && isEncryptionEnabled()) void connectFolder(pickedFolder);
+        }}
+      />
     </Dialog>
   );
 };

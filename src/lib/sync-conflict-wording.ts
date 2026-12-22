@@ -1,6 +1,9 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { t } from "@/i18n";
 
+/** A provider's name in a sentence. Folder sync has no name of its own. */
+export const providerInText = (name: string): string => (name === "Folder" ? t("your sync folder") : name);
+
 /**
  * The words on the sync conflict panels that depend on whether this device has
  * synced with the provider before. On a first connect nothing "changed" and no

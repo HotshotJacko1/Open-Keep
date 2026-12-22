@@ -74,6 +74,7 @@ Key Features:
 
 - DeGoogled – No reliance on Google services
 - Cloud sync (Dropbox, Google Drive, OneDrive, WebDAV such as Nextcloud)
+- Folder sync, for Syncthing and similar apps
 - Self-hostable web app – see [SELF_HOSTING.md](SELF_HOSTING.md)
 - Markdown Support (.md) – Write and edit notes in a standard, portable format
 - Password Protection – Secure your notes with passcode/biometrics

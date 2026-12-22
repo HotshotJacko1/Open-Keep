@@ -3,6 +3,7 @@ import { clearGoogleDriveSession, deleteRemoteData as deleteGoogleDriveData } fr
 import { clearDropboxTokens, deleteRemoteData as deleteDropboxData } from "@/lib/dropbox";
 import { clearGoogleDriveScopeBlock } from "@/lib/google-drive-auth-state";
 import { clearWebDavConfig, deleteRemoteData as deleteWebDavData } from "@/lib/webdav";
+import { clearFolderConnection, deleteRemoteData as deleteFolderData, FOLDER_LAST_SYNCED_KEY } from "@/lib/folder-sync";
 
 // Imported on demand so the OneDrive client (MSAL) stays out of the startup bundle.
 const deleteOneDriveData = async () => (await import("@/lib/one-drive")).deleteRemoteData();
@@ -18,6 +19,7 @@ export const deleteAllRemoteData = async (): Promise<void> => {
         ["Dropbox", deleteDropboxData],
         ["OneDrive", deleteOneDriveData],
         ["WebDAV", deleteWebDavData],
+        ["Folder", deleteFolderData],
     ] as const;
 
     const results = await Promise.allSettled(providers.map(([, remove]) => remove()));
@@ -28,7 +30,7 @@ export const deleteAllRemoteData = async (): Promise<void> => {
     });
 };
 
-export type CloudProviderName = "Google Drive" | "Dropbox" | "OneDrive" | "WebDAV";
+export type CloudProviderName = "Google Drive" | "Dropbox" | "OneDrive" | "WebDAV" | "Folder";
 
 /**
  * Deletes the app's files (notes and both key files) from one provider, for
@@ -41,6 +43,7 @@ export const deleteProviderData = async (provider: CloudProviderName): Promise<v
         Dropbox: deleteDropboxData,
         OneDrive: deleteOneDriveData,
         WebDAV: deleteWebDavData,
+        Folder: deleteFolderData,
     }[provider];
     await remove();
 };
@@ -58,6 +61,7 @@ export const signOutOfCloudProviders = async (): Promise<void> => {
     clearGoogleDriveScopeBlock();
     clearDropboxTokens();
     clearWebDavConfig(true);
+    await clearFolderConnection();
     try {
         const oneDrive = await import("@/lib/one-drive");
         await oneDrive.initOneDrive();
@@ -72,5 +76,6 @@ export const signOutOfCloudProviders = async (): Promise<void> => {
         "onedrive-user-email",
         "onedrive-last-synced",
         "webdav-last-synced",
+        FOLDER_LAST_SYNCED_KEY,
     ].forEach((key) => localStorage.removeItem(key));
 };

@@ -17,6 +17,9 @@ import { compareNotes, isSortMode, planMove, positionForNewNote, withLatestPosit
 import { useGoogleDrive, isGoogleDriveAuthBusy, isGoogleDriveScopeBlocked } from "@/hooks/use-google-drive";
 import { useOneDrive } from "@/hooks/use-one-drive";
 import { useWebDav } from "@/hooks/use-webdav";
+import { useFolderSync } from "@/hooks/use-folder-sync";
+import { hasFolderChanged } from "@/lib/folder-sync";
+import { providerInText } from "@/lib/sync-conflict-wording";
 import { useDropbox } from "@/hooks/use-dropbox";
 import { Loader2 } from "lucide-react";
 import SidebarNav from "@/components/SidebarNav";
@@ -86,6 +89,9 @@ const BIN_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 // (use-note-reorder.ts), so dnd-kit mustn't also shift the cards.
 const noSortingTransforms: SortingStrategy = () => null;
 const noop = () => {};
+
+/** How often a connected sync folder is checked while the app is on screen. */
+const FOLDER_CHECK_MS = 30_000;
 
 const Index = () => {
   const [notes, setNotes] = useState<Note[]>([]);
@@ -217,14 +223,16 @@ const Index = () => {
   const oneDrive = useOneDrive();
   const dropbox = useDropbox();
   const webDav = useWebDav();
+  const folderSync = useFolderSync();
 
   const activeService = useMemo(() => {
     if (googleDrive.isConnected) return { ...googleDrive, name: "Google Drive" };
     if (oneDrive.isConnected) return { ...oneDrive, name: "OneDrive" };
     if (dropbox.isConnected) return { ...dropbox, name: "Dropbox" };
     if (webDav.isConnected) return { ...webDav, name: "WebDAV" };
+    if (folderSync.isConnected) return { ...folderSync, name: "Folder" };
     return null;
-  }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, googleDrive, oneDrive, dropbox, webDav]);
+  }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, folderSync.isConnected, googleDrive, oneDrive, dropbox, webDav, folderSync]);
 
   // Pull to Refresh State
   const [pullStartPoint, setPullStartPoint] = useState(0);
@@ -476,6 +484,28 @@ const Index = () => {
     };
   }, [activeService, performAutoSync, refreshNotesFromDb]);
 
+  // A sync folder changes on its own, when Syncthing brings another device's notes,
+  // so look at it while the app is on screen. Looking only lists the files.
+  const isFolderActive = activeService?.name === "Folder";
+  useEffect(() => {
+    if (!isFolderActive || isLoading) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void hasFolderChanged().then((changed) => { if (changed) void performAutoSync(); });
+    }, FOLDER_CHECK_MS);
+    return () => clearInterval(timer);
+  }, [isFolderActive, isLoading, performAutoSync]);
+
+  // The phone apps have no sync button up here to say that the folder can't be
+  // opened, and Android takes access away for good when a folder is moved or
+  // renamed. Said once each time it's lost; Sync Options has the way back.
+  const isFolderLost = isFolderActive && folderSync.status === "unavailable";
+  useEffect(() => {
+    if (isFolderLost && Capacitor.isNativePlatform()) {
+      showError(t("Open Keep can't open your sync folder. If you moved or renamed it, choose it again in Sync Options."), { duration: 10000 });
+    }
+  }, [isFolderLost]);
+
   // Warn before closing the tab/window if a cloud provider is connected and an
   // edit hasn't made it out yet — otherwise closing right after an edit can
   // silently drop it before the 30s debounce timer (or an in-flight upload)
@@ -532,7 +562,7 @@ const Index = () => {
         if (syncResult && syncResult.status === "success") {
           const loadedNotes = await loadNotes(); // Reload local notes after sync
           setNotes(loadedNotes);
-          showSuccess(t("Synced with {{service}}", { service: activeService.name }));
+          showSuccess(t("Synced with {{service}}", { service: providerInText(activeService.name) }));
         } else if (syncResult && syncResult.status === "conflict") {
           // Open Sync Dialog to handle conflict
           window.dispatchEvent(new CustomEvent("open-sync-conflict", {

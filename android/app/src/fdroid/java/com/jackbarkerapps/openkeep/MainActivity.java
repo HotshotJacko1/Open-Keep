@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NoteStoragePlugin.class);
         registerPlugin(ClipboardImagePlugin.class);
         registerPlugin(WebDavFolderPlugin.class);
+        registerPlugin(FolderSyncPlugin.class);
         registerPlugin(ShareIntentPlugin.class);
         ShareIntentPlugin.forgetHandledShare(this, savedInstanceState);
         super.onCreate(savedInstanceState);

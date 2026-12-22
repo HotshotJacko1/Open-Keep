@@ -51,6 +51,7 @@ export const PRIVACY_POLICY: LegalDoc = {
       body: [
         "You can choose to sync notes with Dropbox, Google Drive, OneDrive or a WebDAV server (such as Nextcloud). If you have set a PIN, notes are encrypted on your device before upload. They go straight from your device to the provider you choose. Your sign-in for that provider stays on your device.",
         "For Google Drive, and for OneDrive in the web app, sign-in codes and token refreshes pass through our server (Supabase) so they can be exchanged with Google or Microsoft; they are not stored. The provider's own privacy policy applies to files stored with it. You can delete cloud data by removing the Open Keep folder from your storage. We, not the storage provider, are responsible for the privacy, security and integrity of the data Open Keep collects or accesses through your cloud storage.",
+        "You can instead sync through a folder on your device. Open Keep then reads and writes its own files in the folder you choose and sends them nowhere; the app you use to copy the folder between devices, such as Syncthing, does that. If you set an encryption password, the notes in the folder are encrypted. If you don't, anyone who can open the folder can read them.",
       ],
     },
     {
@@ -93,7 +94,7 @@ export const PRIVACY_POLICY: LegalDoc = {
     {
       title: "Self-hosted Open Keep",
       body: [
-        "If you use a copy of Open Keep that someone runs on their own server, it doesn't contact Supabase or Vercel Web Analytics, and only syncs with WebDAV. Whoever runs that server is responsible for it.",
+        "If you use a copy of Open Keep that someone runs on their own server, it doesn't contact Supabase or Vercel Web Analytics, and only syncs with WebDAV or a folder on your device. Whoever runs that server is responsible for it.",
       ],
     },
     {
@@ -132,14 +133,14 @@ export const PRIVACY_POLICY: LegalDoc = {
 export const TERMS_OF_USE: LegalDoc = {
   id: "terms",
   title: "Terms of Use",
-  updated: "16 December 2026",
+  updated: "21 December 2026",
   intro:
     "These terms cover your use of Open Keep, made by Jack Barker Apps in the United Kingdom (\"we\", \"us\"): the Android, iPhone and iPad, Windows and Linux apps and the web app at app.openkeep.net (together, the \"App\"). By downloading, installing or using the App you agree to them; if you don't agree, please don't use it.",
   sections: [
     {
       title: "What Open Keep is",
       body: [
-        "Open Keep is a note-taking app for creating and storing text notes, checklists, images and labels. It can optionally sync with cloud services you choose, such as Dropbox, Google Drive, OneDrive or a WebDAV server (such as Nextcloud). It is free to use.",
+        "Open Keep is a note-taking app for creating and storing text notes, checklists, images and labels. It can optionally sync with cloud services you choose, such as Dropbox, Google Drive, OneDrive or a WebDAV server (such as Nextcloud), or through a folder on your device. It is free to use.",
       ],
     },
     {

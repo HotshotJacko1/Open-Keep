@@ -16,6 +16,7 @@ import { useGoogleDrive } from "@/hooks/use-google-drive";
 import { useOneDrive } from "@/hooks/use-one-drive";
 import { useWebDav } from "@/hooks/use-webdav";
 import { useDropbox } from "@/hooks/use-dropbox";
+import { useFolderSync } from "@/hooks/use-folder-sync";
 
 import type { SortMode } from "@/lib/note-order";
 
@@ -46,14 +47,16 @@ const TopBar: React.FC<TopBarProps> = ({
     const oneDrive = useOneDrive();
     const dropbox = useDropbox();
     const webDav = useWebDav();
+    const folderSync = useFolderSync();
 
     const activeService = React.useMemo(() => {
         if (googleDrive.isConnected) return { ...googleDrive, name: "Google Drive" };
         if (oneDrive.isConnected) return { ...oneDrive, name: "OneDrive" };
         if (dropbox.isConnected) return { ...dropbox, name: "Dropbox" };
         if (webDav.isConnected) return { ...webDav, name: "WebDAV" };
+        if (folderSync.isConnected) return { ...folderSync, name: "Folder" };
         return null;
-    }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, googleDrive, oneDrive, dropbox, webDav]);
+    }, [googleDrive.isConnected, oneDrive.isConnected, dropbox.isConnected, webDav.isConnected, folderSync.isConnected, googleDrive, oneDrive, dropbox, webDav, folderSync]);
 
     const [justSynced, setJustSynced] = React.useState(false);
     const justSyncedTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -67,6 +70,11 @@ const TopBar: React.FC<TopBarProps> = ({
     // Only some sync services expose isTokenExpired.
     const isTokenExpired = (svc: object): boolean =>
         'isTokenExpired' in svc && !!svc.isTokenExpired;
+    // The browser closed the sync folder (this button's click gets it back), or it can't be
+    // opened (the click says what to do). Android takes access away for good when a folder is
+    // moved or renamed, so without this, syncing would stop unnoticed.
+    const isFolderClosed = folderSync.isConnected && (folderSync.status === "permission" || folderSync.status === "unavailable");
+    const needsClick = !!activeService && (isTokenExpired(activeService) || isFolderClosed);
 
     const handleSync = async () => {
         if (!activeService) return;
@@ -154,13 +162,13 @@ const TopBar: React.FC<TopBarProps> = ({
 
             {showSyncButton && (
                 <Button
-                    variant={isTokenExpired(activeService) ? "destructive" : "ghost"}
+                    variant={needsClick ? "destructive" : "ghost"}
                     size="sm"
                     onClick={handleSync}
                     disabled={activeService.isSyncing}
                     className={cn(
                         "flex-shrink-0 justify-center text-muted-foreground transition-colors duration-md3-short4 ease-md3-standard min-w-[150px]",
-                        isTokenExpired(activeService) && "bg-warning hover:bg-warning/90 text-warning-foreground",
+                        needsClick && "bg-warning hover:bg-warning/90 text-warning-foreground",
                         justSynced && "bg-success hover:bg-success text-success-foreground"
                     )}
                 >
@@ -175,9 +183,11 @@ const TopBar: React.FC<TopBarProps> = ({
                         ? t("Syncing...")
                         : justSynced
                             ? t("Synced")
-                            : isTokenExpired(activeService)
-                                ? t("Session Expired")
-                                : t("Sync")}
+                            : isFolderClosed
+                                ? t("Reconnect Folder")
+                                : needsClick
+                                    ? t("Session Expired")
+                                    : t("Sync")}
                 </Button>
             )}
 

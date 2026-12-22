@@ -21,7 +21,7 @@
  * VITE_APP_FLAVOR=selfhost is the web app for running on your own server (the
  * Dockerfile, SELF_HOSTING.md). It never contacts Open Keep's own services:
  * no Supabase (anonymous sign-in, usage counting, feedback prompt), no Vercel
- * page-view analytics, and only WebDAV sync. Google Drive needs Open Keep's Supabase token exchange, and
+ * page-view analytics, and only WebDAV and folder sync. Google Drive needs Open Keep's Supabase token exchange, and
  * Dropbox/OneDrive sign in through Open Keep's app registrations, which only
  * send people back to Open Keep's own addresses.
  */

@@ -17,6 +17,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         registerPlugin(NoteStoragePlugin.class);
         registerPlugin(ClipboardImagePlugin.class);
         registerPlugin(WebDavFolderPlugin.class);
+        registerPlugin(FolderSyncPlugin.class);
         registerPlugin(ShareIntentPlugin.class);
         // Play flavor only: F-Droid has no billing library (see PlayBillingPlugin.kt).
         registerPlugin(PlayBillingPlugin.class);
