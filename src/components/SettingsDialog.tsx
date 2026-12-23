@@ -1,29 +1,22 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState, useRef, useEffect } from "react";
-import { formatNumber, t } from "@/i18n";
+import { formatNumber, t, timeAgo } from "@/i18n";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { safeRandomUUID } from "@/lib/utils";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/context/theme-provider";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import PageHeader from "@/components/PageHeader";
+import { ConnectedButtons, SettingsGroup, SettingsLabel, SettingsRow } from "@/components/SettingsList";
 import {
-  Sun,
-  Moon,
-  Monitor,
   Upload,
   Download,
   Loader2,
   Shield,
   FileText,
   Mail,
-  ArrowLeft,
-  Sparkles,
   MessageSquare,
   Fingerprint,
   Hash,
@@ -59,7 +52,7 @@ import JSZip from "jszip";
 import { saveFile } from "@/lib/save-file";
 import { showSuccess, showError } from "@/utils/toast";
 import { Capacitor } from "@capacitor/core";
-import { desktopOs, isDesktopApp } from "@/lib/platform";
+import { desktopOs, hasNativeStorage, isDesktopApp } from "@/lib/platform";
 import { getDesktopInfo, quitDesktopApp } from "@/lib/desktop-info";
 import { getWidgetTheme, setWidgetTheme, type WidgetTheme } from "@/lib/widget-options";
 import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
@@ -72,7 +65,7 @@ import { App } from "@capacitor/app";
 import { Device } from "@capacitor/device";
 import { supabase } from "@/integrations/supabase/client";
 import { useBackToClose } from "@/hooks/use-back-to-close";
-import { ENCRYPTION_CHANGED_EVENT, isEncryptionEnabled as readEncryptionEnabled, isPinKeyEnabled } from "@/lib/pin";
+import { ENCRYPTION_CHANGED_EVENT, isAppLockEnabled, isEncryptionEnabled as readEncryptionEnabled, isPinKeyEnabled } from "@/lib/pin";
 
 // Import limits. Generous next to the note limits in lib/note-limits.ts:
 // a real Keep Takeout is thousands of small JSON files.
@@ -86,9 +79,23 @@ interface SettingsDialogProps {
   notes: Note[];
   onImportNotes: (notes: Note[]) => void;
   aiBridge: McpBridgeState;
+  /** The connected sync provider, or null when sync is off. */
+  syncService: { name: string; userEmail?: string | null; lastSynced: string | null } | null;
 }
 
-const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes, onImportNotes, aiBridge }) => {
+/** "Dropbox, synced 2 minutes ago". */
+const syncStatus = (service: SettingsDialogProps["syncService"]): string => {
+  if (!service) return t("Off");
+  // A folder is shown by its own name.
+  const provider = (service.name === "Folder" && service.userEmail) || service.name;
+  // Versions before 6.5 stored the time in the device's own wording, which isn't a date.
+  const synced = service.lastSynced ? Date.parse(service.lastSynced) : NaN;
+  return Number.isNaN(synced)
+    ? t("Connected to {{provider}}", { provider })
+    : t("{{provider}}, synced {{when}}", { provider, when: timeAgo(synced) });
+};
+
+const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes, onImportNotes, aiBridge, syncService }) => {
   const { theme, setTheme } = useTheme();
   const [widgetTheme, setWidgetThemeState] = useState<WidgetTheme>(getWidgetTheme);
   const [isSyncDialogOpen, setIsSyncDialogOpen] = useState(false);
@@ -110,6 +117,9 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
   const [noKeyring, setNoKeyring] = useState(false);
   // The PIN locks this device's key (App Lock on a phone or desktop, or encryption set up before the split).
   const [hasDevicePin, setHasDevicePin] = useState(false);
+  // In the browser, a PIN that locks the key is asked for at every launch.
+  // Read at render: closing the App Lock dialog re-renders this one.
+  const isAppLockOn = isAppLockEnabled() || (hasDevicePin && !hasNativeStorage());
   const [isKeepGuideOpen, setIsKeepGuideOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -381,7 +391,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ isOpen, onClose, notes,
 Device make: ${info?.manufacturer || 'Unknown'}
 Device model: ${info?.model || 'Unknown'}
 App version: ${appInfo?.version || (isDesktopApp() ? __APP_VERSION__ : 'Web')}
-PIN code: ${pinCode || 'Not set'}`;
+Support code: ${pinCode || 'Not set'}`;
 
       const mailtoUrl = `mailto:${emailRecipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(emailBody)}`;
 
@@ -404,157 +414,126 @@ PIN code: ${pinCode || 'Not set'}`;
       <Dialog open={isOpen} onOpenChange={onClose}>
         <DialogContent
           aria-describedby={undefined}
-          className="w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1.5rem)] pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6"
+          className="page-dialog w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),0.75rem)] sm:pt-4 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6"
         >
-          <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start">
-            <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
-              <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
-              <span className="sr-only">{t("Back")}</span>
-            </Button>
-            <DialogTitle>{t("Settings")}</DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-4 py-4 min-h-0 overflow-y-auto -mx-6 px-6">
+          <PageHeader title={t("Settings")} onBack={onClose} />
+          <div className="flex min-h-0 flex-col gap-6 overflow-y-auto -mx-6 px-4 pb-4 pt-2 sm:px-6">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="theme">{t("Theme")}</Label>
-              <ToggleGroup
-                type="single"
+              <SettingsLabel>{t("Theme")}</SettingsLabel>
+              <ConnectedButtons
+                label={t("Theme")}
                 value={theme}
-                onValueChange={(value: "light" | "dark" | "system") => {
-                  if (value) setTheme(value);
-                }}
-                className="justify-start"
-              >
-                <ToggleGroupItem value="light"
-                  aria-label={t("Toggle light theme")}>
-                  <Sun className="h-4 w-4 me-2" />{" "}{t("Light")}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="dark"
-                  aria-label={t("Toggle dark theme")}>
-                  <Moon className="h-4 w-4 me-2" />{" "}{t("Dark")}
-                </ToggleGroupItem>
-                <ToggleGroupItem value="system"
-                  aria-label={t("Toggle system theme")}>
-                  <Monitor className="h-4 w-4 me-2" />{" "}{t("System")}
-                </ToggleGroupItem>
-              </ToggleGroup>
+                onChange={setTheme}
+                options={[
+                  { value: "light", label: t("Light"), ariaLabel: t("Toggle light theme") },
+                  { value: "dark", label: t("Dark"), ariaLabel: t("Toggle dark theme") },
+                  { value: "system", label: t("System"), ariaLabel: t("Toggle system theme") },
+                ]}
+              />
             </div>
 
-            <LanguageSettings />
-
             {Capacitor.isNativePlatform() && (
-              <div className="flex flex-col gap-2 mt-4">
-                <Label htmlFor="widget-theme">{t("Widget Theme")}</Label>
-                <ToggleGroup
-                  id="widget-theme"
-                  type="single"
+              <div className="flex flex-col gap-2">
+                <SettingsLabel>{t("Widget Theme")}</SettingsLabel>
+                <ConnectedButtons
+                  label={t("Widget Theme")}
                   value={widgetTheme}
-                  onValueChange={(value: WidgetTheme) => {
-                    if (!value) return;
+                  onChange={(value) => {
                     setWidgetTheme(value);
                     setWidgetThemeState(value);
                   }}
-                  className="justify-start"
-                >
-                  <ToggleGroupItem value="light"
-                    aria-label={t("Light widgets")}>
-                    <Sun className="h-4 w-4 me-2" />{" "}{t("Light")}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="dark"
-                    aria-label={t("Dark widgets")}>
-                    <Moon className="h-4 w-4 me-2" />{" "}{t("Dark")}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="system"
-                    aria-label={t("Widgets follow the phone's theme")}>
-                    <Monitor className="h-4 w-4 me-2" />{" "}{t("System")}
-                  </ToggleGroupItem>
-                </ToggleGroup>
+                  options={[
+                    { value: "light", label: t("Light"), ariaLabel: t("Light widgets") },
+                    { value: "dark", label: t("Dark"), ariaLabel: t("Dark widgets") },
+                    { value: "system", label: t("System"), ariaLabel: t("Widgets follow the phone's theme") },
+                  ]}
+                />
               </div>
             )}
 
-            <div className="flex flex-col gap-2 mt-4">
-              <Label>{t("Security")}</Label>
-              <div className="flex flex-col gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsAppLockDialogOpen(true);
-                  }}
-                  className="w-full justify-start"
-                >
-                  <Fingerprint className="h-4 w-4 me-2" />
-                  {t("App Lock & Biometrics")}
-                </Button>
-                {hasDevicePin && (
-                  <Button variant="outline" onClick={() => setIsChangePinDialogOpen(true)} className="w-full justify-start">
-                    <Hash className="h-4 w-4 me-2" />
-                    {t("Change PIN")}
-                  </Button>
-                )}
-                {hasDevicePin && noKeyring && (
-                  <p className="text-xs text-muted-foreground">
-                    {t("No system keyring was found, so Open Keep asks for your PIN each time it starts.")}
-                  </p>
-                )}
-                {isEncryptionEnabled ? (
-                  <>
-                    <Button variant="outline" onClick={() => setIsChangePasswordDialogOpen(true)} className="w-full justify-start">
-                      <KeyRound className="h-4 w-4 me-2" />
-                      {t("Change encryption password")}
-                    </Button>
-                    <Button variant="outline" onClick={() => setIsDisableEncryptionDialogOpen(true)} className="w-full justify-start text-destructive hover:text-destructive">
-                      <Shield className="h-4 w-4 me-2" />
-                      {t("Disable Encryption")}
-                    </Button>
-                  </>
-                ) : (
-                  <Button variant="outline" onClick={() => setIsEnableEncryptionDialogOpen(true)} className="w-full justify-start">
-                    <Shield className="h-4 w-4 me-2" />
-                    {t("Enable Encryption")}
-                  </Button>
-                )}
-              </div>
-            </div>
+            <SettingsGroup label={t("Options")}>
+              <LanguageSettings />
+              <SettingsRow
+                icon={<Type />}
+                title={t("Default Typing Area")}
+                trailing={
+                  <ConnectedButtons
+                    compact
+                    label={t("Default Typing Area")}
+                    value={defaultTypingArea}
+                    onChange={(value) => setDefaultTypingArea(value)}
+                    options={[
+                      { value: "title", label: t("Title") },
+                      { value: "body", label: t("Body") },
+                    ]}
+                  />
+                }
+              />
+            </SettingsGroup>
 
-            {/* Data Management */}
-            <div className="flex flex-col gap-2 mt-4">
-              <Label>{t("Data Management")}</Label>
-              <div className="flex flex-col gap-2">
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileChange}
-                  multiple
-                  accept=".md,.json,.zip,application/zip,application/x-zip-compressed,application/json"
-                  className="hidden"
+            <SettingsGroup label={t("Sync and security")}>
+              <SettingsRow
+                icon={<CloudSync />}
+                title={t("Sync")}
+                supporting={syncStatus(syncService)}
+                onClick={() => setIsSyncDialogOpen(true)}
+              />
+              <SettingsRow
+                icon={<Fingerprint />}
+                title={t("App Lock")}
+                supporting={isAppLockOn ? t("On") : t("Off")}
+                onClick={() => setIsAppLockDialogOpen(true)}
+              />
+              {hasDevicePin && (
+                <SettingsRow
+                  icon={<Hash />}
+                  title={t("Change PIN")}
+                  supporting={noKeyring && t("No system keyring was found, so Open Keep asks for your PIN each time it starts.")}
+                  onClick={() => setIsChangePinDialogOpen(true)}
                 />
-                <Button
-                  variant="outline"
-                  onClick={() => setIsKeepGuideOpen(true)}
-                  className="justify-start"
-                >
-                  <FileText className="h-4 w-4 me-2" />
-                  {t("Google Keep Import Guide")}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleImportClick}
-                  disabled={isImporting}
-                  className="justify-start"
-                >
-                  {isImporting ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Download className="h-4 w-4 me-2" />}
-                  {t("Import Notes")}
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleExportAll}
-                  disabled={isExporting || notes.length === 0}
-                  className="justify-start"
-                >
-                  {isExporting ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Upload className="h-4 w-4 me-2" />}
-                  {t("Export All Notes")}
-                </Button>
-              </div>
-            </div>
+              )}
+              {/* The switch opens the dialog that turns it on or off; it moves once that's done. */}
+              <SettingsRow
+                icon={<Shield />}
+                title={<label htmlFor="encryption" className="cursor-pointer">{t("Encryption")}</label>}
+                supporting={isEncryptionEnabled ? t("On") : t("Off")}
+                trailing={
+                  <Switch
+                    id="encryption"
+                    checked={isEncryptionEnabled}
+                    onCheckedChange={(on) => (on ? setIsEnableEncryptionDialogOpen(true) : setIsDisableEncryptionDialogOpen(true))}
+                  />
+                }
+              />
+              {isEncryptionEnabled && (
+                <SettingsRow icon={<KeyRound />} title={t("Change encryption password")} onClick={() => setIsChangePasswordDialogOpen(true)} />
+              )}
+            </SettingsGroup>
+
+            <input
+              type="file"
+              ref={fileInputRef}
+              onChange={handleFileChange}
+              multiple
+              accept=".md,.json,.zip,application/zip,application/x-zip-compressed,application/json"
+              className="hidden"
+            />
+            <SettingsGroup label={t("Your notes")}>
+              <SettingsRow
+                icon={isImporting ? <Loader2 className="animate-spin" /> : <Download />}
+                title={t("Import Notes")}
+                supporting={t("Google Keep, Markdown or JSON")}
+                onClick={handleImportClick}
+                disabled={isImporting}
+              />
+              <SettingsRow
+                icon={isExporting ? <Loader2 className="animate-spin" /> : <Upload />}
+                title={t("Export All Notes")}
+                onClick={handleExportAll}
+                disabled={isExporting || notes.length === 0}
+              />
+              <SettingsRow icon={<FileText />} title={t("Google Keep Import Guide")} onClick={() => setIsKeepGuideOpen(true)} />
+            </SettingsGroup>
 
             <ChangePinDialog
               isOpen={isChangePinDialogOpen}
@@ -591,133 +570,64 @@ PIN code: ${pinCode || 'Not set'}`;
               }}
             />
 
-            <div className="flex flex-col gap-2 mt-4">
-              <Label>{t("Sync")}</Label>
-              <Button variant="outline" onClick={() => setIsSyncDialogOpen(true)} className="w-full justify-start text-start">
-                <CloudSync className="h-4 w-4 me-2" />
-                {t("Open Sync Options")}
-              </Button>
-            </div>
-
             {/* Desktop browsers only: the bridge needs a local MCP server on
                 the same machine, which a phone can't provide. */}
             {!Capacitor.isNativePlatform() && (
-              <div className="flex flex-col gap-2 mt-4">
-                <Label>{t("AI")}</Label>
-                <Button variant="outline" onClick={() => setIsAiAssistantOpen(true)} className="w-full justify-start text-start">
-                  <Bot className="h-4 w-4 me-2" />
-                  {t("AI Assistant Access")}
-                </Button>
-              </div>
+              <SettingsGroup label={t("AI")}>
+                <SettingsRow icon={<Bot />} title={t("AI Assistant Access")} onClick={() => setIsAiAssistantOpen(true)} />
+              </SettingsGroup>
             )}
-
-            <div className="flex flex-col gap-2 mt-4">
-              <Label>{t("Options")}</Label>
-              <div className="flex items-center justify-between w-full rounded-md border border-input bg-transparent px-4 py-2 h-10 text-sm font-medium">
-                <span className="flex items-center gap-2">
-                  <Type className="h-4 w-4 me-2" />
-                  {t("Default Typing Area")}
-                </span>
-                <ToggleGroup
-                  type="single"
-                  value={defaultTypingArea}
-                  onValueChange={(value: "title" | "body") => {
-                    if (value) setDefaultTypingArea(value);
-                  }}
-                >
-                  <ToggleGroupItem value="title" className="h-7 px-3 text-xs">
-                    {t("Title")}
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="body" className="h-7 px-3 text-xs">
-                    {t("Body")}
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </div>
-            </div>
 
             <InstallAppSettings />
 
             {isDesktopApp() && <DesktopStartupSettings />}
             {isDesktopApp() && (
-              <Button variant="outline" onClick={() => void quitDesktopApp()} className="w-full justify-start mt-2">
-                <Power className="h-4 w-4 me-2" />
-                {t("Quit Open Keep")}
-                <span className="ms-auto text-xs text-muted-foreground" dir="ltr">Ctrl+Q</span>
-              </Button>
+              <SettingsGroup>
+                <SettingsRow
+                  icon={<Power />}
+                  title={t("Quit Open Keep")}
+                  trailing={<span className="text-body-sm text-muted-foreground" dir="ltr">Ctrl+Q</span>}
+                  onClick={() => void quitDesktopApp()}
+                />
+              </SettingsGroup>
             )}
 
-            <div className="flex flex-col gap-2 mt-4">
-              <Label>{t("About")}</Label>
-              <Button
-                variant="outline"
-                onClick={handleFeedbackEmail}
-                className="w-full justify-start"
-              >
-                <Mail className="h-4 w-4 me-2" />{" "}{t("Feedback, Suggestions, & Support")}
-              </Button>
+            <SettingsGroup label={t("About")}>
+              <SettingsRow icon={<Mail />} title={t("Feedback, Suggestions, & Support")} onClick={handleFeedbackEmail} />
               <ChangelogDialog />
-              <Button
-                variant="outline"
+              <SettingsRow
+                icon={<MessageSquare />}
+                title={t("Join the Reddit Community")}
                 onClick={() => window.open("https://www.reddit.com/r/OpenKeep/", "_blank")}
-                className="w-full justify-start"
-              >
-                <MessageSquare className="h-4 w-4 me-2" />{" "}{t("Join the Reddit Community")}
-              </Button>
+              />
               {/* Play's payments policy: in the Play build, support goes through Play Billing. */}
               {isPlayBillingAvailable() ? (
                 <SupportDialog />
               ) : canLinkToKofi() && (
-                <Button
-                  variant="outline"
+                <SettingsRow
+                  icon={<img src={kofiLogo} alt="" className="h-6 w-6 object-contain" />}
+                  title={t("Donate to Support the Project")}
                   onClick={() => window.open(KOFI_URL, "_blank")}
-                  className="w-full justify-start"
-                >
-                  <img
-                    src={kofiLogo}
-                    alt="Ko-fi"
-                    className="h-4 w-4 me-2 object-contain"
-                  />
-                  {t("Donate to Support the Project")}
-                </Button>
+                />
               )}
-              <Button
-                variant="outline"
-                onClick={() => window.open("https://openkeep.net/", "_blank")}
-                className="w-full justify-start"
-              >
-                <Laptop className="h-4 w-4 me-2" />{" "}{t("Website")}
-              </Button>
+              <SettingsRow icon={<Laptop />} title={t("Website")} onClick={() => window.open("https://openkeep.net/", "_blank")} />
               <LegalDialog docId="privacy" />
               <LegalDialog docId="terms" />
-            </div>
+            </SettingsGroup>
 
-            {/* Supabase User PIN */}
-            {pinCode && (
-              <div className="flex items-center justify-between mt-4">
-                <Label className="text-sm font-medium">{t("PIN Code")}</Label>
-                <span className="text-sm font-mono font-semibold tracking-widest text-foreground bg-muted px-2 py-1 rounded">
-                  {pinCode}
-                </span>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between mt-2">
-              <Label className="text-sm text-text-primary font-medium">{t("App Version")}</Label>
-              <span className="text-xs text-text-primary max-w-[60%] truncate">
-                {appVersion}
-              </span>
-            </div>
-            <CheckForUpdatesButton />
-
-            {/* Supabase User ID */}
-            {user?.id && (
-              <div className="flex items-center justify-between mt-2">
-                <Label className="text-sm text-text-primary font-medium">{t("User ID")}</Label>
-                <span className="text-xs text-text-primary max-w-[60%] truncate">
-                  {user.id}
-                </span>
-              </div>
-            )}
+            <SettingsGroup>
+              <SettingsRow title={t("App Version")} trailing={<span className="text-body-md">{appVersion}</span>} />
+              <CheckForUpdatesButton />
+              {/* Supabase user PIN. Called a support code so it isn't taken for the App Lock PIN. */}
+              {pinCode && (
+                <SettingsRow
+                  title={t("Support code")}
+                  trailing={<span className="font-mono text-sm font-semibold tracking-widest">{pinCode}</span>}
+                />
+              )}
+              {/* Supabase User ID */}
+              {user?.id && <SettingsRow title={t("User ID")} supporting={<span dir="ltr">{user.id}</span>} />}
+            </SettingsGroup>
           </div>
         </DialogContent>
       </Dialog>

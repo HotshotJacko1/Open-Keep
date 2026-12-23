@@ -1,10 +1,9 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
+import { springTiming } from "@/lib/motion";
 
-// M3 motion: standard easing for things moving on screen, emphasized
-// decelerate for things entering.
-const MOVE = { duration: 300, easing: "cubic-bezier(0.2, 0, 0, 1)" };
-const ENTER = { duration: 250, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" };
+// M3 Expressive: a spring for things that move or grow, a plain curve for fades.
+const FADE_IN = { duration: 250, easing: "cubic-bezier(0.05, 0.7, 0.1, 1)" };
 const ANIMATION_ID = "flip-layout";
 
 type Point = { x: number; y: number };
@@ -18,15 +17,19 @@ type Point = { x: number; y: number };
  * children fade in. This is the FLIP technique: the DOM has already jumped to
  * the final layout, and a transform plays the jump back smoothly.
  *
+ * `viewKey` names the view being shown (Notes, Archive, a label). When it
+ * changes nothing glides: it's another set of notes, which useViewFade fades in.
+ *
  * Positions are layout offsets (offsetLeft/offsetTop) relative to the
  * container, not screen rects, so scrolling, the pull-to-refresh transform,
  * in-flight animations and the grid itself moving never skew them. They are re-recorded after every commit and whenever the
  * container resizes (window resize, an image finishing loading), so a later
  * change always starts from the current layout.
  */
-export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layoutKey: string) {
+export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layoutKey: string, viewKey = "") {
   const positions = useRef(new Map<string, Point>());
   const prevKey = useRef<string | null>(null);
+  const prevView = useRef(viewKey);
   const observed = useRef<{ el: HTMLElement; observer: ResizeObserver } | null>(null);
 
   // Disconnect the resize observer on unmount.
@@ -60,10 +63,12 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layou
     const next = measure(container);
     const keyChanged = prevKey.current !== null && prevKey.current !== layoutKey;
     const hadItems = positions.current.size > 0;
+    const viewChanged = prevView.current !== viewKey;
     prevKey.current = layoutKey;
+    prevView.current = viewKey;
 
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (keyChanged && hadItems && !reduceMotion) {
+    if (keyChanged && !viewChanged && hadItems && !reduceMotion) {
       // Read every card before animating any. getAnimations() and computed styles
       // need an up-to-date layout, and starting or cancelling an animation puts it
       // out of date, so card by card this laid out the whole grid once per card:
@@ -82,7 +87,7 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layou
         if (!before) {
           item.animate(
             [{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }],
-            { ...ENTER, id: ANIMATION_ID, fill: "backwards" }
+            { ...springTiming("default"), id: ANIMATION_ID, fill: "backwards" }
           );
           continue;
         }
@@ -95,13 +100,28 @@ export function useFlipLayout(containerRef: RefObject<HTMLElement | null>, layou
 
         item.animate(
           [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
-          { ...MOVE, id: ANIMATION_ID }
+          { ...springTiming("default"), id: ANIMATION_ID }
         );
       }
     }
 
     positions.current = next;
   });
+}
+
+/**
+ * M3 "fade through" for switching between top-level views (Notes, Archive, a
+ * label): the new one fades in while growing slightly into place.
+ */
+export function useViewFade(ref: RefObject<HTMLElement | null>, viewKey: string) {
+  const shownView = useRef(viewKey);
+  useLayoutEffect(() => {
+    if (shownView.current === viewKey) return;
+    shownView.current = viewKey;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    ref.current?.animate?.([{ opacity: 0 }, { opacity: 1 }], FADE_IN);
+    ref.current?.animate?.([{ transform: "scale(0.96)" }, { transform: "none" }], springTiming("default"));
+  }, [ref, viewKey]);
 }
 
 type Snapshot = Map<string, Point & { el: HTMLElement }>;
@@ -145,7 +165,7 @@ export function useFlipNextChange(containerRef: RefObject<HTMLElement | null>) {
       const prev = before.get(el.dataset.flipId!);
       let animation: Animation;
       if (!prev) {
-        animation = el.animate([{ opacity: 0 }, { opacity: 1 }], { ...ENTER, fill: "backwards" });
+        animation = el.animate([{ opacity: 0 }, { opacity: 1 }], { ...FADE_IN, fill: "backwards" });
       } else {
         const rect = el.getBoundingClientRect();
         const dx = prev.x - (rect.left - origin.left);
@@ -160,9 +180,7 @@ export function useFlipNextChange(containerRef: RefObject<HTMLElement | null>) {
             frame.backgroundColor = background;
           }
         }
-        // A little longer for a long trip, so it reads as moving, not jumping.
-        const duration = Math.min(500, MOVE.duration + Math.abs(dy) / 10);
-        animation = el.animate([from, to], { ...MOVE, duration });
+        animation = el.animate([from, to], springTiming("default"));
       }
       running.current.add(animation);
       animation.onfinish = () => running.current.delete(animation);

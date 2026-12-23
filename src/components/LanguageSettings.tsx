@@ -1,14 +1,13 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { useState } from "react";
 import { Check, ChevronDown, Languages } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Label } from "@/components/ui/label";
+import { SettingsRow } from "@/components/SettingsList";
 import { t } from "@/i18n";
 import { LANGUAGES, type LanguageSetting } from "@/i18n/languages";
 import { getLanguageSetting, setLanguageSetting } from "@/lib/language-setting";
@@ -34,15 +33,15 @@ const LanguageSettings = () => {
   };
 
   return (
-    <div className="flex flex-col gap-2 mt-4">
-      <Label id="language-label">{t("Language")}</Label>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="w-full justify-start" aria-labelledby="language-label language-value">
-            <Languages className="h-4 w-4 me-2" />
-            <span id="language-value" className="flex-1 truncate text-start">{label}</span>
-            <ChevronDown className="h-4 w-4 opacity-60" />
-          </Button>
+          <SettingsRow
+            interactive
+            icon={<Languages />}
+            title={t("Language")}
+            supporting={label}
+            trailing={<ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-muted-foreground" />}
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-[14rem]">
           {choices.map(([value, name]) => (
@@ -59,7 +58,6 @@ const LanguageSettings = () => {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
   );
 };
 

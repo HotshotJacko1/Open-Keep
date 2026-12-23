@@ -139,12 +139,12 @@ const ParentHeaderRow: React.FC<{ item: ChecklistItem }> = ({ item }) => (
     <div data-flip-id={`parent-${item.id}`} dir={getTextDirection(item.content)} className="flex items-start bg-transparent rounded-md mb-0.1 overflow-hidden opacity-50 select-none" aria-hidden="true">
         <div className="flex items-start gap-2 w-full py-2">
             <div className="h-6 w-12 shrink-0" />
-            <CheckboxHitArea inert className="pt-4">
+            <CheckboxHitArea inert className="pt-[15px]">
                 <Checkbox
                     checked={item.checked}
                     disabled
                     tabIndex={-1}
-                    className="h-4 w-4 bg-transparent border-muted-foreground data-[state=checked]:bg-transparent data-[state=checked]:text-foreground shrink-0"
+                    className="h-[18px] w-[18px] border-2 bg-transparent border-muted-foreground data-[state=checked]:bg-transparent data-[state=checked]:text-foreground shrink-0"
                 />
             </CheckboxHitArea>
             <span className={`flex-1 text-base text-foreground py-1 break-words [overflow-wrap:anywhere] ${item.checked ? 'line-through' : ''}`}>
@@ -297,7 +297,7 @@ const SortableListItem = React.memo<SortableListItemProps>(({
             className={`flex items-start bg-transparent rounded-md mb-0.1 overflow-hidden ${isIndented ? 'ms-8' : ''}`}
         >
             <div
-                className="flex items-start gap-2 w-full py-2 transition-transform duration-md3-short1"
+                className="group/row flex items-start gap-2 w-full py-2 transition-transform duration-md3-short1"
                 style={{ transform: `translateX(${swipeX}px)` }}
             >
                 {/* touch-none on the grip only: without it a finger on the grip
@@ -306,19 +306,19 @@ const SortableListItem = React.memo<SortableListItemProps>(({
                 <Button
                     variant="ghost"
                     size="icon"
-                    className="cursor-grab touch-none text-foreground -my-2 h-12 w-12 shrink-0 items-start pt-4"
+                    className="cursor-grab touch-none text-foreground -my-2 h-12 w-12 shrink-0 items-start pt-4 [&_svg]:size-4"
                     disabled={disabled}
                     {...listeners}
                     {...attributes}
                 >
                     <GripVertical className="h-4 w-4" />
                 </Button>
-                <CheckboxHitArea disabled={disabled} className="pt-4">
+                <CheckboxHitArea disabled={disabled} className="pt-[15px]">
                     <Checkbox
                         checked={item.checked}
                         onCheckedChange={() => onToggleItem(item.id)}
                         disabled={disabled}
-                        className="h-4 w-4 bg-transparent border-muted-foreground data-[state=checked]:bg-transparent data-[state=checked]:text-foreground shrink-0"
+                        className="h-[18px] w-[18px] border-2 bg-transparent border-muted-foreground data-[state=checked]:bg-transparent data-[state=checked]:text-foreground shrink-0"
                     />
                 </CheckboxHitArea>
                 <LinkHighlightedTextarea
@@ -390,8 +390,12 @@ const SortableListItem = React.memo<SortableListItemProps>(({
                     variant="ghost"
                     size="icon"
                     onClick={() => onRemoveItem(item.id)}
+                    // Keep the focus in the row: this button hides without it.
+                    onMouseDown={(e) => e.preventDefault()}
                     disabled={disabled}
-                    className="text-foreground -my-2 h-12 w-12 shrink-0 items-start pt-4"
+                    aria-label={t("Delete item")}
+                    // Only on the row being edited, or under the mouse.
+                    className="invisible group-focus-within/row:visible group-hover/row:visible text-foreground -my-2 h-12 w-12 shrink-0 items-start pt-4 [&_svg]:size-4"
                 >
                     <X className="h-4 w-4" />
                 </Button>
@@ -477,16 +481,16 @@ const CheckedListItem = React.memo<SortableListItemProps>(({
     return (
         <div data-flip-id={item.id} dir={dir} className={`flex items-start bg-transparent rounded-md mb-0.1 overflow-hidden ${isIndented ? 'ms-8' : ''}`}>
             <div
-                className="flex items-start gap-2 w-full py-2 transition-transform duration-md3-short1"
+                className="group/row flex items-start gap-2 w-full py-2 transition-transform duration-md3-short1"
                 style={{ transform: `translateX(${swipeX}px)` }}
             >
                 <div className="h-6 w-12 shrink-0" />
-                <CheckboxHitArea disabled={disabled} className="pt-4">
+                <CheckboxHitArea disabled={disabled} className="pt-[15px]">
                     <Checkbox
                         checked={item.checked}
                         onCheckedChange={() => onToggleItem(item.id)}
                         disabled={disabled}
-                        className="h-4 w-4 bg-transparent border-muted-foreground data-[state=checked]:bg-transparent data-[state=checked]:text-foreground shrink-0"
+                        className="h-[18px] w-[18px] border-2 bg-transparent border-muted-foreground data-[state=checked]:bg-transparent data-[state=checked]:text-foreground shrink-0"
                     />
                 </CheckboxHitArea>
                 <LinkHighlightedTextarea
@@ -558,8 +562,12 @@ const CheckedListItem = React.memo<SortableListItemProps>(({
                     variant="ghost"
                     size="icon"
                     onClick={() => onRemoveItem(item.id)}
+                    // Keep the focus in the row: this button hides without it.
+                    onMouseDown={(e) => e.preventDefault()}
                     disabled={disabled}
-                    className="text-foreground -my-2 h-12 w-12 shrink-0 items-start pt-4"
+                    aria-label={t("Delete item")}
+                    // Only on the row being edited, or under the mouse.
+                    className="invisible group-focus-within/row:visible group-hover/row:visible text-foreground -my-2 h-12 w-12 shrink-0 items-start pt-4 [&_svg]:size-4"
                 >
                     <X className="h-4 w-4" />
                 </Button>

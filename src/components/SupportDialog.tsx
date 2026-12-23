@@ -1,10 +1,12 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useMemo, useState } from "react";
 import { t } from "@/i18n";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, Heart, Loader2, Quote } from "lucide-react";
+import { Check, Heart, Loader2, Quote } from "lucide-react";
 import { useBackToClose } from "@/hooks/use-back-to-close";
+import PageHeader from "@/components/PageHeader";
+import { SettingsRow } from "@/components/SettingsList";
 import { useSubscription, type SubscriptionState } from "@/hooks/use-subscriptions";
 import { SUPPORTER_PRODUCT_ID, priceTiers, type PlanOption, type PriceTier } from "@/lib/subscriptions";
 import { cn } from "@/lib/utils";
@@ -38,7 +40,7 @@ const PlanButton: React.FC<{
   // Play refuses a switch to the plan already held.
   const current = plan.basePlanId === sub.currentPlan?.basePlanId;
   return (
-    <Button onClick={() => onPick(plan)} disabled={sub.busy || current} className="flex-1 h-11 rounded-full bg-brand text-brand-foreground hover:bg-brand/90">
+    <Button onClick={() => onPick(plan)} disabled={sub.busy || current} className="flex-1 h-11 bg-brand text-brand-foreground hover:bg-brand/90">
       {sub.busy && <Loader2 className="h-4 w-4 animate-spin me-2" />}
       {current ? t("Your current amount") : label}
     </Button>
@@ -90,7 +92,7 @@ const SupporterCard: React.FC<{ sub: SubscriptionState; onPick: (plan: PlanOptio
         {[
           t("Support independent, open source software"),
           t("Every feature stays free for everyone"),
-          ...(trialDays && !switching ? [t("{{count}}-day free trial for new subscribers", { count: trialDays })] : []),
+          ...(trialDays && !switching ? [t("{{count}}-day free trial for new supporters", { count: trialDays })] : []),
         ].map((item) => (
           <li key={item} className="flex items-start gap-3 py-2">
             <Check className="h-4 w-4 mt-0.5 shrink-0 text-brand" /> {item}
@@ -172,7 +174,7 @@ const SupporterCard: React.FC<{ sub: SubscriptionState; onPick: (plan: PlanOptio
 
       <p className="text-xs text-text-secondary text-center">
         {trialDays && !switching
-          ? `${t("New subscribers get {{count}} days free, then pay the price they chose.", { count: trialDays })} `
+          ? `${t("New supporters get {{count}} days free, then pay the price they chose.", { count: trialDays })} `
           : ""}
         {t("Renews automatically until you cancel in Google Play.")}
       </p>
@@ -212,24 +214,14 @@ const SupportDialog: React.FC<SupportDialogProps> = ({ open, onOpenChange, showT
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       {showTrigger && (
-        <DialogTrigger asChild>
-          <Button variant="outline" className="w-full justify-start">
-            <Heart className="h-4 w-4 me-2" />{" "}{t("Become a Supporter")}
-          </Button>
-        </DialogTrigger>
+        <SettingsRow icon={<Heart />} title={t("Become a Supporter")} onClick={() => setIsOpen(true)} />
       )}
       <DialogContent
         aria-describedby={undefined}
-        className="w-full h-full max-w-full sm:max-w-[480px] sm:h-auto sm:max-h-[85vh] !rounded-none sm:!rounded-dialog bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border p-0 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] flex flex-col overflow-hidden"
+        className="page-dialog w-full h-full max-w-full sm:max-w-[480px] sm:h-auto sm:max-h-[85vh] !rounded-none sm:!rounded-dialog bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border p-0 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] flex flex-col overflow-hidden"
       >
         <div className="flex flex-col h-full min-h-0">
-          <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start px-6 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1.5rem)] pb-4 border-b">
-            <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="touch-target shrink-0 mt-0 h-8 w-8">
-              <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
-              <span className="sr-only">{t("Back")}</span>
-            </Button>
-            <DialogTitle>{t("Support Open Keep")}</DialogTitle>
-          </DialogHeader>
+          <PageHeader title={t("Support Open Keep")} onBack={() => setIsOpen(false)} className="px-6 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),0.75rem)] pb-2 sm:pt-4" />
 
           <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4">
             <blockquote className="flex flex-col gap-2 rounded-e-xl border-s-4 border-brand bg-muted/40 px-4 py-3">

@@ -91,7 +91,7 @@ const DesktopSidebar: React.FC<DesktopSidebarProps> = ({ collapsed, uniqueTags, 
   }, []);
 
   // No width animation while dragging, so the panel tracks the pointer.
-  const motion = dragging ? "transition-none" : "transition-[width,box-shadow] duration-md3-medium2 ease-md3-standard";
+  const motion = dragging ? "transition-none" : "transition-[width,box-shadow] duration-spring ease-spring";
 
   return (
     // Layout slot: how much room the notes give up. The panel inside can grow

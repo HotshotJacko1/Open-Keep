@@ -54,6 +54,16 @@
     }
   }
 
+  /* Shows the note editor once the ghost has grown. The outline does nothing to
+     see: opacity alone would run on the compositor, ahead of the ghost (which
+     can't) whenever the page is busy, and show the note too early. */
+  @keyframes morph-reveal {
+    from {
+      opacity: 0;
+      outline-offset: 1px;
+    }
+  }
+
   .animate-note-exit {
     animation: noteExit 0.35s cubic-bezier(0.2, 0, 0, 1) forwards !important;
     pointer-events: none !important;
@@ -96,6 +106,10 @@
       /* Tinted container: FAB, selected segments/nav items */
       --brand-container: 38 90% 80%;
       --brand-container-foreground: 30 70% 14%;
+      /* Brand-coloured text on the page: --brand is too light for small text */
+      --brand-strong: 35 85% 28%;
+      /* Unchosen part of a connected button group */
+      --segment: 24 45% 86%;
       /* Pinned / reminder-set icons and the bulb logo */
       --highlight: 44.71 100% 50%;
       /* App-bar title ("Keep", label and folder names) */
@@ -223,6 +237,8 @@
       --brand-foreground: 30 70% 14%;
       --brand-container: 40 80% 30%;
       --brand-container-foreground: 40 80% 92%;
+      --brand-strong: 38 90% 65%;
+      --segment: 24 14% 22%;
       --highlight: 44.71 100% 50%;
       --header-foreground: 30 5% 89%;
 
@@ -302,6 +318,75 @@
       transition-duration: 50ms;
     }
 
+    /* M3 Expressive press: a button squares off while it's pressed and springs
+       back when let go. Its resting radius must be a real size, not
+       rounded-full's 9999px, or the change would only show at the very end. */
+    .press-shape {
+      transition:
+        color 150ms cubic-bezier(0.2, 0, 0, 1),
+        background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+        border-color 150ms cubic-bezier(0.2, 0, 0, 1),
+        border-radius 350ms var(--ease-spring-fast);
+    }
+
+    /* The other springs that share an element with colours or fades, which
+       mustn't overshoot. The springs are in lib/motion.ts. */
+    .switch-thumb {
+      transition:
+        background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+        width 350ms var(--ease-spring-fast),
+        height 350ms var(--ease-spring-fast),
+        transform 350ms var(--ease-spring-fast);
+    }
+
+    .spring-corners {
+      transition:
+        color 150ms cubic-bezier(0.2, 0, 0, 1),
+        background-color 150ms cubic-bezier(0.2, 0, 0, 1),
+        border-radius 350ms var(--ease-spring-fast);
+    }
+
+    .spring-turn {
+      transition:
+        opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+        transform 400ms var(--ease-spring);
+    }
+
+    /* Something that slides in from a screen edge goes a few pixels too far
+       before it settles. This is the bit of it behind that edge. */
+    .overshoot-left::before,
+    .overshoot-right::before,
+    .overshoot-top::before,
+    .overshoot-bottom::before {
+      content: "";
+      position: absolute;
+      background-color: inherit;
+      pointer-events: none;
+    }
+
+    .overshoot-left::before {
+      inset: 0 100% 0 -16px;
+    }
+
+    .overshoot-right::before {
+      inset: 0 -16px 0 100%;
+    }
+
+    .overshoot-top::before {
+      inset: -16px 0 100%;
+    }
+
+    .overshoot-bottom::before {
+      inset: 100% 0 -16px;
+    }
+
+    /* Squares off fast, so a quick tap shows it too. */
+    .press-shape:active {
+      border-radius: 10px;
+      transition-duration: 150ms, 150ms, 150ms, 80ms;
+      transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+    }
+
     /* M3 minimum 48x48px touch target for controls that are visually
        smaller: an invisible hit area centred on the element, so the layout
        and look don't change. */
@@ -361,6 +446,73 @@
   ::highlight(note-find-current) {
     background-color: hsl(var(--highlight, 44.71 100% 50%));
     color: black;
+  }
+
+  /* The add button turning into its menu's close button. Outside the layers so
+     it wins over the button's own .press-shape. */
+  .fab-morph {
+    transition:
+      color 200ms cubic-bezier(0.2, 0, 0, 1),
+      background-color 200ms cubic-bezier(0.2, 0, 0, 1),
+      box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+      border-radius 400ms var(--ease-spring),
+      width 400ms var(--ease-spring),
+      height 400ms var(--ease-spring),
+      margin 400ms var(--ease-spring);
+  }
+
+  /* Full-screen pages on phones (Settings, Sync Options, What's New …): M3
+     "forward and backward". They slide in from the side they lead to and go
+     back the same way. On wider screens they're dialogs and keep that motion. */
+  @media (max-width: 639px) {
+    .page-dialog {
+      --page-shift: 96px;
+      /* Its own colour just past the edges, for the spring's overshoot. */
+      box-shadow: 0 0 0 8px hsl(var(--background));
+    }
+
+    [dir="rtl"] .page-dialog {
+      --page-shift: -96px;
+    }
+
+    /* The class twice, to win over the dialog's own data-[state] styles, which
+       Tailwind puts after everything in this file. */
+    .page-dialog.page-dialog[data-state="open"] {
+      animation:
+        page-slide-in 550ms var(--ease-spring-slow),
+        md3-fade-in 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    /* Both the same length: Radix removes the page when the first one ends. */
+    .page-dialog.page-dialog[data-state="closed"] {
+      animation:
+        page-slide-out 200ms cubic-bezier(0.3, 0, 1, 1) forwards,
+        md3-fade-out 200ms cubic-bezier(0.3, 0, 1, 1) forwards;
+    }
+  }
+
+  @keyframes page-slide-in {
+    from {
+      transform: translate(calc(-50% + var(--page-shift)), -50%);
+    }
+  }
+
+  @keyframes page-slide-out {
+    to {
+      transform: translate(calc(-50% + var(--page-shift)), -50%);
+    }
+  }
+
+  /* Snackbars move like the rest of the app. Not while one is being swiped:
+     it follows the finger then. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-sonner-toaster] [data-sonner-toast]:not([data-swiping="true"]):not([data-swipe-out="true"]) {
+      transition:
+        transform 400ms var(--ease-spring),
+        height 400ms var(--ease-spring),
+        opacity 200ms cubic-bezier(0.2, 0, 0, 1),
+        box-shadow 200ms cubic-bezier(0.2, 0, 0, 1) !important;
+    }
   }
 
   /* Accessibility: respect the OS-level reduced motion preference.

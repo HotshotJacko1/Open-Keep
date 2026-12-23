@@ -1,13 +1,14 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState } from "react";
 import { t } from "@/i18n";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tag, Trash2, Pencil, Check, Plus, ArrowLeft } from "lucide-react";
+import { Tag, Trash2, Pencil, Check, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 import { useBackToClose } from "@/hooks/use-back-to-close";
+import PageHeader from "@/components/PageHeader";
 
 interface EditLabelsProps {
     isOpen: boolean;
@@ -54,14 +55,8 @@ const EditLabels: React.FC<EditLabelsProps> = ({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] m-0 !rounded-none sm:!rounded-dialog overflow-hidden bg-background sm:bg-surface-container-high border-0 sm:border px-4 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1rem)] pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1rem)] sm:p-6 flex flex-col text-foreground">
-                <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start shrink-0">
-                    <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
-                        <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
-                        <span className="sr-only">{t("Back")}</span>
-                    </Button>
-                    <DialogTitle>{t("Edit Labels")}</DialogTitle>
-                </DialogHeader>
+            <DialogContent className="page-dialog w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] m-0 !rounded-none sm:!rounded-dialog overflow-hidden bg-background sm:bg-surface-container-high border-0 sm:border px-4 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1rem)] pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1rem)] sm:p-6 flex flex-col text-foreground">
+                <PageHeader title={t("Edit Labels")} onBack={onClose} className="px-2 sm:px-0" />
 
                 <div className="py-4 space-y-2 flex flex-col flex-1 min-h-0">
                     {/* Create New Label */}
@@ -111,11 +106,12 @@ const EditLabels: React.FC<EditLabelsProps> = ({
                                     <Button
                                         variant="ghost"
                                         size="icon"
-                                        className="touch-target h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+                                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                                         onClick={() => onDeleteTag(tag)}
                                     >
-                                        <Tag className="h-4 w-4 group-hover:hidden" />
-                                        <Trash2 className="h-4 w-4 hidden group-hover:block" />
+                                        {/* Fingers can't hover, so they always see that this deletes. */}
+                                        <Tag className="h-4 w-4 group-hover:hidden touch:hidden" />
+                                        <Trash2 className="h-4 w-4 hidden group-hover:block touch:block" />
                                     </Button>
                                 </div>
 
@@ -151,7 +147,7 @@ const EditLabels: React.FC<EditLabelsProps> = ({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="touch-target h-8 w-8 text-primary"
+                                            className="text-primary"
                                             onClick={submitEdit}
                                         >
                                             <Check className="h-4 w-4" />
@@ -160,7 +156,7 @@ const EditLabels: React.FC<EditLabelsProps> = ({
                                         <Button
                                             variant="ghost"
                                             size="icon"
-                                            className="touch-target h-8 w-8 text-muted-foreground"
+                                            className="text-muted-foreground"
                                             onClick={() => startEditing(tag)}
                                         >
                                             <Pencil className="h-4 w-4" />

@@ -1,2 +1,4 @@
 github: [HotshotJacko1]
-ko_fi: hotshotjacko
+# Ko-fi is under "custom" rather than "ko_fi" because F-Droid shows only one
+# donation link, and picks custom first, then github, then ko_fi.
+custom: ["https://ko-fi.com/hotshotjacko"]

@@ -273,7 +273,7 @@ const AppLockDialog: React.FC<AppLockDialogProps> = ({ isOpen, onClose }) => {
             return (
                 <>
                     <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start">
-                        <Button variant="ghost" size="icon" onClick={() => setIsSettingPin(false)} className="touch-target shrink-0 mt-0 h-8 w-8">
+                        <Button variant="ghost" size="icon" onClick={() => setIsSettingPin(false)} className="-ms-2 shrink-0">
                             <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
                             <span className="sr-only">{t("Back")}</span>
                         </Button>
@@ -330,7 +330,7 @@ const AppLockDialog: React.FC<AppLockDialogProps> = ({ isOpen, onClose }) => {
             return (
                 <>
                     <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start">
-                        <Button variant="ghost" size="icon" onClick={() => setConfirmFor(null)} className="touch-target shrink-0 mt-0 h-8 w-8">
+                        <Button variant="ghost" size="icon" onClick={() => setConfirmFor(null)} className="-ms-2 shrink-0">
                             <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
                             <span className="sr-only">{t("Back")}</span>
                         </Button>
@@ -374,7 +374,7 @@ const AppLockDialog: React.FC<AppLockDialogProps> = ({ isOpen, onClose }) => {
             return (
                 <>
                     <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start">
-                        <Button variant="ghost" size="icon" onClick={() => setIsChangingPin(false)} className="touch-target shrink-0 mt-0 h-8 w-8">
+                        <Button variant="ghost" size="icon" onClick={() => setIsChangingPin(false)} className="-ms-2 shrink-0">
                             <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
                             <span className="sr-only">{t("Back")}</span>
                         </Button>
@@ -442,7 +442,7 @@ const AppLockDialog: React.FC<AppLockDialogProps> = ({ isOpen, onClose }) => {
         return (
             <>
                 <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start">
-                    <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
+                    <Button variant="ghost" size="icon" onClick={onClose} className="-ms-2 shrink-0">
                         <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
                         <span className="sr-only">{t("Back")}</span>
                     </Button>
@@ -481,7 +481,11 @@ const AppLockDialog: React.FC<AppLockDialogProps> = ({ isOpen, onClose }) => {
                                     <Label htmlFor="biometrics">{t("Biometric Unlock")}</Label>
                                 </div>
                                 <p className="text-xs text-muted-foreground">
-                                    {isDesktopApp() ? t("Use Windows Hello to unlock") : t("Use FaceID or TouchID to unlock")}
+                                    {isDesktopApp()
+                                        ? t("Use Windows Hello to unlock")
+                                        : Capacitor.getPlatform() === "android"
+                                            ? t("Use your fingerprint or face to unlock")
+                                            : t("Use FaceID or TouchID to unlock")}
                                 </p>
                             </div>
                             <Switch

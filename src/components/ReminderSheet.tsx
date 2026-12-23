@@ -103,7 +103,7 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
         aria-modal="true"
         aria-label={t("Set reminder")}
         className={cn(
-          "fixed bottom-0 inset-x-0 z-[110] bg-popover text-popover-foreground rounded-t-sheet shadow-elevation-1",
+          "overshoot-bottom fixed bottom-0 inset-x-0 z-[110] bg-popover text-popover-foreground rounded-t-sheet shadow-elevation-1",
           // Slides only (no fade), per M3 bottom sheets. Visibility is transitioned
           // too so the sheet flips hidden only after sliding out: that keeps its
           // shadow from peeking above the screen edge and its buttons out of the
@@ -111,7 +111,7 @@ const ReminderSheet: React.FC<ReminderSheetProps> = ({
           "transition-[transform,visibility]",
           "pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))]",
           isOpen
-            ? "visible translate-y-0 pointer-events-auto duration-md3-medium2 ease-md3-decelerate"
+            ? "visible translate-y-0 pointer-events-auto duration-spring ease-spring"
             : "invisible translate-y-full pointer-events-none duration-md3-short4 ease-md3-accelerate"
         )}
       >

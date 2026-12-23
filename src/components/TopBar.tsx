@@ -98,13 +98,13 @@ const TopBar: React.FC<TopBarProps> = ({
     const showSyncButton = isWeb && activeService;
 
     return (
-        <div className={cn("flex items-center gap-2 px-3 sm:px-4 py-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] border-b bg-background sticky top-0 z-50", className)}>
+        <div className={cn("flex items-center gap-2 px-3 sm:px-4 py-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] bg-background sticky top-0 z-50", className)}>
             <div className="flex items-center gap-2 min-w-0">
                 {startAdornment}
             </div>
 
             <div className="relative flex-grow shrink-[100] min-w-[9rem] sm:min-w-[10rem] max-w-3xl mx-auto">
-                <Search className="pointer-events-none absolute start-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Search className="pointer-events-none absolute start-4 top-1/2 h-6 w-6 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
                     type="text"
                     placeholder={t("Search")}
@@ -120,8 +120,9 @@ const TopBar: React.FC<TopBarProps> = ({
                                 variant="ghost"
                                 size="icon"
                                 className="h-11 w-11 sm:h-12 sm:w-12 text-muted-foreground hover:text-text-primary"
+                                aria-label={t("Sort notes")}
                             >
-                                <ArrowUpDown className="h-4 w-4" />
+                                <ArrowUpDown />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-40">
@@ -153,9 +154,10 @@ const TopBar: React.FC<TopBarProps> = ({
                         variant="ghost"
                         size="icon"
                         className="h-11 w-11 sm:h-12 sm:w-12 text-muted-foreground hover:text-text-primary"
+                        aria-label={viewMode === "grid" ? t("List view") : t("Grid view")}
                         onClick={() => onViewModeChange(viewMode === "grid" ? "list" : "grid")}
                     >
-                        {viewMode === "grid" ? <List className="h-4 w-4" /> : <LayoutGrid className="h-4 w-4" />}
+                        {viewMode === "grid" ? <List /> : <LayoutGrid />}
                     </Button>
                 </div>
             </div>
@@ -167,7 +169,7 @@ const TopBar: React.FC<TopBarProps> = ({
                     onClick={handleSync}
                     disabled={activeService.isSyncing}
                     className={cn(
-                        "flex-shrink-0 justify-center text-muted-foreground transition-colors duration-md3-short4 ease-md3-standard min-w-[150px]",
+                        "flex-shrink-0 justify-center text-muted-foreground min-w-[150px]",
                         needsClick && "bg-warning hover:bg-warning/90 text-warning-foreground",
                         justSynced && "bg-success hover:bg-success text-success-foreground"
                     )}
@@ -191,8 +193,8 @@ const TopBar: React.FC<TopBarProps> = ({
                 </Button>
             )}
 
-            <Button variant="ghost" size="icon" onClick={onSettingsClick} className="flex-shrink-0">
-                <Settings className="h-6 w-6 text-muted-foreground" />
+            <Button variant="ghost" size="icon" onClick={onSettingsClick} className="flex-shrink-0" aria-label={t("Settings")}>
+                <Settings className="text-muted-foreground" />
             </Button>
         </div>
     );

@@ -1,4 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+import { springTiming } from "@/lib/motion";
 
 /**
  * M3 "container transform" between a note card and the note editor.
@@ -8,20 +9,22 @@
  * real content cross-fades at each end. Because the ghost is its own layer,
  * the editor's open/close logic is untouched; NoteEditor only swaps its own
  * zoom animation for fades timed to match (see `morph` in NoteEditor and the
- * md3-fade-* keyframes in globals.css).
+ * morph-reveal and md3-fade-out keyframes in globals.css).
  *
  * Open:  card content fades into the ghost -> ghost grows into the dialog ->
- *        dialog content fades in over it (CSS delay = MORPH_MS).
- * Close: dialog content fades out over the ghost -> ghost shrinks into the
+ *        the dialog appears under it (CSS delay = REVEAL_MS) as it fades out.
+ * Close: ghost fades in over the dialog -> ghost shrinks into the
  *        card's (possibly new) position -> card fades back in.
  */
 
-/** Keep in sync with the delay in NoteEditor's morph fade-in class. */
-export const MORPH_MS = 350;
+/**
+ * When the ghost has reached its target and the real content appears, while
+ * the spring's small overshoot is still settling. Keep in sync with the delay
+ * in NoteEditor's morph fade-in class.
+ */
+const REVEAL_MS = 300;
 const FADE_MS = 150;
 const CLOSE_FADE_MS = 100;
-// M3 emphasized easing, as a single cubic curve.
-const EASING = "cubic-bezier(0.2, 0, 0, 1)";
 const HIDE_ID = "container-transform-hide";
 
 type Surface = { rect: DOMRect; background: string; radius: string };
@@ -69,15 +72,18 @@ export class NoteContainerTransform {
     const to = surface(dialog);
 
     hideCard(this.noteId);
-    const grow = ghost.animate(
+    ghost.animate(
       [
         { ...geometry(from), opacity: 0 },
         { opacity: 1, offset: 0.2 },
         { ...geometry(to), opacity: 1 },
       ],
-      { duration: MORPH_MS, easing: EASING, fill: "forwards" }
+      { ...springTiming("slow"), fill: "forwards" }
     );
-    whenDone(grow, MORPH_MS, () => this.fadeOutGhost(ghost, FADE_MS));
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      this.fadeOutGhost(ghost, FADE_MS);
+    }, REVEAL_MS);
   }
 
   /**
@@ -88,6 +94,8 @@ export class NoteContainerTransform {
   beginClose() {
     const noteId = this.noteId;
     const dialog = document.querySelector<HTMLElement>(".note-editor-dialog");
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
     this.clearGhost();
     if (!noteId || !dialog) return;
 
@@ -109,16 +117,17 @@ export class NoteContainerTransform {
         return;
       }
       const to = surface(card, true);
-      const shrink = ghost.animate(
+      ghost.animate(
         [{ ...geometry(from), opacity: 1 }, { ...geometry(to), opacity: 1 }],
-        { duration: MORPH_MS, easing: EASING, fill: "forwards" }
+        { ...springTiming("slow"), fill: "forwards" }
       );
-      whenDone(shrink, MORPH_MS, () => {
+      this.timer = setTimeout(() => {
+        this.timer = null;
         if (this.ghost !== ghost) return;
         showCard(noteId);
         this.noteId = null;
         this.fadeOutGhost(ghost, FADE_MS);
-      });
+      }, REVEAL_MS);
     }, CLOSE_FADE_MS);
   }
 

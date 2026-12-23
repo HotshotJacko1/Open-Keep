@@ -24,7 +24,7 @@ const Switch = React.forwardRef<
   >
     <SwitchPrimitives.Thumb
       className={cn(
-        "pointer-events-none relative block rounded-full shadow-elevation-1 transition-[width,height,transform,background-color] duration-md3-short4 ease-md3-standard",
+        "pointer-events-none relative block rounded-full shadow-elevation-1 switch-thumb",
         // Handle: 16px off, 24px on, 28px while pressed; centres stay at 16px / 36px of the track.
         "data-[state=unchecked]:h-4 data-[state=unchecked]:w-4 data-[state=unchecked]:translate-x-[6px] group-active:data-[state=unchecked]:h-7 group-active:data-[state=unchecked]:w-7 group-active:data-[state=unchecked]:translate-x-0",
         "data-[state=checked]:h-6 data-[state=checked]:w-6 data-[state=checked]:translate-x-[22px] group-active:data-[state=checked]:h-7 group-active:data-[state=checked]:w-7 group-active:data-[state=checked]:translate-x-5",

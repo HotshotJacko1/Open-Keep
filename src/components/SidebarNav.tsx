@@ -18,12 +18,12 @@ interface SidebarNavProps {
 }
 
 // Every item has the same fixed geometry whatever the sidebar's width: a 48px
-// row whose icon sits 26px in (nav p-3 + item ps-3.5), i.e. centred in the
+// row whose icon sits 24px in (nav p-3 + item ps-3), i.e. centred in the
 // 72px rail. So when the sidebar animates between drawer and rail nothing
 // reflows -- the width just clips -- and the selected pill shrinks into a
 // circle around the icon.
 const itemClass =
-  "h-12 w-full justify-start gap-0 rounded-full ps-3.5 pe-4 text-lg text-foreground select-none whitespace-nowrap overflow-hidden transition-colors [&_svg]:size-5";
+  "h-12 w-full justify-start gap-0 rounded-[24px] ps-3 pe-4 text-lg text-foreground select-none whitespace-nowrap overflow-hidden [&_svg]:size-6";
 const selectedClass =
   "bg-sidebar-foreground dark:bg-sidebar-foreground hover:bg-sidebar-foreground/90 dark:hover:bg-sidebar-foreground/90";
 
@@ -39,7 +39,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ uniqueTags, onClose, onEditLabe
 
   // Labels are single-line with an ellipsis (full text in the tooltip).
   const labelClass = cn(
-    "ms-4 min-w-0 flex-1 truncate text-start transition-opacity duration-md3-short4",
+    "ms-3.5 min-w-0 flex-1 truncate text-start transition-opacity duration-md3-short4",
     collapsed && "opacity-0 group-hover/sidebar:opacity-100"
   );
 

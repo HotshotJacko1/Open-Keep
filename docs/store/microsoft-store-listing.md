@@ -39,7 +39,22 @@ Your notes. Your storage. Your control.
 
 ## What's new in this version
 
-First Windows release.
+(6.7.0)
+
+New
+• Sync to a local device folder, for Syncthing and similar apps
+• Settings shows your sync service and when it last synced
+
+Improved
+• Settings has a new look, with related options grouped together
+• What's New has a clearer layout
+• Bigger icons throughout the app, including the note editor
+• Smoother, springier animations throughout the app
+• Checklists have larger tick boxes
+• Clearer messages when your notes, archive or search are empty
+
+Fixed
+• Notes no longer flash another colour when opening
 
 ## Product features (one per line, max 20)
 
@@ -107,8 +122,7 @@ when they connect Dropbox, OneDrive or Google Drive.
 ## Notes for certification
 
 The app needs no account and works offline. To check cloud sync, any personal
-Dropbox, OneDrive or Google account can be connected from Settings → Open Sync
-Options; sign-in opens in the default browser and returns to the app. App Lock
+Dropbox, OneDrive or Google account can be connected from Settings → Sync; sign-in opens in the default browser and returns to the app. App Lock
 is off by default (Settings → App Lock & Biometrics).
 
 ## Screenshots

@@ -19,7 +19,7 @@ export const SessionContextProvider = ({ children }: { children: ReactNode }) =>
 
   useEffect(() => {
     // Self-hosted: no session at all, so nothing that depends on one (usage
-    // counting, the feedback prompt, Settings' PIN code and user ID) runs.
+    // counting, the feedback prompt, Settings' support code and user ID) runs.
     if (!isUsageReportingEnabled) return;
 
     const bootstrapSession = () => {

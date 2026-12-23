@@ -23,7 +23,7 @@ const menuItemClass =
   "press-feedback h-14 w-fit gap-3 rounded-full px-6 text-title-md cursor-pointer shadow-elevation-3 " +
   "bg-brand-container text-brand-container-foreground focus:bg-brand-container focus:text-brand-container-foreground " +
   "focus-visible:ring-[3px] focus-visible:ring-ring " +
-  "animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 fill-mode-backwards duration-md3-short4 ease-md3-decelerate";
+  "animate-in fade-in-0 zoom-in-90 slide-in-from-bottom-4 fill-mode-backwards transition-none duration-spring-fast ease-spring-fast";
 
 const AddNoteOptions: React.FC<AddNoteOptionsProps> = ({
   onNewTextNote,
@@ -36,16 +36,18 @@ const AddNoteOptions: React.FC<AddNoteOptionsProps> = ({
       <DropdownMenuTrigger asChild>
         <Button
           aria-label={open ? t("Close") : t("New note")}
-          // M3 FAB: a 56px rounded square in the tinted container colour. While
-          // its menu is open it morphs into a round close button in the
-          // stronger brand colour, per the M3 FAB menu pattern.
+          // M3 medium FAB: an 80px rounded square in the tinted container colour,
+          // 16px from the edge on phones. While its menu is open it morphs into
+          // a 56px round close button in the stronger brand colour, per the M3
+          // FAB menu pattern. The bottom margin makes up the 24px it loses, so
+          // its top stays put and the menu above it doesn't move.
           className={cn(
-            "fixed bottom-[calc(2rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] end-8 z-50 h-14 w-14",
+            "fixed bottom-[calc(2rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] end-4 sm:end-8 z-50",
             "shadow-elevation-3 hover:shadow-elevation-4",
-            "transition-[background-color,color,box-shadow,border-radius] duration-md3-medium2 ease-md3-standard",
+            "fab-morph",
             open
-              ? "rounded-[28px] bg-brand text-brand-foreground hover:bg-brand"
-              : "rounded-fab bg-brand-container text-brand-container-foreground hover:bg-brand-container"
+              ? "h-14 w-14 mb-6 rounded-[28px] bg-brand text-brand-foreground hover:bg-brand"
+              : "h-20 w-20 rounded-[20px] bg-brand-container text-brand-container-foreground hover:bg-brand-container"
           )}
           size="icon"
         >
@@ -53,14 +55,14 @@ const AddNoteOptions: React.FC<AddNoteOptionsProps> = ({
           <Plus
             aria-hidden="true"
             className={cn(
-              "absolute !h-6 !w-6 transition-[transform,opacity] duration-md3-medium2 ease-md3-standard",
+              "absolute !h-7 !w-7 spring-turn",
               open ? "rotate-90 opacity-0" : "rotate-0 opacity-100"
             )}
           />
           <X
             aria-hidden="true"
             className={cn(
-              "absolute !h-6 !w-6 transition-[transform,opacity] duration-md3-medium2 ease-md3-standard",
+              "absolute !h-6 !w-6 spring-turn",
               open ? "rotate-0 opacity-100" : "-rotate-90 opacity-0"
             )}
           />

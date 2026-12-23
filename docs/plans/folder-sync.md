@@ -10,7 +10,7 @@ An Android user on 6.3.0 asked to save the encrypted files to a folder of their 
 
 ## 2. The design in one paragraph
 
-A fifth sync option, **Sync with a folder**. The person picks a folder once, and Open Keep keeps the same three files there that it keeps on every other provider: `notes.json`, `encrypted_master_key_v2.json` and `encrypted_master_key.json`. Open Keep only reads and writes that folder; Syncthing, or any other tool, moves it between devices. The merge, deletions, encryption password and conflict dialog are the existing ones. The new work is a small folder plugin per platform, and handling files that arrive late, out of order or twice.
+A fifth sync option, **Sync to local device folder**. The person picks a folder once, and Open Keep keeps the same three files there that it keeps on every other provider: `notes.json`, `encrypted_master_key_v2.json` and `encrypted_master_key.json`. Open Keep only reads and writes that folder; Syncthing, or any other tool, moves it between devices. The merge, deletions, encryption password and conflict dialog are the existing ones. The new work is a small folder plugin per platform, and handling files that arrive late, out of order or twice.
 
 ## 3. What I found in the code
 
@@ -98,7 +98,7 @@ While the app is visible, check the folder every 30 seconds: list the files and 
 
 ## 8. What the person sees
 
-- **Settings → Sync → "Sync with a folder"**, with one line: "Use Syncthing or another app to copy the folder between your devices."
+- **Settings → Sync → "Sync to local device folder"**, with one line: "Use Syncthing or another app to copy the folder between your devices."
 - **Encryption:** if it's off, setup asks for an encryption password and offers "Continue without encryption", with a warning that anyone who can open the folder can read the notes.
 - **Second device:** "Wait until the folder has finished copying here before you connect." Rule 4 covers people who don't.
 - **Connected:** the folder's name, last sync time, Sync now and Disconnect. Disconnecting leaves the files.
@@ -161,10 +161,10 @@ All platforms are released together (§13).
 | **Android and web together** | On the Pixel 6 and on the emulator: both edited while apart, with files carried between them by hand. Every note reached both, a wrong password changed nothing, and the conflict copies were removed. | The same through Syncthing |
 | **Windows** | Unit tests of the file handling | The folder dialog and a sync in the running app; the Store version |
 | **Linux** | Nothing yet: same code as Windows | Build and try it |
-| **iOS** | On an iPhone (6.7.0): choosing a new folder under On My iPhone, an encrypted setup, saving, access after a restart, and a renamed folder, which iOS follows. Edits made apart on the iPhone and in a browser were merged, and the conflict copies were removed. | A deleted folder, fixed in 6.7.1 (below); Synctrain and Möbius Sync folders; iCloud Drive |
+| **iOS** | On an iPhone (6.7.0 and 6.7.1): choosing a new folder under On My iPhone, setup with and without encryption, saving, access after a restart, and a renamed folder, which iOS follows. A deleted folder, restoring it, and Choose Folder Again (6.7.1, below). Edits made apart on the iPhone and in a browser were merged, and the conflict copies were removed. | Synctrain and Möbius Sync folders; iCloud Drive |
 
 On Android the build order's prototype question is answered: writing through temporary, delete and rename works, and nothing named `notes (1).json` appears.
 
 **Android withdraws access for good when the folder is moved or renamed**, even if it comes back under its old name and even while Open Keep is closed (seen on the Pixel 6). Only choosing it again helps, so the message says that, and the phone apps show it once on the main screen each time the folder is lost. Choosing the same folder again carries on with no conflict question and no lost notes.
 
-**On iOS a bookmark follows a deleted folder too**, into the Files app's Recently Deleted, and 6.7.0 went on syncing there as if nothing had happened (seen on an iPhone). From 6.7.1 a folder under `.Trash` counts as one that can't be opened.
+**On iOS a bookmark follows a deleted folder too**, into the Files app's Recently Deleted, and 6.7.0 went on syncing there as if nothing had happened (seen on an iPhone). From 6.7.1 a folder under `.Trash` counts as one that can't be opened. Checked on the iPhone: syncing stops and the message shows, once per launch. Restoring the folder in Files resumes syncing by itself, and Choose Folder Again works with a new folder. A note written while the folder was gone was saved both times.

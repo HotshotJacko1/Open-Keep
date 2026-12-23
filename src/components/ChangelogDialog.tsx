@@ -1,25 +1,27 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React, { useState, useEffect } from 'react';
-import { t } from "@/i18n";
+import { dateLocale, t } from "@/i18n";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Sparkles, ArrowLeft } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { useBackToClose } from "@/hooks/use-back-to-close";
+import { parseChangelog, type ChangelogVersion } from "@/lib/changelog";
+import PageHeader from "./PageHeader";
+import { SettingsRow } from "./SettingsList";
 
 interface ChangelogDialogProps {
-  /** Controlled open state; omit to let the built-in "What's New" button drive it. */
+  /** Controlled open state; omit to let the built-in "What's New" row drive it. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Show the "What's New" trigger button (default true). */
+  /** Show the "What's New" Settings row (default true). */
   showTrigger?: boolean;
 }
+
+// The day as written in the file, whatever the device's time zone.
+const formatDate = (date: Date) => date.toLocaleDateString(dateLocale(), { dateStyle: "long", timeZone: "UTC" });
 
 const ChangelogDialog: React.FC<ChangelogDialogProps> = ({ open, onOpenChange, showTrigger = true }) => {
   const [internalOpen, setInternalOpen] = useState(false);
@@ -29,7 +31,7 @@ const ChangelogDialog: React.FC<ChangelogDialogProps> = ({ open, onOpenChange, s
     onOpenChange?.(next);
   };
   // null while loading. The change log itself is English only.
-  const [changelogContent, setChangelogContent] = useState<string | null>(null);
+  const [versions, setVersions] = useState<ChangelogVersion[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
   useBackToClose(showTrigger ? "changelog" : "changelog-update", isOpen, () => setIsOpen(false));
@@ -39,7 +41,9 @@ const ChangelogDialog: React.FC<ChangelogDialogProps> = ({ open, onOpenChange, s
       fetch('/CHANGELOG.md')
         .then((response) => response.text())
         .then((text) => {
-          setChangelogContent(text);
+          const parsed = parseChangelog(text);
+          if (parsed.length === 0) throw new Error("No versions in the changelog");
+          setVersions(parsed);
           setLoadFailed(false);
         })
         .catch((error) => {
@@ -52,35 +56,30 @@ const ChangelogDialog: React.FC<ChangelogDialogProps> = ({ open, onOpenChange, s
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       {showTrigger && (
-        <DialogTrigger asChild>
-          <Button variant="outline" className="w-full justify-start">
-            <Sparkles className="h-4 w-4 me-2" />{" "}{t("What's New")}
-          </Button>
-        </DialogTrigger>
+        <SettingsRow icon={<Sparkles />} title={t("What's New")} onClick={() => setIsOpen(true)} />
       )}
       <DialogContent 
         aria-describedby={undefined}
-        className="w-full h-full max-w-full sm:max-w-[500px] sm:h-auto sm:max-h-[85vh] !rounded-none sm:!rounded-dialog bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border p-0 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] flex flex-col overflow-hidden"
+        className="page-dialog w-full h-full max-w-full sm:max-w-[500px] sm:h-auto sm:max-h-[85vh] !rounded-none sm:!rounded-dialog bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border p-0 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] flex flex-col overflow-hidden"
       >
         <div className="flex flex-col h-full min-h-0">
-          <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start px-6 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1.5rem)] pb-4 border-b">
-            <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="touch-target shrink-0 mt-0 h-8 w-8">
-              <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
-              <span className="sr-only">{t("Back")}</span>
-            </Button>
-            <DialogTitle className="">{t("What's New")}</DialogTitle>
-          </DialogHeader>
-          <div className="flex-1 overflow-y-auto px-6 py-4">
-            {changelogContent === null ? (
-              <p className="text-text-primary">{loadFailed ? t("Failed to load changelog.") : t("Loading...")}</p>
-            ) : (
-              <div dir="ltr" lang="en" className="prose dark:prose-invert max-w-none text-start
-                prose-headings:font-bold prose-headings:text-text-primary
-                prose-p:text-text-primary
-                prose-li:text-text-primary">
-                <ReactMarkdown>{changelogContent}</ReactMarkdown>
-              </div>
-            )}
+          <PageHeader title={t("What's New")} onBack={() => setIsOpen(false)} className="px-6 pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),0.75rem)] pb-2 sm:pt-4" />
+          <div className="flex flex-1 flex-col gap-2 overflow-y-auto px-4 py-2 sm:px-6">
+            {versions === null ? (
+              <p className="px-2 text-text-primary">{loadFailed ? t("Failed to load changelog.") : t("Loading...")}</p>
+            ) : versions.map(({ version, date, body }) => (
+              <section key={version} className="rounded-[20px] bg-surface-container-high p-4 sm:bg-background">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h3 className="text-title-md">{t("Version {{version}}", { version })}</h3>
+                  {date && <span className="text-body-sm text-muted-foreground">{formatDate(date)}</span>}
+                </div>
+                <div dir="ltr" lang="en" className="prose prose-sm dark:prose-invert max-w-none text-start
+                  prose-headings:mb-1 prose-headings:mt-3 prose-headings:text-label-lg prose-headings:text-brand-strong
+                  prose-p:text-text-primary prose-ul:my-1 prose-li:my-0.5 prose-li:text-text-primary marker:prose-li:text-brand">
+                  <ReactMarkdown>{body}</ReactMarkdown>
+                </div>
+              </section>
+            ))}
           </div>
         </div>
       </DialogContent>

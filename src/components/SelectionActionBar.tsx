@@ -4,6 +4,7 @@ import { X, Pin, Archive, Trash2, Upload, Tag, RotateCcw, MoreVertical, Info } f
 import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import NoteLabels from "@/components/NoteLabels";
+import { useBackToClose } from "@/hooks/use-back-to-close";
 import { cn } from "@/lib/utils";
 
 interface SelectionActionBarProps {
@@ -58,16 +59,40 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
         return () => document.removeEventListener("mousedown", handleClickOutside);
     }, [isOverflowOpen]);
 
-    if (selectedCount === 0) return null;
+    const isActive = selectedCount > 0;
+    useBackToClose("selection-more", isActive && isOverflowOpen, () => setIsOverflowOpen(false), undefined, true);
+    useBackToClose("selection-labels", isActive && isLabelsOpen, () => setIsLabelsOpen(false));
+
+    // Stays drawn, with its last count, while it slides away.
+    const [shownCount, setShownCount] = React.useState(0);
+    if (isActive && shownCount !== selectedCount) setShownCount(selectedCount);
+    if (!isActive && (isOverflowOpen || isLabelsOpen)) {
+        setIsOverflowOpen(false);
+        setIsLabelsOpen(false);
+    }
+    if (!isActive && shownCount === 0) return null;
 
     return (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-background border-b border-border px-2 pb-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] flex items-center justify-between animate-in slide-in-from-top duration-md3-short4 ease-md3-decelerate">
-            <div className="flex items-center gap-4">
+        <div
+            data-state={isActive ? "open" : "closed"}
+            aria-hidden={!isActive || undefined}
+            onAnimationEnd={(e) => {
+                if (!isActive && e.target === e.currentTarget) setShownCount(0);
+            }}
+            className={cn(
+                "overshoot-top fixed top-0 left-0 right-0 z-50 bg-background px-2 pb-2 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] flex items-center justify-between transition-none",
+                isActive
+                    ? "animate-in slide-in-from-top duration-spring ease-spring"
+                    : "pointer-events-none animate-out slide-out-to-top fill-mode-forwards duration-md3-short4 ease-md3-accelerate"
+            )}
+        >
+            {/* h-14: as tall as the search bar it covers */}
+            <div className="flex h-14 items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={onClearSelection} aria-label={t("Clear selection")}>
                     <X className="h-5 w-5 text-primary-foreground" />
                 </Button>
                 <span className="text-lg font-medium text-primary-foreground">
-                    {t("{{count}} selected", { count: selectedCount })}
+                    {t("{{count}} selected", { count: shownCount })}
                 </span>
             </div>
 
@@ -179,7 +204,7 @@ export const SelectionActionBar: React.FC<SelectionActionBarProps> = ({
                     </Button>
 
                     {isOverflowOpen && (
-                        <div className="absolute end-0 top-full mt-1 w-44 rounded-md border border-border bg-background shadow-elevation-2 z-50 py-1 animate-in fade-in slide-in-from-top-1 duration-md3-short3 ease-md3-standard-decelerate">
+                        <div className="absolute end-0 top-full mt-1 w-44 rounded-md border border-border bg-background shadow-elevation-2 z-50 py-1 animate-in fade-in zoom-in-95 slide-in-from-top-2 transition-none duration-spring-fast ease-spring-fast">
                             {!hideArchive && (
                                 <button
                                     className="press-feedback flex w-full items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted"

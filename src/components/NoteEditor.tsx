@@ -92,8 +92,8 @@ interface NoteEditorProps {
     /**
      * The note was opened from its card and a container transform is playing
      * (lib/container-transform.ts): swap the dialog's zoom for fades timed to
-     * the morph -- stay invisible while the ghost grows, then fade in; fade out
-     * quickly on close while the ghost takes over.
+     * the morph -- stay invisible until the ghost has grown and fades away; on
+     * close, stay until the ghost has faded in over it.
      */
     morph?: boolean;
 }
@@ -176,6 +176,17 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
     const [isReminderSheetOpen, setIsReminderSheetOpen] = useState(false);
     const [isFileInfoOpen, setIsFileInfoOpen] = useState(false);
     const [color, setColor] = useState<string>(DEFAULT_NOTE_COLOR);
+    // The effect below loads the note only after the first render, and until then
+    // `color` is the previous note's. The opening animation takes its colour from
+    // that render, so the editor is drawn in the new note's from the start.
+    const openNoteKey = isOpen ? initialNote?.id ?? "new" : null;
+    const [colorNoteKey, setColorNoteKey] = useState<string | null>(null);
+    const [openingColor, setOpeningColor] = useState<string | null>(null);
+    if (openNoteKey !== colorNoteKey) {
+        setColorNoteKey(openNoteKey);
+        setOpeningColor(openNoteKey === null ? null : initialNote?.color || DEFAULT_NOTE_COLOR);
+    }
+    const drawnColor = openingColor ?? color;
     const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
     const [isFindOpen, setIsFindOpen] = useState(false);
     // Every note opens without the find bar. Reset here rather than in an effect,
@@ -391,6 +402,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
         if (becameOpen || noteIdChanged) {
             isClosingRef.current = false; // Reset close lock when (re-)opening
+            setOpeningColor(null);
             if (initialNote) {
                 // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the note into editor state when the editor opens (intentional)
                 loadNote(initialNote);
@@ -1056,9 +1068,11 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
             <Dialog open={isOpen} onOpenChange={(open) => !open && handleCloseEditor()}>
                 <DialogContent
-                    className={cn("note-editor-dialog", isNoteTinted(color) && "note-tinted", "fixed inset-0 translate-x-0 translate-y-0 left-0 top-0 w-full h-full max-w-none rounded-none sm:left-[50%] sm:top-[50%] sm:bottom-auto sm:translate-x-[-50%] sm:translate-y-[-50%] sm:w-full sm:max-w-[425px] sm:h-auto sm:max-h-[90vh] md:max-w-[600px] lg:max-w-[800px] sm:rounded-dialog flex flex-col p-0 gap-0 bg-note-editor-background dark:bg-note-editor-background text-foreground pt-[var(--safe-area-inset-top,env(safe-area-inset-top,0px))] pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))] sm:pb-0 outline-none focus:outline-none focus-visible:ring-0 focus-visible:outline-none border-0 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 origin-center data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:duration-md3-medium2 data-[state=closed]:duration-md3-short4 data-[state=open]:ease-md3-decelerate data-[state=closed]:ease-md3-accelerate",
-                        // 350ms delay = MORPH_MS in lib/container-transform.ts
-                        morph && "data-[state=open]:[animation:md3-fade-in_150ms_linear_350ms_backwards] data-[state=closed]:[animation:md3-fade-out_100ms_linear_forwards]")}
+                    className={cn("note-editor-dialog", isNoteTinted(drawnColor) && "note-tinted", "fixed inset-0 translate-x-0 translate-y-0 left-0 top-0 w-full h-full max-w-none rounded-none sm:left-[50%] sm:top-[50%] sm:bottom-auto sm:translate-x-[-50%] sm:translate-y-[-50%] sm:w-full sm:max-w-[425px] sm:h-auto sm:max-h-[90vh] md:max-w-[600px] lg:max-w-[800px] sm:rounded-dialog flex flex-col p-0 gap-0 bg-note-editor-background dark:bg-note-editor-background text-foreground pt-[var(--safe-area-inset-top,env(safe-area-inset-top,0px))] pb-[var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))] sm:pb-0 outline-none focus:outline-none focus-visible:ring-0 focus-visible:outline-none border-0 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 origin-center data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95 data-[state=open]:duration-spring data-[state=closed]:duration-md3-short4 data-[state=open]:ease-spring data-[state=closed]:ease-md3-accelerate transition-[background-color]",
+                        // 300ms delay = REVEAL_MS in lib/container-transform.ts. Shown and hidden
+                        // whole, behind the ghost, which does the fading: if both faded, the
+                        // notes behind would show through halfway.
+                        morph && "data-[state=open]:[animation:morph-reveal_1ms_linear_300ms_backwards] data-[state=closed]:[animation:md3-fade-out_100ms_step-end_forwards]")}
                     style={{
                         ...(isMobile ? {
                             '--tw-enter-translate-x': '0',
@@ -1066,7 +1080,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                             '--tw-exit-translate-x': '0',
                             '--tw-exit-translate-y': '0'
                         } : {}),
-                        ...getNoteTintVars(color),
+                        ...getNoteTintVars(drawnColor),
                     } as React.CSSProperties}
                     onOpenAutoFocus={(e) => e.preventDefault()}
                     onEscapeKeyDown={(e) => {
@@ -1547,7 +1561,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                 </DialogContent>
             </Dialog>
 
-            {isFileInfoOpen && initialNote && (
+            {initialNote && (
                 <FileInfo
                     isOpen={isFileInfoOpen}
                     onClose={() => setIsFileInfoOpen(false)}

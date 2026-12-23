@@ -4,6 +4,34 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.7.0] - 2026-12-23
+
+### Added
+- Sync to a local device folder, for Syncthing and similar apps.
+- Settings shows your sync service and when it last synced.
+
+### Changed
+- Settings has a new look, with related options grouped together.
+- What's New has a clearer layout.
+- Bigger icons throughout the app, including the note editor.
+- Buttons change shape and spring back when pressed.
+- Smoother, springier animations throughout the app.
+- Settings and other full-screen pages slide in on phones.
+- Bigger add button, and smaller gaps between notes on phones.
+- Untitled notes no longer have blank space at the top.
+- Checklists have larger tick boxes.
+- Checklist remove buttons only show on the item you're editing.
+- Clearer messages when your notes, archive or search are empty.
+- "PIN code" in Settings is now called "Support code".
+- Edit Labels shows delete buttons clearly on touch screens.
+- Android: the support page now says "supporters", not "subscribers".
+
+### Fixed
+- Android: the Back button closes open menus, not the app.
+- Android: the Back button now closes Note Info.
+- Notes no longer flash another colour when opening.
+- Android: App Lock no longer mentions FaceID or TouchID.
+
 ## [6.6.0] - 2026-12-21
 
 ### Added

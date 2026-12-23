@@ -81,11 +81,11 @@ const PromptCard: React.FC<PromptCardProps> = ({
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed">{children}</p>
           <div className="flex justify-end items-center gap-2 mt-5">
-            <Button variant="text" className="rounded-full" onClick={onSecondary}>
+            <Button variant="text" onClick={onSecondary}>
               {secondaryLabel}
             </Button>
             <Button
-              className="rounded-full bg-brand-container text-brand-container-foreground hover:bg-brand-container/90"
+              className="bg-brand-container text-brand-container-foreground hover:bg-brand-container/90"
               onClick={onPrimary}
             >
               {primaryLabel}

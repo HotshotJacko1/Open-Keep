@@ -1,6 +1,26 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 import tailwindTypography from "@tailwindcss/typography";
+import plugin from "tailwindcss/plugin";
+import { SPRING_FALLBACK, springDuration, springEasing } from "./src/lib/motion";
+
+// CSS that knows linear() gets the real springs, older browsers a plain curve.
+const springVariables = plugin(({ addBase }) => {
+  addBase({
+    ":root": {
+      "--ease-spring-fast": SPRING_FALLBACK,
+      "--ease-spring": SPRING_FALLBACK,
+      "--ease-spring-slow": SPRING_FALLBACK,
+    },
+    "@supports (transition-timing-function: linear(0, 1))": {
+      ":root": {
+        "--ease-spring-fast": springEasing("fast"),
+        "--ease-spring": springEasing("default"),
+        "--ease-spring-slow": springEasing("slow"),
+      },
+    },
+  });
+});
 
 export default {
   darkMode: ["class"],
@@ -11,6 +31,9 @@ export default {
     "./src/**/*.{ts,tsx}",
   ],
   prefix: "",
+  // Hover styles only where there is a pointer that hovers: on a phone the last
+  // button tapped kept its hover colour, hiding whether it was on.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     container: {
       center: true,
@@ -96,7 +119,9 @@ export default {
           foreground: "hsl(var(--brand-foreground))",
           container: "hsl(var(--brand-container))",
           "container-foreground": "hsl(var(--brand-container-foreground))",
+          strong: "hsl(var(--brand-strong))",
         },
+        segment: "hsl(var(--segment))",
         highlight: "hsl(var(--highlight))",
         "header-foreground": "hsl(var(--header-foreground))",
         outline: {
@@ -157,6 +182,11 @@ export default {
         'md3-standard': 'cubic-bezier(0.2, 0.0, 0, 1.0)',
         'md3-standard-decelerate': 'cubic-bezier(0, 0, 0, 1)',
         'md3-standard-accelerate': 'cubic-bezier(0.3, 0, 1, 1)',
+        // M3 Expressive springs, for movement and shape (src/lib/motion.ts).
+        // Use each with the duration of the same name.
+        'spring-fast': 'var(--ease-spring-fast)',
+        'spring': 'var(--ease-spring)',
+        'spring-slow': 'var(--ease-spring-slow)',
       },
       transitionDuration: {
         'md3-short1': '50ms',
@@ -167,6 +197,9 @@ export default {
         'md3-medium2': '300ms',
         'md3-medium3': '350ms',
         'md3-medium4': '400ms',
+        'spring-fast': `${springDuration('fast')}ms`,
+        'spring': `${springDuration('default')}ms`,
+        'spring-slow': `${springDuration('slow')}ms`,
       },
       keyframes: {
         "accordion-down": {
@@ -192,5 +225,5 @@ export default {
       },
     },
   },
-  plugins: [tailwindcssAnimate, tailwindTypography],
+  plugins: [tailwindcssAnimate, tailwindTypography, springVariables],
 } satisfies Config;

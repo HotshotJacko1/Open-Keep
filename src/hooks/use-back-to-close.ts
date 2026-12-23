@@ -1,5 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 // Android's back gesture/button (and the browser's back button) pops history
 // rather than firing Escape, so every open dialog pushes one history entry and
@@ -19,6 +19,8 @@ type Entry = {
     close: () => void;
     /** Return true when the back press was consumed (e.g. an inner panel closed). */
     intercept?: () => boolean;
+    /** A menu: what opens above it came from choosing an item, so outlives it. */
+    isMenu?: boolean;
     /** Closed by the app; its history entry is unwound in the next flush. */
     releasing?: boolean;
 };
@@ -89,11 +91,18 @@ const flushReleases = () => {
     const index = stack.findIndex((e) => e.releasing);
     if (index === -1) return;
     const removed = stack.splice(index);
-    const survivors = removed.filter((e) => !e.releasing);
     // Children still open above a closing dialog close with it. Dialogs opened
     // after the close was scheduled aren't its children: they stay, lower down.
-    survivors.filter((e) => (e.seq ?? 0) <= flushSeq).reverse().forEach((child) => child.close());
-    stack.push(...survivors.filter((e) => (e.seq ?? 0) > flushSeq));
+    // Nor is a dialog opened by choosing a menu item, though it opens just
+    // before the menu closes ("+" then Text opens the note editor).
+    const children: Entry[] = [];
+    let isParentClosing = false;
+    for (const e of removed) {
+        if (e.releasing) isParentClosing ||= !e.isMenu;
+        else if (isParentClosing && (e.seq ?? 0) <= flushSeq) children.push(e);
+        else stack.push(e);
+    }
+    children.reverse().forEach((child) => child.close());
     if (!traversing) reconcile();
 };
 
@@ -126,16 +135,21 @@ const release = (entry: Entry) => {
     }
 };
 
+/** Whether a back press would close something that uses useBackToClose. */
+export const hasBackToClose = (): boolean => stack.length > 0;
+
 /**
  * Closes a dialog on back press while `isOpen`. `key` names the dialog (unique per
  * dialog type). `onBack`, if given, runs first and can return true to keep the
- * dialog open (e.g. it closed a sub-panel instead).
+ * dialog open (e.g. it closed a sub-panel instead). Pass `isMenu` for a menu whose
+ * items open dialogs, so that they stay open when it closes.
  */
 export const useBackToClose = (
     key: string,
     isOpen: boolean,
     onClose: () => void,
     onBack?: () => boolean,
+    isMenu = false,
 ) => {
     const onCloseRef = useRef(onClose);
     const onBackRef = useRef(onBack);
@@ -150,8 +164,29 @@ export const useBackToClose = (
             key,
             close: () => onCloseRef.current(),
             intercept: () => onBackRef.current?.() ?? false,
+            isMenu,
         };
         open(entry);
         return () => release(entry);
-    }, [isOpen, key]);
+    }, [isOpen, key, isMenu]);
+};
+
+/**
+ * Open state for a menu or popover that closes on back press. Works whether the
+ * caller controls `open` or leaves it to the menu.
+ */
+export const useMenuBackToClose = (
+    key: string,
+    open: boolean | undefined,
+    onOpenChange: ((open: boolean) => void) | undefined,
+    defaultOpen = false,
+): [boolean, (open: boolean) => void] => {
+    const [ownOpen, setOwnOpen] = useState(defaultOpen);
+    const isOpen = open ?? ownOpen;
+    const setOpen = useCallback((next: boolean) => {
+        setOwnOpen(next);
+        onOpenChange?.(next);
+    }, [onOpenChange]);
+    useBackToClose(key, isOpen, () => setOpen(false), undefined, true);
+    return [isOpen, setOpen];
 };

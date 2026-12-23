@@ -3,9 +3,42 @@ import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
+import { useMenuBackToClose } from "@/hooks/use-back-to-close";
 import { cn } from "@/lib/utils";
 
-const DropdownMenu = DropdownMenuPrimitive.Root;
+const CloseMenuContext = React.createContext<() => void>(() => {});
+
+/**
+ * Radix closes a menu as soon as a finger lands outside it, though it lets
+ * popovers and dialogs wait for the whole tap. Android's back swipe starts with
+ * such a touch, so the menu was gone before Back arrived, and Back then closed
+ * the app. So wait for the tap here too; a swipe never becomes one.
+ */
+const closeOnTap = (close: () => void) => {
+  const stop = () => {
+    document.removeEventListener("click", onClick, true);
+    document.removeEventListener("pointercancel", stop, true);
+    document.removeEventListener("pointerdown", stop, true);
+  };
+  const onClick = () => {
+    stop();
+    close();
+  };
+  document.addEventListener("click", onClick, true);
+  document.addEventListener("pointercancel", stop, true);
+  document.addEventListener("pointerdown", stop, true);
+};
+
+// Android's Back closes an open one, instead of whatever is behind it (or the app).
+const DropdownMenu = ({ open, defaultOpen, onOpenChange, ...props }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) => {
+  const [isOpen, setOpen] = useMenuBackToClose(React.useId(), open, onOpenChange, defaultOpen);
+  const close = React.useCallback(() => setOpen(false), [setOpen]);
+  return (
+    <CloseMenuContext.Provider value={close}>
+      <DropdownMenuPrimitive.Root open={isOpen} onOpenChange={setOpen} {...props} />
+    </CloseMenuContext.Provider>
+  );
+};
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
@@ -46,7 +79,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-elevation-2 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-md3-short3 data-[state=closed]:duration-md3-short2 data-[state=open]:ease-md3-standard-decelerate data-[state=closed]:ease-md3-standard-accelerate data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-elevation-2 data-[state=open]:animate-in data-[state=closed]:animate-out transition-none data-[state=open]:duration-spring-fast data-[state=closed]:duration-md3-short2 data-[state=open]:ease-spring-fast data-[state=closed]:ease-md3-standard-accelerate data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
       className,
     )}
     {...props}
@@ -58,19 +91,28 @@ DropdownMenuSubContent.displayName =
 const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
+>(({ className, sideOffset = 4, onPointerDownOutside, ...props }, ref) => {
+  const close = React.useContext(CloseMenuContext);
+  return (
   <DropdownMenuPrimitive.Portal>
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
+      onPointerDownOutside={(event) => {
+        onPointerDownOutside?.(event);
+        if (event.defaultPrevented || event.detail.originalEvent.pointerType !== "touch") return;
+        event.preventDefault();
+        closeOnTap(close);
+      }}
       className={cn(
-        "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-elevation-2 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:duration-md3-short3 data-[state=closed]:duration-md3-short2 data-[state=open]:ease-md3-standard-decelerate data-[state=closed]:ease-md3-standard-accelerate data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+        "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-elevation-2 data-[state=open]:animate-in data-[state=closed]:animate-out transition-none data-[state=open]:duration-spring-fast data-[state=closed]:duration-md3-short2 data-[state=open]:ease-spring-fast data-[state=closed]:ease-md3-standard-accelerate data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
         className,
       )}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
-));
+  );
+});
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 
 const DropdownMenuItem = React.forwardRef<

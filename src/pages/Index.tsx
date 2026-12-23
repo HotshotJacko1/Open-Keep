@@ -7,6 +7,7 @@ import { deleteImage } from "@/lib/image-storage";
 import { Capacitor } from "@capacitor/core";
 import { hasNativeStorage } from "@/lib/platform";
 import NoteCard from "@/components/NoteCard";
+import EmptyNotes, { type EmptyNotesView } from "@/components/EmptyNotes";
 import SortableNoteCard from "@/components/SortableNoteCard";
 import { createPortal } from "react-dom";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
@@ -36,7 +37,7 @@ import DesktopSidebar from "@/components/DesktopSidebar";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { readCustomTags } from "@/lib/custom-tags";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useFlipLayout } from "@/hooks/use-flip-layout";
+import { useFlipLayout, useViewFade } from "@/hooks/use-flip-layout";
 import { NoteContainerTransform } from "@/lib/container-transform";
 import TopBar from "@/components/TopBar";
 import { BulbIcon } from "@/components/BulbIcon";
@@ -51,6 +52,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
 import { subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
 import { useMcpBridge } from "@/hooks/use-mcp-bridge";
+import { hasBackToClose } from "@/hooks/use-back-to-close";
 import { binnedNoteTombstoneTime, recordTagChange, recordTombstone } from "@/lib/tombstones";
 import { CLOUD_SYNC_REQUESTED_EVENT } from "@/lib/cloud-sync-state";
 import LaunchCard from "@/components/LaunchCard";
@@ -688,10 +690,15 @@ const Index = () => {
   useEffect(() => {
     const setupBackButton = async () => {
       const listener = await CapacitorApp.addListener("backButton", ({ canGoBack }) => {
-        if (isEditLabelsOpen) {
+        if (hasBackToClose()) {
+          // The topmost open menu, dialog or note (use-back-to-close.ts)
+          window.history.back();
+        } else if (isEditLabelsOpen) {
           setIsEditLabelsOpen(false);
         } else if (isSheetOpen) {
           setIsSheetOpen(false);
+        } else if (isFileInfoOpen) {
+          setIsFileInfoOpen(false); // Opened from the selection bar: keep the selection
         } else if (selectedNoteIds.size > 0) {
           setSelectedNoteIds(new Set()); // Clear selection
         } else if (canGoBack) {
@@ -711,7 +718,7 @@ const Index = () => {
     return () => {
       listenerPromise.then(listener => listener.remove());
     };
-  }, [isEditLabelsOpen, isSheetOpen, selectedNoteIds]);
+  }, [isEditLabelsOpen, isSheetOpen, isFileInfoOpen, selectedNoteIds]);
 
   const handleSaveNote = async (noteToSave: Note): Promise<boolean> => {
     // `!isLoading` matters: during the initial open `notes` is [] but unread, and a user
@@ -1007,6 +1014,11 @@ const Index = () => {
     return { pinnedNotes: pinned, otherNotes: others };
   }, [filteredNotes]);
 
+  // The bin says what it's for whether or not it has notes in it.
+  const emptyView: EmptyNotesView | null = searchTerm ? "search"
+    : selectedTag === "archive" ? "archive"
+    : selectedTag === "bin" ? null
+    : selectedTag ? "label" : "notes";
   const showPinnedSections = pinnedNotes.length > 0 && selectedTag !== "archive" && selectedTag !== "bin";
 
   // Drag and drop into a custom order (docs/plans/custom-note-order.md). Not in
@@ -1066,9 +1078,11 @@ const Index = () => {
   const otherGridRef = useRef<HTMLDivElement>(null);
   const allGridRef = useRef<HTMLDivElement>(null);
   const layoutKey = (list: Note[]) => viewMode + "|" + list.map((n) => n.id).join(",");
-  useFlipLayout(pinnedGridRef, layoutKey(pinnedOrdered));
-  useFlipLayout(otherGridRef, layoutKey(otherOrdered));
-  useFlipLayout(allGridRef, layoutKey(allOrdered));
+  const viewKey = selectedTag ?? "";
+  useFlipLayout(pinnedGridRef, layoutKey(pinnedOrdered), viewKey);
+  useFlipLayout(otherGridRef, layoutKey(otherOrdered), viewKey);
+  useFlipLayout(allGridRef, layoutKey(allOrdered), viewKey);
+  useViewFade(scrollContainerRef, viewKey);
 
   const handleNewTextNote = () => {
     const newNoteSkeleton: Note = {
@@ -1662,7 +1676,7 @@ const Index = () => {
       onTouchEnd={handleTouchEnd}
       style={{
         transform: `translateY(${pullChange > 0 ? pullChange : 0}px)`,
-        transition: isRefreshing ? 'transform 200ms cubic-bezier(0.2, 0, 0, 1)' : pullChange === 0 ? 'transform 300ms cubic-bezier(0.05, 0.7, 0.1, 1)' : 'none',
+        transition: isRefreshing ? 'transform 200ms cubic-bezier(0.2, 0, 0, 1)' : pullChange === 0 ? 'transform 400ms var(--ease-spring)' : 'none',
         willChange: pullChange > 0 || isRefreshing ? 'transform' : 'auto',
       }}
     >
@@ -1748,7 +1762,7 @@ const Index = () => {
               "pt-4 w-full",
               viewMode === "grid"
                 ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
-                : "flex flex-col space-y-4"
+                : "flex flex-col"
             )}
             style={viewMode === "grid" ? {
               columnGap: isMobile ? "0.5rem" : "1rem",
@@ -1757,7 +1771,7 @@ const Index = () => {
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <div
                 key={i}
-                className="mb-2 sm:mb-4 break-inside-avoid rounded-lg border border-border bg-card p-4"
+                className="mb-2 md:mb-4 break-inside-avoid rounded-lg border border-border bg-card p-4"
               >
                 <Skeleton className="h-4 w-2/3 mb-3" />
                 <Skeleton className="h-3 w-full mb-2" />
@@ -1767,6 +1781,7 @@ const Index = () => {
             ))}
           </div>
         )}
+        {!isLoading && !dbUnavailable && filteredNotes.length === 0 && emptyView && <EmptyNotes view={emptyView} />}
         <DndContext {...reorder.contextProps}>
         {!isLoading && showPinnedSections ? (
           <div className="pt-4 space-y-6 w-full">
@@ -1781,7 +1796,7 @@ const Index = () => {
                     "w-full",
                     viewMode === "grid"
                       ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
-                      : "flex flex-col space-y-4"
+                      : "flex flex-col"
                   )}
                   style={viewMode === "grid" ? {
                     columnGap: isMobile ? "0.5rem" : "1rem",
@@ -1822,7 +1837,7 @@ const Index = () => {
                     "w-full",
                     viewMode === "grid"
                       ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
-                      : "flex flex-col space-y-4"
+                      : "flex flex-col"
                   )}
                   style={viewMode === "grid" ? {
                     columnGap: isMobile ? "0.5rem" : "1rem",
@@ -1860,7 +1875,7 @@ const Index = () => {
               "pt-4 w-full",
               viewMode === "grid"
                 ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
-                : "flex flex-col space-y-4"
+                : "flex flex-col"
             )}
             style={viewMode === "grid" ? {
               columnGap: isMobile ? "0.5rem" : "1rem",
@@ -1939,6 +1954,7 @@ const Index = () => {
         onClose={() => setIsSettingsOpen(false)}
         notes={notes}
         aiBridge={aiBridge}
+        syncService={activeService}
         onImportNotes={async (importedNotes) => {
           let anyTrimmed = false;
           setNotes((prev) => [...importedNotes, ...prev]);
@@ -1986,8 +2002,8 @@ const Index = () => {
       {isMobile ? (
         <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
-              <Menu className="h-6 w-6 text-muted-foreground" />
+            <Button variant="ghost" size="icon" aria-label={t("Navigation menu")}>
+              <Menu className="text-muted-foreground" />
             </Button>
           </SheetTrigger>
           <SheetContent side={readsRightToLeft() ? "right" : "left"} className="w-64 p-0 bg-sidebar dark:bg-sidebar text-sidebar-foreground border-sidebar-border pt-[var(--safe-area-inset-top,env(safe-area-inset-top,0px))] flex flex-col" aria-describedby={undefined}>
@@ -2004,8 +2020,8 @@ const Index = () => {
           </SheetContent>
         </Sheet>
       ) : (
-        <Button variant="ghost" size="icon" className="me-2" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}>
-          <Menu className="h-6 w-6 text-muted-foreground" />
+        <Button variant="ghost" size="icon" className="me-2" onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)} aria-label={t("Navigation menu")}>
+          <Menu className="text-muted-foreground" />
         </Button>
       )}
       <div className="text-lg sm:text-xl font-bold flex items-center min-w-0">
@@ -2056,7 +2072,7 @@ const Index = () => {
           onConfirm={() => void handleEmptyBin()}
         />
 
-        {isFileInfoOpen && selectedNoteIds.size === 1 && (() => {
+        {selectedNoteIds.size === 1 && (() => {
           const singleNote = notes.find(n => selectedNoteIds.has(n.id));
           return singleNote ? (
             <FileInfo

@@ -5,12 +5,10 @@ import { Rich } from "@/i18n/react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
 import { useBackToClose } from "@/hooks/use-back-to-close";
+import PageHeader from "@/components/PageHeader";
 
 interface GoogleKeepMigrationGuideProps {
   isOpen: boolean;
@@ -33,15 +31,9 @@ const GoogleKeepMigrationGuide: React.FC<GoogleKeepMigrationGuideProps> = ({ isO
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
         aria-describedby={undefined}
-        className="w-full h-full max-w-full sm:max-w-[500px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),1.5rem)] pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6"
+        className="page-dialog w-full h-full max-w-full sm:max-w-[500px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),0.75rem)] sm:pt-4 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6"
       >
-        <DialogHeader className="flex flex-row items-center gap-2 space-y-0 text-start mb-4">
-          <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
-            <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
-            <span className="sr-only">{t("Back")}</span>
-          </Button>
-          <DialogTitle className="text-foreground">{t("Google Keep Migration Guide")}</DialogTitle>
-        </DialogHeader>
+        <PageHeader title={t("Google Keep Migration Guide")} onBack={onClose} className="mb-2" />
 
         <div className="space-y-6 text-sm text-foreground pb-4 min-h-0 overflow-y-auto -mx-6 px-6">
           <div className="space-y-2">
@@ -67,7 +59,7 @@ const GoogleKeepMigrationGuide: React.FC<GoogleKeepMigrationGuideProps> = ({ isO
             <ol className="list-decimal ps-5 space-y-1">
               <li>{t("Open the Open Keep app.")}</li>
               <li><Rich text={t("Open the <b>Settings</b> menu.")} tags={bold} /></li>
-              <li><Rich text={t("Scroll down to the <b>Data Management</b> section.")} tags={bold} /></li>
+              <li><Rich text={t("Scroll down to the <b>Your notes</b> section.")} tags={bold} /></li>
               <li><Rich text={t("Click on <b>Import Notes</b>.")} tags={bold} /></li>
               <li>{t("Select the .zip file you downloaded from Google Takeout (the app can read .zip, .json, and .md files directly).")}</li>
             </ol>

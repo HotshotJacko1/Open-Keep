@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { msg, t, type Message } from "@/i18n";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { settingsRowClass } from "@/components/SettingsList";
 import { canCheckForUpdates, findUpdate, type UpdateCheckResult } from "@/lib/desktop-updater";
 
 const MESSAGES: Record<Exclude<UpdateCheckResult["status"], "available">, Message> = {
@@ -11,7 +13,7 @@ const MESSAGES: Record<Exclude<UpdateCheckResult["status"], "available">, Messag
 };
 
 /**
- * Settings → under App Version, in the GitHub `.exe` version only (the Store,
+ * Settings → About, under App Version, in the GitHub `.exe` version only (the Store,
  * web and phone versions are updated by their stores). The same check the app
  * runs daily, with the answer shown here.
  */
@@ -45,8 +47,8 @@ const CheckForUpdatesButton = () => {
     };
 
     return (
-        <div className="flex items-center justify-between gap-4 mt-1">
-            <span className="text-xs text-muted-foreground" aria-live="polite">
+        <div className={cn(settingsRowClass, "justify-between")}>
+            <span className="text-body-md text-muted-foreground" aria-live="polite">
                 {result?.status === "available"
                     ? t("Version {{version}} is available.", { version: result.version })
                     : result ? t(MESSAGES[result.status]) : ""}

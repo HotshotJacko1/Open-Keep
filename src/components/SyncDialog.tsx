@@ -5,9 +5,6 @@ import { Rich } from "@/i18n/react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -22,7 +19,7 @@ import EnableEncryptionDialog from "@/components/EnableEncryptionDialog";
 import WebDavConnectForm from "@/components/WebDavConnectForm";
 import { FULL_BUILD_PLAY_URL, FULL_BUILD_GITHUB_URL, areOAuthSyncProvidersAvailable, isSelfHosted } from "@/lib/build-flavor";
 
-import { Loader2, Server, ArrowLeft, AlertCircle, Check, FolderSync } from "lucide-react";
+import { Loader2, Server, AlertCircle, Check, FolderSync } from "lucide-react";
 import { GoogleDriveIcon, OneDriveIcon, DropboxIcon } from "@/components/icons/SyncProviderIcons";
 import { showSuccess, showError } from "@/utils/toast";
 import { loadNotes, type SyncConflictReason, type SyncResult } from "@/lib/note-storage";
@@ -32,6 +29,8 @@ import { getOwnV2File, setV2Push } from "@/lib/cloud-key-v2";
 import { deleteProviderData, type CloudProviderName } from "@/lib/cloud-reset";
 import { hasRecentOldWriter } from "@/lib/sync-data";
 import { useBackToClose } from "@/hooks/use-back-to-close";
+import PageHeader from "@/components/PageHeader";
+import { SettingsGroup, SettingsRow } from "@/components/SettingsList";
 import { encryptionOffWording, pinRequiredText, providerInText } from "@/lib/sync-conflict-wording";
 
 interface SyncDialogProps {
@@ -272,25 +271,10 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),3.5rem)] sm:pt-6 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6">
-        <DialogHeader className="flex flex-row items-start gap-2 space-y-0 text-start">
-          <Button variant="ghost" size="icon" onClick={onClose} className="touch-target shrink-0 mt-0 h-8 w-8">
-              <ArrowLeft className="h-5 w-5 text-secondary rtl:-scale-x-100" />
-              <span className="sr-only">{t("Back")}</span>
-          </Button>
-          <div className="flex flex-col gap-1">
-            <DialogTitle>{t("Sync Options")}</DialogTitle>
-            <DialogDescription>
-              {t("Manage your cloud sync connections and settings.")}
-            </DialogDescription>
-          </div>
-        </DialogHeader>
+      <DialogContent className="page-dialog w-full h-full max-w-full sm:max-w-[425px] sm:h-auto sm:max-h-[85vh] sm:rounded-dialog !rounded-none sm:!rounded-dialog flex flex-col overflow-hidden bg-background sm:bg-surface-container-high text-text-primary border-0 sm:border pt-[max(var(--safe-area-inset-top,env(safe-area-inset-top,0px)),0.75rem)] sm:pt-4 pb-[max(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)),1.5rem)] px-6">
+        <PageHeader title={t("Sync Options")} description={t("Manage your cloud sync connections and settings.")} onBack={onClose} />
         <div className="grid gap-4 py-4 min-h-0 overflow-y-auto -mx-6 px-6">
           <div className="flex flex-col gap-4">
-            <Label>{t("Cloud Sync")}</Label>
-
-
-
             <p className="text-sm text-text-primary">
               {t("Sync your notes to a cloud provider to keep them backed up and accessible.")}
             </p>
@@ -316,10 +300,12 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                 </div>
               </div>
             ) : !activeService ? (
-              <div className="flex flex-col gap-2">
+              <SettingsGroup label={t("Cloud Sync")}>
                 {/* Self-hosted: WebDAV only (see lib/build-flavor.ts). */}
                 {isSelfHosted ? null : googleDrive.isAvailable ? (
-                  <Button
+                  <SettingsRow
+                    icon={<GoogleDriveIcon />}
+                    title={t("Sync with Google Drive")}
                     onClick={async () => {
                       showSuccess(t("Initiating Google Login..."));
                       const result = await googleDrive.login();
@@ -327,18 +313,12 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                         setConflictData({ activeService: googleDrive, cloudPayload: result.cloudPayload, reason: result.reason });
                       }
                     }}
-                    className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start"
-                    variant="outline"
-                    type="button"
-                  >
-                    <GoogleDriveIcon className="me-2 h-4 w-4" />{" "}{t("Sync with Google Drive")}
-                  </Button>
+                  />
                 ) : (
-                  <div className="flex flex-col gap-1">
-                    <Button className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button" disabled>
-                      <GoogleDriveIcon className="me-2 h-4 w-4" />{" "}{t("Sync with Google Drive")}
-                    </Button>
-                    <p className="text-xs text-muted-foreground px-1">
+                  <SettingsRow
+                    icon={<GoogleDriveIcon className="opacity-50" />}
+                    title={<span className="text-muted-foreground">{t("Sync with Google Drive")}</span>}
+                    supporting={
                       <Rich
                         text={t("Google Drive sync is available in the full build at <play>Google Play</play> or <github>GitHub</github>.")}
                         tags={{
@@ -350,35 +330,28 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                           ),
                         }}
                       />
-                    </p>
-                  </div>
+                    }
+                  />
                 )}
                 {areOAuthSyncProvidersAvailable && (
                   <>
-                    <Button onClick={() => oneDrive.login()} className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button">
-                      <OneDriveIcon className="me-2 h-4 w-4" />{" "}{t("Sync with OneDrive")}
-                    </Button>
-                    <Button onClick={() => dropbox.login()} className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button">
-                      <DropboxIcon className="me-2 h-4 w-4" />{" "}{t("Sync with Dropbox")}
-                    </Button>
+                    <SettingsRow icon={<OneDriveIcon />} title={t("Sync with OneDrive")} onClick={() => oneDrive.login()} />
+                    <SettingsRow icon={<DropboxIcon />} title={t("Sync with Dropbox")} onClick={() => dropbox.login()} />
                   </>
                 )}
-                <Button onClick={() => setShowWebDavForm(true)} className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button">
-                  <Server className="me-2 h-4 w-4" />{" "}{t("Sync with WebDAV (Nextcloud, etc.)")}
-                </Button>
-                <div className="flex flex-col gap-1">
-                  <Button onClick={chooseFolder} disabled={!isFolderSyncAvailable()} className="w-full justify-start whitespace-normal h-auto min-h-10 py-2 text-start" variant="outline" type="button">
-                    <FolderSync className="me-2 h-4 w-4" />{" "}{t("Sync with a Folder (Syncthing, etc.)")}
-                  </Button>
-                  <p className="text-xs text-muted-foreground px-1">
-                    {isFolderSyncAvailable()
-                      ? t("Saves your notes in a folder you choose. Use Syncthing or another app to copy it between your devices.")
-                      : window.isSecureContext
-                        ? t("This browser can't sync with a folder. Use Chrome or Edge, the Open Keep app, or WebDAV.")
-                        : t("Syncing with a folder needs an HTTPS address.")}
-                  </p>
-                </div>
-              </div>
+                <SettingsRow icon={<Server />} title={t("Sync with WebDAV (Nextcloud, etc.)")} onClick={() => setShowWebDavForm(true)} />
+                <SettingsRow
+                  icon={<FolderSync />}
+                  title={t("Sync to local device folder")}
+                  supporting={isFolderSyncAvailable()
+                    ? t("Saves your notes in a folder you choose. Use Syncthing or another app to copy it between your devices.")
+                    : window.isSecureContext
+                      ? t("This browser can't sync with a folder. Use Chrome or Edge, the Open Keep app, or WebDAV.")
+                      : t("Syncing with a folder needs an HTTPS address.")}
+                  onClick={chooseFolder}
+                  disabled={!isFolderSyncAvailable()}
+                />
+              </SettingsGroup>
             ) : conflictData?.reason === "pin_required" ? (
               <div className="flex flex-col gap-4 py-2 border rounded-md p-4 bg-muted/50">
                 <div className="flex items-center gap-2">
@@ -622,7 +595,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                     onClick={handleSync}
                     disabled={isAnySyncing}
                     className={cn(
-                      "flex-1 text-text-primary transition-colors duration-md3-short4 ease-md3-standard",
+                      "flex-1 text-text-primary",
                       justSynced && "bg-success hover:bg-success border-success text-success-foreground"
                     )}
                   >

@@ -45,7 +45,7 @@ docker run -d --name open-keep -p 8080:8080 --restart unless-stopped \
   ghcr.io/hotshotjacko1/open-keep:latest
 ```
 
-Then in Open Keep: Settings → Open Sync Options → **Sync with WebDAV**.
+Then in Open Keep: Settings → Sync → **Sync with WebDAV**.
 - **WebDAV address:** it starts as `https://notes.example.com/webdav/remote.php/dav/files/`. Add your Nextcloud username and a `/` at the end. Nextcloud shows the exact username under Files → Files settings (bottom left) → WebDAV.
 - **Username:** your Nextcloud login name.
 - **App password:** create one in Nextcloud under Personal settings → Security → Devices & sessions, rather than using your main password.
