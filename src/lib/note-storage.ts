@@ -21,6 +21,7 @@ import { BODY_MAX, LIST_ITEM_MAX, LIST_ITEMS_MAX, TITLE_MAX } from './note-limit
 import { CHECKBOX_REGEX } from '../utils/markdown';
 import { normalizeNoteColor } from './note-colors';
 import { clearTombstones } from './tombstones';
+import { clearCompletedCollapsed, setCompletedCollapsed } from './collapsed-completed';
 import { isValidPositionKey } from './note-order';
 import { hasNativeStorage, isDesktopApp } from './platform';
 import { desktopNoteStorage } from './desktop-note-storage';
@@ -385,6 +386,7 @@ export const saveNote = async (note: Note, options?: { skipLimits?: boolean }): 
 
 /** Permanently removes the note on every platform. Moving to the Bin is a saveNote with isDeleted. */
 export const deleteNote = async (id: string): Promise<void> => {
+  setCompletedCollapsed(id, false);
   if (!isNative) {
     const all = webLoadNotes().filter((n) => n.id !== id);
     webSaveAllNotes(all);
@@ -553,6 +555,7 @@ export const setNativeWidgetOptions = async (options: WidgetOptions): Promise<vo
 export const clearAllData = async (): Promise<void> => {
   // Tombstones name notes this device deleted; with the notes gone they're meaningless.
   clearTombstones();
+  clearCompletedCollapsed();
   if (!isNative) {
     localStorage.removeItem(WEB_NOTES_KEY);
     clearWebCryptoKeys();
