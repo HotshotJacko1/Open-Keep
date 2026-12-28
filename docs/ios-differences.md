@@ -50,4 +50,4 @@ Keep these out of the name, subtitle, keywords, promotional text, description, W
 |---|---|---|---|
 | Ko-fi link and support card | Hidden (guideline 3.1.1) | Shown, or Play subscriptions on Google Play | `canLinkToKofi()` in `src/lib/launch-prompts.ts` |
 | WebDAV requests | Wait for the local network prompt | Sent straight away | `src/lib/webdav.ts` |
-| Sharing into the app | A share extension saves text and links as notes the next time the app opens | Android and the installed web app open the new note straight away | `ios/App/OpenKeepShare`, `src/lib/share-intent.ts` |
+| Sharing into the app | Not available yet (share extension is on the `ios-share-extension` branch) | Android and the installed web app | `src/lib/share-intent.ts` |

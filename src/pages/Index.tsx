@@ -51,7 +51,7 @@ import { syncWidgetOptions } from "@/lib/widget-options";
 import { rescheduleAllReminders, syncReminderWithBin } from "@/utils/reminder";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
-import { finishSharedNote, subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
+import { subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
 import { useMcpBridge } from "@/hooks/use-mcp-bridge";
 import { hasBackToClose } from "@/hooks/use-back-to-close";
 import { binnedNoteTombstoneTime, recordTagChange, recordTombstone } from "@/lib/tombstones";
@@ -1138,17 +1138,11 @@ const Index = () => {
 
   // Text shared from another app (lib/share-intent.ts). It's saved straight
   // away, as the editor only saves a note that was changed, and then opened so
-  // it can be added to. A note already open stays open, and so does the list on
-  // iOS, where the text was shared before the app was opened.
+  // it can be added to. A note already open stays open.
   const handleSharedNote = async (shared: SharedNote) => {
-    // Saved before, but the app was closed before the waiting share was deleted.
-    if (shared.id && notes.some((n) => n.id === shared.id)) {
-      await finishSharedNote(shared, true);
-      return;
-    }
-    const now = shared.createdAt ?? Date.now();
+    const now = Date.now();
     const note: Note = {
-      id: shared.id ?? safeRandomUUID(),
+      id: safeRandomUUID(),
       title: shared.title,
       content: shared.content,
       type: "text",
@@ -1158,20 +1152,11 @@ const Index = () => {
       createdAt: now,
       updatedAt: now
     };
-    try {
-      await handleSaveNote(note);
-    } catch (error) {
-      // Out of the list again: it isn't stored, and left there the next try
-      // would take it for saved and delete the waiting share.
-      if (shared.id) setNotes((prev) => prev.filter((n) => n.id !== shared.id));
-      await finishSharedNote(shared, false);
-      throw error;
-    }
-    await finishSharedNote(shared, true);
+    await handleSaveNote(note);
     // Coming back to the app reloads the notes, and that read can finish after
     // this write and leave the new note out of the list. Read again after it.
     if (Capacitor.isNativePlatform()) void refreshNotesFromDb();
-    if (isEditorOpen || shared.id) {
+    if (isEditorOpen) {
       showSuccess(t("Shared text saved as a new note"));
       return;
     }
@@ -1188,12 +1173,8 @@ const Index = () => {
   useEffect(() => {
     if (isLoading) return;
     const shared = takeSharedNote();
-    if (!shared) return;
-    // One at a time: the next is taken after a render, so it sees this one in the list.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- takes shared text from outside React (share sheet / share target) once the notes have loaded
-    void handleSharedNote(shared)
-      .catch((error) => console.error("Could not save the shared text:", error))
-      .finally(() => setShareSignal((n) => n + 1));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- takes shared text from outside React (Android share sheet / share target) once the notes have loaded
+    if (shared) void handleSharedNote(shared);
   }, [shareSignal, isLoading]);
 
   // Selection Handlers

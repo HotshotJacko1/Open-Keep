@@ -11,7 +11,6 @@ const names = (file: string, pattern: RegExp) => [...read(file).matchAll(pattern
 describe.each([
     ["NoteStoragePlugin", "setWidgetOptions"],
     ["FolderSyncPlugin", "forget"],
-    ["ShareIntentPlugin", "finishShare"],
 ])("%s on iOS", (plugin, method) => {
     it("lists the same methods in Objective-C and Swift", () => {
         const swift = names(`${plugin}.swift`, /CAPPluginMethod\(name: "(\w+)"/g);

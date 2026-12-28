@@ -47,7 +47,6 @@ Open Keep is an independent app and isn't affiliated with any other company.
 • New app icon and launch screen.
 • Simpler icons in the menu and Sync Options.
 • Text now uses the system font.
-• Share text and links from other apps into Open Keep.
 • Now available in Hebrew.
 
 ## Notes for App Review (6.8.0)

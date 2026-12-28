@@ -31,11 +31,6 @@
 		F01DE25C0A1B4C6D8E9F0A13 /* FolderSyncPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = F01DE25C0A1B4C6D8E9F0A14 /* FolderSyncPlugin.m */; };
 		F1A2B3C4D5E6478890A1B2C7 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 09DF53A82FF84E1800864350 /* WidgetKit.framework */; };
 		7A11C0DE0000000000000021 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7A11C0DE0000000000000020 /* InfoPlist.strings */; };
-		5A4E0FF1CE00000000000001 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0FF1CE00000000000002 /* ShareInbox.swift */; };
-		5A4E0FF1CE00000000000003 /* ShareIntentPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0FF1CE00000000000004 /* ShareIntentPlugin.swift */; };
-		5A4E0FF1CE00000000000005 /* ShareIntentPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0FF1CE00000000000006 /* ShareIntentPlugin.m */; };
-		5A4E0FF1CE00000000000007 /* ShareInbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A4E0FF1CE00000000000002 /* ShareInbox.swift */; };
-		5A4E0FF1CE00000000000008 /* OpenKeepShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A4E0FF1CE00000000000009 /* OpenKeepShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -45,13 +40,6 @@
 			proxyType = 1;
 			remoteGlobalIDString = 09DF53A52FF84E1800864350;
 			remoteInfo = OpenKeepWidgetExtension;
-		};
-		5A4E0FF1CE00000000000010 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 5A4E0FF1CE00000000000020;
-			remoteInfo = OpenKeepShareExtension;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -63,7 +51,6 @@
 			dstSubfolderSpec = 13;
 			files = (
 				09DF53B82FF84E1800864350 /* OpenKeepWidgetExtension.appex in Embed Foundation Extensions */,
-				5A4E0FF1CE00000000000008 /* OpenKeepShareExtension.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -100,10 +87,6 @@
 		7A11C0DE0000000000000026 /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7A11C0DE0000000000000028 /* he */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = he; path = he.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		7A11C0DE0000000000000027 /* pt */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = pt; path = pt.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		5A4E0FF1CE00000000000009 /* OpenKeepShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OpenKeepShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		5A4E0FF1CE00000000000002 /* ShareInbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareInbox.swift; sourceTree = "<group>"; };
-		5A4E0FF1CE00000000000004 /* ShareIntentPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareIntentPlugin.swift; sourceTree = "<group>"; };
-		5A4E0FF1CE00000000000006 /* ShareIntentPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ShareIntentPlugin.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -114,18 +97,10 @@
 			);
 			target = 09DF53A52FF84E1800864350 /* OpenKeepWidgetExtension */;
 		};
-		5A4E0FF1CE00000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
-			);
-			target = 5A4E0FF1CE00000000000020 /* OpenKeepShareExtension */;
-		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		09DF53AC2FF84E1800864350 /* OpenKeepWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (09DF53BC2FF84E1800864350 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = OpenKeepWidget; sourceTree = "<group>"; };
-		5A4E0FF1CE00000000000012 /* OpenKeepShare */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5A4E0FF1CE00000000000011 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = OpenKeepShare; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -149,13 +124,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		5A4E0FF1CE00000000000014 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -174,7 +142,6 @@
 				958DCC722DB07C7200EA8C5F /* debug.xcconfig */,
 				504EC3061FED79650016851F /* App */,
 				09DF53AC2FF84E1800864350 /* OpenKeepWidget */,
-				5A4E0FF1CE00000000000012 /* OpenKeepShare */,
 				09DF53A72FF84E1800864350 /* Frameworks */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -185,7 +152,6 @@
 			children = (
 				504EC3041FED79650016851F /* App.app */,
 				09DF53A62FF84E1800864350 /* OpenKeepWidgetExtension.appex */,
-				5A4E0FF1CE00000000000009 /* OpenKeepShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -200,9 +166,6 @@
 				F1A2B3C4D5E6478890A1B2C5 /* WidgetRefresher.swift */,
 				F01DE25C0A1B4C6D8E9F0A12 /* FolderSyncPlugin.swift */,
 				F01DE25C0A1B4C6D8E9F0A14 /* FolderSyncPlugin.m */,
-				5A4E0FF1CE00000000000002 /* ShareInbox.swift */,
-				5A4E0FF1CE00000000000004 /* ShareIntentPlugin.swift */,
-				5A4E0FF1CE00000000000006 /* ShareIntentPlugin.m */,
 				371C4E7E4C164740BE50FF83 /* NoteStoragePlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				B7E4A1BF2F1A4B8D009C3D21 /* BridgeViewController.swift */,
@@ -257,7 +220,6 @@
 			);
 			dependencies = (
 				09DF53B72FF84E1800864350 /* PBXTargetDependency */,
-				5A4E0FF1CE00000000000016 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -267,26 +229,6 @@
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
-		};
-		5A4E0FF1CE00000000000020 /* OpenKeepShareExtension */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 5A4E0FF1CE00000000000023 /* Build configuration list for PBXNativeTarget "OpenKeepShareExtension" */;
-			buildPhases = (
-				5A4E0FF1CE00000000000013 /* Sources */,
-				5A4E0FF1CE00000000000014 /* Frameworks */,
-				5A4E0FF1CE00000000000015 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				5A4E0FF1CE00000000000012 /* OpenKeepShare */,
-			);
-			name = OpenKeepShareExtension;
-			productName = OpenKeepShareExtension;
-			productReference = 5A4E0FF1CE00000000000009 /* OpenKeepShareExtension.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -298,9 +240,6 @@
 				LastUpgradeCheck = 0920;
 				TargetAttributes = {
 					09DF53A52FF84E1800864350 = {
-						CreatedOnToolsVersion = 26.6;
-					};
-					5A4E0FF1CE00000000000020 = {
 						CreatedOnToolsVersion = 26.6;
 					};
 					504EC3031FED79650016851F = {
@@ -335,7 +274,6 @@
 			targets = (
 				504EC3031FED79650016851F /* App */,
 				09DF53A52FF84E1800864350 /* OpenKeepWidgetExtension */,
-				5A4E0FF1CE00000000000020 /* OpenKeepShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -359,13 +297,6 @@
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
 				7A11C0DE0000000000000021 /* InfoPlist.strings in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		5A4E0FF1CE00000000000015 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -393,17 +324,6 @@
 				F1A2B3C4D5E6478890A1B2C6 /* WidgetRefresher.swift in Sources */,
 				F01DE25C0A1B4C6D8E9F0A11 /* FolderSyncPlugin.swift in Sources */,
 				F01DE25C0A1B4C6D8E9F0A13 /* FolderSyncPlugin.m in Sources */,
-				5A4E0FF1CE00000000000001 /* ShareInbox.swift in Sources */,
-				5A4E0FF1CE00000000000003 /* ShareIntentPlugin.swift in Sources */,
-				5A4E0FF1CE00000000000005 /* ShareIntentPlugin.m in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		5A4E0FF1CE00000000000013 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				5A4E0FF1CE00000000000007 /* ShareInbox.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -414,11 +334,6 @@
 			isa = PBXTargetDependency;
 			target = 09DF53A52FF84E1800864350 /* OpenKeepWidgetExtension */;
 			targetProxy = 09DF53B62FF84E1800864350 /* PBXContainerItemProxy */;
-		};
-		5A4E0FF1CE00000000000016 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 5A4E0FF1CE00000000000020 /* OpenKeepShareExtension */;
-			targetProxy = 5A4E0FF1CE00000000000010 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -721,58 +636,6 @@
 			};
 			name = Release;
 		};
-		5A4E0FF1CE00000000000021 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = OpenKeepShare/OpenKeepShare.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = QV58P4B785;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = OpenKeepShare/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 6.8.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jackbarkerapps.openkeep.OpenKeepShare;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
-			};
-			name = Debug;
-		};
-		5A4E0FF1CE00000000000022 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_ENTITLEMENTS = OpenKeepShare/OpenKeepShare.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = QV58P4B785;
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = OpenKeepShare/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				MARKETING_VERSION = 6.8.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jackbarkerapps.openkeep.OpenKeepShare;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VERSIONING_SYSTEM = "apple-generic";
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -799,15 +662,6 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		5A4E0FF1CE00000000000023 /* Build configuration list for PBXNativeTarget "OpenKeepShareExtension" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				5A4E0FF1CE00000000000021 /* Debug */,
-				5A4E0FF1CE00000000000022 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

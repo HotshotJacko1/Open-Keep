@@ -8,7 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Added
 - Hebrew translation.
-- iPhone and iPad: share text and links into Open Keep.
 
 ### Changed
 - iPhone and iPad: new app icon and launch screen.

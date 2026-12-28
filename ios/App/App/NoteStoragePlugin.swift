@@ -225,7 +225,6 @@ public class NoteStoragePlugin: CAPPlugin, CAPBridgedPlugin {
     
     @objc func clearAllData(_ call: CAPPluginCall) {
         keyManager.clearAll()
-        ShareInbox.clear()
         
         NoteDatabase.shared.reset()
         removeDatabaseFiles(at: getDatabasePath())
