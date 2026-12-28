@@ -182,6 +182,19 @@ describe("iOS text", () => {
     for (const [id] of project.matchAll(/7A11C0DE\d{16}/g)) expect(project).toMatch(new RegExp(`^\\t\\t${id} /\\* .* \\*/ = \\{`, "m"));
   });
 
+  it.each(ALL)("has the share extension's text in %s", (language) => {
+    const code = read("ios/App/OpenKeepShare/ShareViewController.swift").replace(/^\s*\/\/.*$/gm, "");
+    const shown = [...new Set([...code.matchAll(/\btext\("([^"\\]+)"\)/g)].map((m) => m[1]))].sort();
+    expect(shown.length).toBeGreaterThan(3);
+    const texts = strings(`ios/App/OpenKeepShare/${language}.lproj/Localizable.strings`);
+    expect([...texts.keys()].sort()).toEqual(shown);
+    for (const [key, text] of texts) {
+      if (language === "en") expect(text).toBe(key);
+      else expect(text.trim(), key).not.toBe("");
+    }
+    expect(languagesIn("ios/App/OpenKeepShare/ShareText.swift", /languages = \[([^\]]*)\]/)).toEqual(ALL);
+  });
+
   it("follows the app's Language setting", () => {
     expect(languagesIn(`${WIDGETS}/AppText.swift`, /languages = \[([^\]]*)\]/)).toEqual(ALL);
     expect(read("ios/App/App/NoteStoragePlugin.swift")).toContain('defaults.set(language, forKey: "widget_language")');

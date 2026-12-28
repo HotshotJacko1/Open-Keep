@@ -5,6 +5,7 @@ class BridgeViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(NoteStoragePlugin())
         bridge?.registerPluginInstance(FolderSyncPlugin())
+        bridge?.registerPluginInstance(ShareIntentPlugin())
         if let bridge {
             registerCapgoPlugins(with: bridge)
         }
