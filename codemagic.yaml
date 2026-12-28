@@ -11,7 +11,7 @@ workflows:
     max_build_duration: 60
     environment:
       node: 24.21.0
-      xcode: 26.6 # On 16.4 build-ipa failed with "Failed to show build settings"; Xcode 27 needs the UIScene life cycle
+      xcode: 27.2 # From April 2027 the App Store refuses anything built with an older major version
       cocoapods: default
       ios_signing:
         distribution_type: ad_hoc
@@ -55,7 +55,7 @@ workflows:
     instance_type: mac_mini_m2
     environment:
       node: 24.21.0
-      xcode: 26.6 # As ios-adhoc above
+      xcode: 27.2 # As ios-adhoc above
       cocoapods: default
       # By name: an older app profile, from before the App Group, is also stored there.
       # Both need renewing and fetching again after an App ID's capabilities change.

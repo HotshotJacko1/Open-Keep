@@ -27,3 +27,14 @@ describe.each([
         }
     });
 });
+
+// Capacitor's own example opens CAPBridgeViewController, which has neither of the plugins above, so
+// notes wouldn't load.
+describe("The iOS window", () => {
+    it("opens BridgeViewController from the scene delegate", () => {
+        expect(read("SceneDelegate.swift")).toContain("rootViewController = BridgeViewController()");
+        expect(read("Info.plist")).toContain("<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>");
+        const project = readFileSync("ios/App/App.xcodeproj/project.pbxproj", "utf8");
+        expect(project.split("\n").filter((line) => line.includes("/* SceneDelegate.swift"))).toHaveLength(4);
+    });
+});
