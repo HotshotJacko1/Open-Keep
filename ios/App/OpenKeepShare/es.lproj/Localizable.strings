@@ -1,0 +1,7 @@
+/* The share extension's text. The key is the English. Checked by src/i18n/native-i18n.test.ts. */
+"Saved to Open Keep" = "Guardado en Open Keep";
+"It will be in your notes when you next open the app." = "Estará en tus notas la próxima vez que abras la aplicación.";
+"Couldn't save to Open Keep" = "No se pudo guardar en Open Keep";
+"There was no text or link to save." = "No había ningún texto ni enlace que guardar.";
+"Please try again." = "Inténtalo de nuevo.";
+"OK" = "Aceptar";

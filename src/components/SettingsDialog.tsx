@@ -34,6 +34,7 @@ import { McpBridgeState } from "@/hooks/use-mcp-bridge";
 import ChangePinDialog from "./ChangePinDialog";
 import ChangeEncryptionPasswordDialog from "./ChangeEncryptionPasswordDialog";
 import AppLockDialog from "./AppLockDialog";
+import { usesIosBranding } from "@/lib/ios-branding";
 import GoogleKeepMigrationGuide from "./GoogleKeepMigrationGuide";
 import ChangelogDialog from "./ChangelogDialog";
 import LegalDialog from "./LegalDialog";
@@ -522,7 +523,7 @@ Support code: ${pinCode || 'Not set'}`;
               <SettingsRow
                 icon={isImporting ? <Loader2 className="animate-spin" /> : <Download />}
                 title={t("Import Notes")}
-                supporting={t("Google Keep, Markdown or JSON")}
+                supporting={usesIosBranding() ? t(".zip, Markdown or JSON") : t("Google Keep, Markdown or JSON")}
                 onClick={handleImportClick}
                 disabled={isImporting}
               />
@@ -532,7 +533,9 @@ Support code: ${pinCode || 'Not set'}`;
                 onClick={handleExportAll}
                 disabled={isExporting || notes.length === 0}
               />
-              <SettingsRow icon={<FileText />} title={t("Google Keep Import Guide")} onClick={() => setIsKeepGuideOpen(true)} />
+              {!usesIosBranding() && (
+                <SettingsRow icon={<FileText />} title={t("Google Keep Import Guide")} onClick={() => setIsKeepGuideOpen(true)} />
+              )}
             </SettingsGroup>
 
             <ChangePinDialog

@@ -125,6 +125,8 @@ pub async fn ns_migrate_from_web(state: State<'_, Storage>, notes: Vec<Value>) -
 pub async fn ns_initialize(state: State<'_, Storage>, key: String) -> CmdResult {
     let _op = state.exclusive()?;
     let db_exists = db::db_path(&state.dir).exists();
+    // One line per step, so a log that stops here says which step is stuck.
+    log::info!("Opening the notes database (new: {}): preparing the key", !db_exists);
     let master = if !db_exists && !state.keys.has_v2_key()? {
         state.keys.generate_master_key_and_save(&key)?
     } else {
@@ -133,11 +135,13 @@ pub async fn ns_initialize(state: State<'_, Storage>, key: String) -> CmdResult 
             .master_key_for_pin(&key)
             .map_err(|_| "Failed to open database. Incorrect PIN?".to_string())?
     };
+    log::info!("Key ready; opening the database file");
     if let Err(e) = state.open_verified(&master) {
         state.close();
         log::error!("Could not open the notes database: {e}");
         return Err(e);
     }
+    log::info!("Database file open; saving the key to the system keyring");
     state.keys.upgrade_to_v2(&master, &key)?;
     state
         .keys

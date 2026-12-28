@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew for values/widget_strings.xml. Android's code for Hebrew is iw. -->
+<resources>
+    <!-- The system's widget picker shows these in the phone's language, whatever the app's Language setting. -->
+    <string name="widget_new_note_name">הערה חדשה</string>
+    <string name="widget_new_note_description">יצירה מהירה של הערות טקסט או רשימות</string>
+    <string name="widget_single_note_name">הערה אחת</string>
+    <string name="widget_single_note_description">הצמדת הערה או רשימה מסוימת למסך הבית</string>
+    <string name="widget_note_collection_name">אוסף הערות</string>
+    <string name="widget_note_collection_description">הצגת קבוצה של הערות</string>
+
+    <!-- On the widgets, in the app's language (AppLanguage.localized). -->
+    <string name="widget_new_note">הערה חדשה</string>
+    <string name="widget_new_list">רשימה חדשה</string>
+    <string name="widget_new_text_note">הערת טקסט חדשה</string>
+    <string name="widget_new_list_note">הערת רשימה חדשה</string>
+    <string name="widget_new_note_button">הערה חדשה</string>
+    <string name="widget_all_notes">כל ההערות</string>
+    <string name="widget_pinned_notes">הערות מוצמדות</string>
+    <string name="widget_label_filter">תווית: %1$s</string>
+    <plurals name="widget_note_count">
+        <item quantity="one">%1$d הערה</item>
+        <item quantity="two">%1$d הערות</item>
+        <item quantity="other">%1$d הערות</item>
+    </plurals>
+    <plurals name="widget_more_items">
+        <item quantity="one">ועוד פריט %1$d</item>
+        <item quantity="two">ועוד %1$d פריטים</item>
+        <item quantity="other">ועוד %1$d פריטים</item>
+    </plurals>
+    <string name="widget_tap_to_configure">יש להקיש כדי להגדיר</string>
+    <string name="widget_open_to_unlock">יש לפתוח את Open Keep כדי לבטל את הנעילה</string>
+    <string name="widget_no_notes_found">לא נמצאו הערות</string>
+    <string name="widget_untitled">ללא כותרת</string>
+    <string name="widget_not_configured">לא הוגדר</string>
+    <string name="widget_note_unavailable">ההערה לא זמינה</string>
+    <string name="widget_tap_to_open">יש להקיש כדי לפתוח את Open Keep</string>
+    <string name="widget_checkbox">תיבת סימון</string>
+
+    <!-- The widgets' setup screens. -->
+    <string name="widget_config_choose_notes">בחירת ההערות להצגה</string>
+    <string name="widget_config_choose_filter">יש לבחור מסנן לווידג׳ט הזה:</string>
+    <string name="widget_config_all_notes_description">הצגת כל ההערות שלא בארכיון</string>
+    <string name="widget_config_pinned_notes_description">הצגת הערות מוצמדות בלבד</string>
+    <string name="widget_config_by_label">לפי תווית</string>
+    <string name="widget_config_save">שמירה</string>
+    <string name="widget_config_unlock_for_labels">כדי לסנן לפי תווית, יש לפתוח פעם אחת את האפליקציה Open Keep ולבטל את נעילת ההערות, ואז להוסיף שוב את הווידג׳ט הזה.</string>
+    <string name="widget_config_labels_failed">לא ניתן היה לטעון את התוויות: %1$s</string>
+    <string name="widget_config_choose_note">בחירת הערה להצגה</string>
+    <string name="widget_config_loading_notes">טעינת ההערות…</string>
+    <string name="widget_config_unlock_first">יש לפתוח קודם את Open Keep כדי לבטל את נעילת מסד הנתונים</string>
+    <string name="widget_config_no_notes">אין עדיין הערות. יש ליצור קודם הערה!</string>
+    <string name="widget_config_notes_failed">טעינת ההערות נכשלה. יש לנסות שוב.</string>
+    <string name="widget_config_error">שגיאה: %1$s</string>
+</resources>

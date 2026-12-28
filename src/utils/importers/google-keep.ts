@@ -2,6 +2,7 @@
 import { Importer, ImportInput, ImportInputFile, ImportNote } from "../../types/import";
 import { isChecklist } from "../markdown";
 import { plainTextToHtml } from "../note-markdown-format";
+import { usesIosBranding } from "../../lib/ios-branding";
 
 interface KeepNoteLabel {
   name: string;
@@ -28,7 +29,8 @@ interface KeepNote {
 const KEEP_SHAPED_JSON = /"(textContent|listContent|isTrashed|userEditedTimestampUsec|createdTimestampUsec)"\s*:/;
 
 export class GoogleKeepImporter implements Importer {
-  name = "Google Keep";
+  // Shown after an import.
+  name = usesIosBranding() ? "Takeout" : "Google Keep";
 
   detect(input: ImportInput): boolean {
     // Must actually look like Keep. This used to end in '|| true', which made

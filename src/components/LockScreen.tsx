@@ -16,6 +16,7 @@ import {
     lockoutMessage,
 } from "@/lib/pin-attempts";
 import { verifyAppLockPin, BIOMETRICS_ENABLED_KEY } from "@/lib/pin";
+import { usesIosBranding } from "@/lib/ios-branding";
 import { resetAppState } from "@/lib/reset-app-state";
 import ResetDialog from "./ResetDialog";
 
@@ -218,7 +219,9 @@ const LockScreen: React.FC<LockScreenProps> = ({ onUnlock, isEncryptionEnabled, 
         <div className="fixed inset-0 z-[40] bg-background flex flex-col items-center justify-center p-4">
             <div className="flex flex-col items-center gap-6 max-w-sm w-full animate-in fade-in zoom-in duration-md3-medium2 ease-md3-decelerate">
                 <div className="bg-primary/10 p-4 rounded-full mb-4">
-                    <img src="/favicon.svg" alt={t("App Icon")} className="w-12 h-12" />
+                    {usesIosBranding()
+                        ? <Lock aria-hidden="true" className="w-12 h-12 text-foreground" />
+                        : <img src="/favicon.svg" alt={t("App Icon")} className="w-12 h-12" />}
                 </div>
 
                 <div className="text-center space-y-2">

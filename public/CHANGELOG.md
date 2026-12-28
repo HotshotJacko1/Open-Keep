@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.8.0] - 2026-12-28
+
+### Added
+- Hebrew translation.
+- iPhone and iPad: share text and links into Open Keep.
+
+### Changed
+- iPhone and iPad: new app icon and launch screen.
+- iPhone and iPad: text now uses the system font.
+- iPhone and iPad: simpler menu and Sync Options icons.
+- iPhone and iPad: import guide removed; importing still works.
+
+### Fixed
+- Linux and iPhone: selection circles are no longer cut off.
+- Linux: app no longer gets stuck on "Loading..." at first start.
+- Tablets: no empty strip above an open note's toolbar.
+
 ## [6.7.0] - 2026-12-23
 
 ### Added
@@ -24,7 +41,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Clearer messages when your notes, archive or search are empty.
 - "PIN code" in Settings is now called "Support code".
 - Edit Labels shows delete buttons clearly on touch screens.
-- Android: the support page now says "supporters", not "subscribers".
 
 ### Fixed
 - Android: the Back button closes open menus, not the app.
@@ -443,7 +459,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Encryption is now optional, enabling a simpler and faster cloud sync experience.
 - Feedback pop-up now asks for reviews and plays confetti.
 - Toast notifications follow the app's own theme setting rather than the device theme.
-- Google Keep and Markdown importing rebuilt around a shared import manager.
+- Importing notes, including Markdown, rebuilt around a shared import manager.
 - "Later today" reminders are only offered when that time is still in the future.
 
 ### Fixed
@@ -580,7 +596,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Welcome dialog on first launch explaining early access.
 
 ### Changed
-- Google Keep migration dialog no longer appears on first launch.
+- The import guide no longer appears on first launch.
 
 ### Fixed
 - Empty list notes are no longer saved.

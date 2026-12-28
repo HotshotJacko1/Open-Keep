@@ -15,12 +15,13 @@
 
 import i18next, { type FormatterModule } from "i18next";
 
-import { isRightToLeft, type Language, LANGUAGES, resolveLanguage } from "./languages";
+import { baseLanguage, isRightToLeft, type Language, LANGUAGES, resolveLanguage } from "./languages";
 import ar from "./locales/ar.json";
 import de from "./locales/de.json";
 import en from "./locales/en.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
+import he from "./locales/he.json";
 import pt from "./locales/pt.json";
 
 /** Writes numbers the way the language does: 1,234 or 1.234. */
@@ -35,6 +36,17 @@ const numbers: FormatterModule = {
       : String(value),
 };
 
+/**
+ * Browsers from before 2023 give Hebrew a fourth form, "many", for 20, 30 and
+ * so on. It reads as "other", but without an entry it would show English.
+ */
+export const withOldPlurals = (texts: Record<string, string>): Record<string, string> => ({
+  ...texts,
+  ...Object.fromEntries(
+    Object.entries(texts).filter(([key]) => key.endsWith("_other")).map(([key, text]) => [key.replace(/_other$/, "_many"), text]),
+  ),
+});
+
 const i18n = i18next.createInstance().use(numbers);
 
 void i18n.init({
@@ -46,6 +58,7 @@ void i18n.init({
     en: { translation: en },
     es: { translation: es },
     fr: { translation: fr },
+    he: { translation: withOldPlurals(he) },
     pt: { translation: pt },
   },
   // The keys are sentences, so "." and ":" in them are just punctuation.
@@ -69,8 +82,8 @@ export function t(text: string | Message, values?: TranslationValues & { context
 }
 
 /**
- * Keeps what is filled into an Arabic sentence together. Without it a date
- * after an Arabic word reads backwards (31-12-2026 shows as 2026-12-31), and
+ * Keeps what is filled into an Arabic or Hebrew sentence together. Without it a date
+ * after such a word reads backwards (31-12-2026 shows as 2026-12-31), and
  * an English habit name drags the punctuation beside it along. The two
  * characters are invisible: "first strong isolate" and "pop isolate".
  */
@@ -138,12 +151,12 @@ export function subscribeToLanguage(listener: () => void): () => void {
  * because number boxes, charts and the widgets can't all switch.
  */
 const withWesternDigits = (locale: string): string =>
-  isRightToLeft(locale.toLowerCase().split("-")[0]) ? new Intl.Locale(locale, { numberingSystem: "latn" }).toString() : locale;
+  isRightToLeft(baseLanguage(locale)) ? new Intl.Locale(locale, { numberingSystem: "latn" }).toString() : locale;
 
 /** The device's own region when it speaks this language (de-CH), else just the language. For numbers. */
 export function currentLocale(): string {
   const language = currentLanguage();
-  const own = deviceTags.find((tag) => tag.toLowerCase().split(/[-_]/)[0] === language)?.replace("_", "-");
+  const own = deviceTags.find((tag) => baseLanguage(tag) === language)?.replace("_", "-");
   return withWesternDigits(own ?? language);
 }
 
@@ -167,7 +180,7 @@ export function dayPeriod(hour: number): string {
 }
 
 /** "Mon, Wed, Fri". Arabic has its own comma. */
-export const listOf = (items: readonly string[]): string => items.join(readsRightToLeft() ? "، " : ", ");
+export const listOf = (items: readonly string[]): string => items.join(currentLanguage() === "ar" ? "، " : ", ");
 
 /** "5 minutes ago", "3 days ago", and within the first minute "this minute". */
 export function timeAgo(then: Date | number, now: number = Date.now()): string {

@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { checkLanguage, collectTexts } from "../../scripts/i18n/check.mjs";
-import { dayNames, formatNumber, listOf, monthNames, readsRightToLeft, setDeviceLanguages, setLanguage, t, timeAgo } from ".";
+import { dayNames, formatNumber, listOf, monthNames, readsRightToLeft, setDeviceLanguages, setLanguage, t, timeAgo, withOldPlurals } from ".";
 import { LANGUAGES, resolveLanguage } from "./languages";
 
 /** Translation. See docs/I18N.md. */
@@ -21,6 +21,8 @@ describe("which language", () => {
     expect(resolveLanguage("system", ["pt-BR"])).toBe("pt");
     expect(resolveLanguage("system", ["pt-PT"])).toBe("pt");
     expect(resolveLanguage("system", ["fr_CA"])).toBe("fr");
+    expect(resolveLanguage("system", ["he-IL"])).toBe("he");
+    expect(resolveLanguage("system", ["iw-IL"])).toBe("he"); // older Android
   });
 
   it("takes the first device language the app has, else English", () => {
@@ -94,14 +96,37 @@ describe("numbers and dates", () => {
   });
 });
 
-describe("Arabic", () => {
-  it("reads right to left, and the others don't", () => {
+describe("right to left", () => {
+  it("is for Arabic and Hebrew only", () => {
     for (const language of Object.keys(LANGUAGES) as (keyof typeof LANGUAGES)[]) {
       setLanguage(language);
-      expect(readsRightToLeft()).toBe(language === "ar");
+      expect(readsRightToLeft()).toBe(language === "ar" || language === "he");
     }
   });
+});
 
+describe("Hebrew", () => {
+  it("has its own forms for one and two", () => {
+    setLanguage("he");
+    const moved = [1, 2, 3, 20].map((count) => t("{{count}} notes moved to Bin", { count }));
+    expect(moved[0]).toContain("הערה אחת");
+    expect(moved[1]).toContain("שתי הערות");
+    expect(moved[2]).toContain("3 הערות");
+    expect(moved[3]).toContain("20 הערות");
+  });
+
+  it("isn't English for 20 in older browsers, which call that form \"many\"", () => {
+    expect(withOldPlurals({ "{{count}} notes_other": "{{count}} הערות" })["{{count}} notes_many"]).toBe("{{count}} הערות");
+  });
+
+  it("uses the ordinary comma, and the digits 0 to 9", () => {
+    setLanguage("he");
+    expect(listOf(["a", "b"])).toBe("a, b");
+    expect(timeAgo(0, 5 * 60_000)).toBe("לפני 5 דקות");
+  });
+});
+
+describe("Arabic", () => {
   it("has six plural forms", () => {
     setLanguage("ar");
     const moved = [0, 1, 2, 3, 11, 100].map((count) => t("{{count}} notes moved to Bin", { count }));

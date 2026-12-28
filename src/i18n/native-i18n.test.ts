@@ -14,8 +14,9 @@ import { LANGUAGES } from "./languages";
  * lib/language-setting.ts).
  */
 
-/** Arabic counts in six forms. The others need two: "many" in Spanish, French and Portuguese is for millions. */
-const FORMS = (language: string) => (language === "ar" ? ["zero", "one", "two", "few", "many", "other"] : ["one", "other"]);
+/** Arabic counts in six forms, Hebrew in three. The others need two: "many" in Spanish, French and Portuguese is for millions. */
+const FORMS = (language: string) =>
+  language === "ar" ? ["zero", "one", "two", "few", "many", "other"] : language === "he" ? ["one", "two", "other"] : ["one", "other"];
 const ALL = Object.keys(LANGUAGES);
 const translated = ALL.filter((language) => language !== "en");
 const read = (path: string) => readFileSync(path, "utf8");
@@ -29,6 +30,9 @@ function filesUnder(folder: string, extension: string): string[] {
 
 /** %1$d, %s, %lld … in the order a translation may not change unless numbered. */
 const placeholders = (text: string) => (text.match(/%(?:\d+\$)?(?:lld|[ds@])/g) ?? []).sort();
+
+/** Android's resource folder for a language. It knows Hebrew only by its old code, iw. */
+const valuesFor = (language: string) => `values-${language === "he" ? "iw" : language}`;
 
 const RES = "android/app/src/main/res";
 const ANDROID_FILES = ["widget_strings.xml", "widget_preview_strings.xml"];
@@ -62,7 +66,7 @@ describe("Android text", () => {
   const english = androidTexts("values");
 
   it.each(translated)("is all there in %s, with the same placeholders", (language) => {
-    const texts = androidTexts(`values-${language}`);
+    const texts = androidTexts(valuesFor(language));
     const names = (map: Map<string, string>) =>
       [...new Set([...map.keys()].map((k) => k.replace(/\/(?:zero|two|few|many)$/, "/other")))].sort();
     expect(names(texts)).toEqual(names(english));
@@ -178,6 +182,19 @@ describe("iOS text", () => {
     for (const [id] of project.matchAll(/7A11C0DE\d{16}/g)) expect(project).toMatch(new RegExp(`^\\t\\t${id} /\\* .* \\*/ = \\{`, "m"));
   });
 
+  it.each(ALL)("has the share extension's text in %s", (language) => {
+    const code = read("ios/App/OpenKeepShare/ShareViewController.swift").replace(/^\s*\/\/.*$/gm, "");
+    const shown = [...new Set([...code.matchAll(/\btext\("([^"\\]+)"\)/g)].map((m) => m[1]))].sort();
+    expect(shown.length).toBeGreaterThan(3);
+    const texts = strings(`ios/App/OpenKeepShare/${language}.lproj/Localizable.strings`);
+    expect([...texts.keys()].sort()).toEqual(shown);
+    for (const [key, text] of texts) {
+      if (language === "en") expect(text).toBe(key);
+      else expect(text.trim(), key).not.toBe("");
+    }
+    expect(languagesIn("ios/App/OpenKeepShare/ShareText.swift", /languages = \[([^\]]*)\]/)).toEqual(ALL);
+  });
+
   it("follows the app's Language setting", () => {
     expect(languagesIn(`${WIDGETS}/AppText.swift`, /languages = \[([^\]]*)\]/)).toEqual(ALL);
     expect(read("ios/App/App/NoteStoragePlugin.swift")).toContain('defaults.set(language, forKey: "widget_language")');
@@ -197,7 +214,7 @@ describe("Windows text", () => {
 });
 
 it.each(translated)("says the same on Android as on iOS, in %s", (language) => {
-  const android = androidTexts(`values-${language}`);
+  const android = androidTexts(valuesFor(language));
   const englishAndroid = androidTexts("values");
   const ios = strings(`${WIDGETS}/${language}.lproj/Localizable.strings`);
   const iosPlural = (key: string) => key.replace(/%1\$d/g, "%lld");

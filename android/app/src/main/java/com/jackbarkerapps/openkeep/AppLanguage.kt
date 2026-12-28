@@ -18,8 +18,11 @@ import java.util.Locale
  */
 object AppLanguage {
 
-    /** The languages of src/i18n/languages.ts, each but English with a res/values-xx folder. */
-    val LANGUAGES = listOf("en", "ar", "de", "es", "fr", "pt")
+    /** The languages of src/i18n/languages.ts, each but English with a res/values-xx folder (Hebrew's is values-iw). */
+    val LANGUAGES = listOf("en", "ar", "de", "es", "fr", "he", "pt")
+
+    /** A locale's code as the app writes it: Android says "iw" for Hebrew where the app says "he". */
+    private fun codeOf(locale: Locale): String = if (locale.language == "iw") "he" else locale.language
 
     /** This context with its resources in the app's language. */
     fun localized(context: Context, setting: String = WidgetOptions.load(context).language): Context {
@@ -72,7 +75,7 @@ object AppLanguage {
      */
     fun choose(setting: String, device: List<Locale>): Locale {
         val language = setting.takeIf { it in LANGUAGES }
-        val match = device.firstOrNull { if (language == null) it.language in LANGUAGES else it.language == language }
+        val match = device.firstOrNull { if (language == null) codeOf(it) in LANGUAGES else codeOf(it) == language }
         return withWesternDigits(match ?: if (language == null) Locale.ENGLISH else Locale.forLanguageTag(language))
     }
 

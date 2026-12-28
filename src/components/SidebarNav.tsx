@@ -1,10 +1,11 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import React from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Lightbulb, Tag, Archive, Pencil, Trash2 } from "lucide-react";
+import { Lightbulb, StickyNote, Tag, Archive, Pencil, Trash2 } from "lucide-react";
 import { t } from "@/i18n";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { usesIosBranding } from "@/lib/ios-branding";
 
 interface SidebarNavProps {
   uniqueTags: string[];
@@ -66,7 +67,7 @@ const SidebarNav: React.FC<SidebarNavProps> = ({ uniqueTags, onClose, onEditLabe
         collapsed && "[scrollbar-width:none] group-hover/sidebar:[scrollbar-width:thin]"
       )}
     >
-      {navItem("/", <Lightbulb />, t("Notes"), !selectedTag)}
+      {navItem("/", usesIosBranding() ? <StickyNote /> : <Lightbulb />, t("Notes"), !selectedTag)}
 
       <div className="pt-4 flex flex-col gap-1">
         {uniqueTags.length === 0 && (

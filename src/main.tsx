@@ -19,6 +19,7 @@ import { desktopOs, isDesktopApp } from "./lib/platform";
 import { AppErrorBoundary } from "./components/AppErrorBoundary";
 import { startPwa } from "./lib/pwa";
 import { legalDocForPath } from "./lib/legal";
+import { usesIosBranding } from "./lib/ios-branding";
 import Legal from "./pages/Legal";
 import { setDeviceLanguages, setLanguage } from "./i18n";
 import { deviceLanguages } from "./i18n/device";
@@ -146,6 +147,9 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 // outside the app's providers: no anonymous sign-in, notes database or lock screen.
 // Vercel and the service worker serve index.html for every path.
 const legalDocId = Capacitor.isNativePlatform() || isDesktopApp() ? null : legalDocForPath(window.location.pathname);
+
+// iOS uses the system font (--font-sans in globals.css).
+if (usesIosBranding()) document.documentElement.classList.add("ios-branding");
 
 // The language comes before the first screen, so nothing is drawn in English
 // first. On the web the browser answers at once; a phone is asked (i18n/device.ts).

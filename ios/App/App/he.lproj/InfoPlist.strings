@@ -1,0 +1,6 @@
+/* Hebrew for the permission prompts in Info.plist. iOS shows them in the phone's language. */
+
+"NSCameraUsageDescription" = "האפליקציה משתמשת במצלמה כדי לאפשר לך לצלם תמונות להערות שלך.";
+"NSFaceIDUsageDescription" = "שימוש ב-Face ID לפתיחת האפליקציה";
+"NSLocalNetworkUsageDescription" = "Open Keep מתחבר לרשת המקומית שלך כדי לסנכרן עם שרת WebDAV שפועל אצלך בבית.";
+"NSPhotoLibraryUsageDescription" = "האפליקציה זקוקה לגישה לספריית התמונות כדי לאפשר לך לצרף תמונות להערות ולנהל אותן.";

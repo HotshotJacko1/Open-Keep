@@ -1,10 +1,11 @@
 workflows:
   # Ad hoc build to install on the registered test iPhone (3uTools or Apple Devices over USB, or
   # Codemagic's install link). Start by hand: no trigger, no TestFlight, no App Store Connect upload.
-  # Signs with the ad hoc profiles for com.jackbarkerapps.openkeep and
-  # com.jackbarkerapps.openkeep.OpenKeepWidget (Codemagic > Settings > Code signing identities).
-  # Both App IDs need the App Group group.com.jackbarkerapps.openkeep. A newly registered device
-  # needs both profiles regenerated and fetched again.
+  # Signs with the ad hoc profiles for com.jackbarkerapps.openkeep,
+  # com.jackbarkerapps.openkeep.OpenKeepWidget and com.jackbarkerapps.openkeep.OpenKeepShare
+  # (Codemagic > Settings > Code signing identities).
+  # All three App IDs need the App Group group.com.jackbarkerapps.openkeep. A newly registered
+  # device needs all three profiles regenerated and fetched again.
   ios-adhoc:
     name: iOS ad hoc build (install on device)
     instance_type: mac_mini_m2
@@ -58,11 +59,12 @@ workflows:
       xcode: 26.6 # As ios-adhoc above
       cocoapods: default
       # By name: an older app profile, from before the App Group, is also stored there.
-      # Both need renewing and fetching again after an App ID's capabilities change.
+      # All need renewing and fetching again after an App ID's capabilities change.
       ios_signing:
         provisioning_profiles:
           - openkeep_appstore
           - openkeep_widget_appstore
+          - openkeep_share_appstore
         certificates:
           - Certificate
     triggering:

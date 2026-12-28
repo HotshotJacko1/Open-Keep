@@ -211,6 +211,12 @@
       --note-chalk-dark: #232427;
     }
 
+    /* The App Store version uses Apple's own font for every script, Arabic
+       included (docs/ios-differences.md). Set by main.tsx. */
+    :root.ios-branding {
+      --font-sans: -apple-system, system-ui, "Vazirmatn Variable", sans-serif, "Apple Color Emoji";
+    }
+
     .dark {
       /* Surfaces */
       --background: 26 32% 10%;
@@ -574,7 +580,7 @@
     background-color: var(--note-tint-dark);
   }
 
-/* Arabic, and any other language written from right to left. Most of the layout
+/* Arabic, Hebrew, and any other language written from right to left. Most of the layout
    turns round by itself, through Tailwind's start/end classes and <html dir>.
    This is the rest. See docs/I18N.md. */
 
@@ -584,9 +590,9 @@
 .own-words { text-align: left; }
 [dir="rtl"] .own-words { text-align: right; }
 
-/* Arabic letters join up: spacing tears words apart, and there is no italic. */
+/* Arabic letters join up: spacing tears words apart, and there is no italic. Hebrew has none either. */
 [lang="ar"] * { letter-spacing: 0 !important; }
-[lang="ar"] .italic { font-style: normal; }
+:is([lang="ar"], [lang="he"]) .italic { font-style: normal; }
 
 /* src/components/ui is installed, not edited, and uses left and right. */
 [dir="rtl"] [role="dialog"] > button.absolute.right-4,

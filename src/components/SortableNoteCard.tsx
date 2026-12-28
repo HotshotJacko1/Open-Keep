@@ -46,13 +46,20 @@ const SortableNoteCard: React.FC<SortableNoteCardProps> = ({ listId, disabled, .
     [disabled, setNodeRef, attributes, listeners, isDragging]
   );
 
+  // The gap between cards is padding in here, not a margin on the card. WebKit
+  // (iPhone, the Linux app) cuts the grid up at the column edges, so whatever
+  // stuck out of a column's first card, its selection tick and outline, was
+  // drawn at the bottom of the column before. The tick stands 5px above the
+  // card. NOTE_GRID_OFFSET in Index takes the top padding back off the grid.
   return (
-    <NoteCard
-      {...props}
-      {...handlers}
-      onLongPress={props.onLongPress ? handlers.onLongPress : undefined}
-      sortable={sortable}
-    />
+    <div className="w-full break-inside-avoid-column pt-[5px] pb-[3px] md:py-2">
+      <NoteCard
+        {...props}
+        {...handlers}
+        onLongPress={props.onLongPress ? handlers.onLongPress : undefined}
+        sortable={sortable}
+      />
+    </div>
   );
 };
 

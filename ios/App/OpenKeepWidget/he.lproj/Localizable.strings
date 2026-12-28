@@ -1,0 +1,49 @@
+/* Hebrew. The key is the English. src/i18n/native-i18n.test.ts checks that every text the widgets
+   use is here. */
+
+/* Plurals */
+"%lld notes_one" = "%lld הערה";
+"%lld notes_two" = "%lld הערות";
+"%lld notes_other" = "%lld הערות";
+"+%lld more items_one" = "ועוד פריט %lld";
+"+%lld more items_two" = "ועוד %lld פריטים";
+"+%lld more items_other" = "ועוד %lld פריטים";
+
+/* On the widgets, in the app's language (AppText) */
+"New Note" = "הערה חדשה";
+"New List" = "רשימה חדשה";
+"New note" = "הערה חדשה";
+"All Notes" = "כל ההערות";
+"Pinned Notes" = "הערות מוצמדות";
+"By Label" = "לפי תווית";
+"Label: %@" = "תווית: %@";
+"Tap to configure" = "יש להקיש כדי להגדיר";
+"Open Keep to unlock" = "יש לפתוח את Open Keep כדי לבטל את הנעילה";
+"No notes found" = "לא נמצאו הערות";
+"Could not locate database" = "לא ניתן היה לאתר את מסד הנתונים";
+"Unable to open database" = "לא ניתן לפתוח את מסד הנתונים";
+"Untitled" = "ללא כותרת";
+"Not Configured" = "לא הוגדר";
+"Note Unavailable" = "ההערה לא זמינה";
+"Tap to open Open Keep" = "יש להקיש כדי לפתוח את Open Keep";
+"My Note" = "ההערה שלי";
+"Loading..." = "בטעינה…";
+
+/* Shown by iOS itself, in the phone's language: the widget gallery and Edit Widget */
+"Quickly create new text or list notes" = "יצירה מהירה של הערות טקסט או רשימות";
+"Note Collection" = "אוסף הערות";
+"View a set of notes" = "הצגת קבוצה של הערות";
+"Single Note" = "הערה אחת";
+"Pin a specific note or list to your home screen" = "הצמדת הערה או רשימה מסוימת למסך הבית";
+"Choose notes to display" = "בחירת ההערות להצגה";
+"Choose a note to display" = "בחירת הערה להצגה";
+"Select Note" = "בחירת הערה";
+"Show" = "הצגה";
+"Filter" = "מסנן";
+"Label" = "תווית";
+"Note" = "הערה";
+"Toggle Checkbox" = "שינוי תיבת סימון";
+"Mark a checkbox as done or undone" = "סימון תיבה כבוצעה או כלא בוצעה";
+"Toggle a checklist item" = "שינוי הסימון של פריט ברשימה";
+"Note ID" = "מזהה ההערה";
+"Line Index" = "מספר השורה";

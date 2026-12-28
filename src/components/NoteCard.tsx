@@ -213,14 +213,14 @@ const NoteCard: React.FC<NoteCardProps> = ({
       style={getNoteTintVars(note.color) as React.CSSProperties | undefined}
       className={cn(
         isNoteTinted(note.color) && "note-tinted",
-        "note-card press-feedback rounded-card group block w-full max-w-full relative break-inside-avoid-column mb-2 md:mb-4 hover:shadow-elevation-1 transition-shadow duration-md3-short4 bg-card dark:bg-card text-secondary-foreground cursor-pointer border border-outline-variant shadow-none select-none",
+        "note-card press-feedback rounded-card group block w-full max-w-full relative hover:shadow-elevation-1 transition-shadow duration-md3-short4 bg-card dark:bg-card text-secondary-foreground cursor-pointer border border-outline-variant shadow-none select-none",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isSelected && "border-secondary-foreground ring-1 ring-secondary-foreground shadow-elevation-1 bg-card",
         note.isDeleted && "opacity-75",
         isExiting && "animate-note-exit",
         // The slot the dragged note will land in: its outline, nothing inside.
         sortable?.isPlaceholder && "border-dashed border-outline bg-transparent dark:bg-transparent ring-0 shadow-none [&>*]:invisible",
-        isOverlay && "mb-0 shadow-elevation-3 cursor-grabbing"
+        isOverlay && "shadow-elevation-3 cursor-grabbing"
       )}
       aria-label={isOverlay ? undefined : accessibleName}
       {...(isOverlay

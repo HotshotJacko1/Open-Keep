@@ -19,8 +19,9 @@ import EnableEncryptionDialog from "@/components/EnableEncryptionDialog";
 import WebDavConnectForm from "@/components/WebDavConnectForm";
 import { FULL_BUILD_PLAY_URL, FULL_BUILD_GITHUB_URL, areOAuthSyncProvidersAvailable, isSelfHosted } from "@/lib/build-flavor";
 
-import { Loader2, Server, AlertCircle, Check, FolderSync } from "lucide-react";
+import { Loader2, Server, AlertCircle, Check, Cloud, FolderSync } from "lucide-react";
 import { GoogleDriveIcon, OneDriveIcon, DropboxIcon } from "@/components/icons/SyncProviderIcons";
+import { usesIosBranding } from "@/lib/ios-branding";
 import { showSuccess, showError } from "@/utils/toast";
 import { loadNotes, type SyncConflictReason, type SyncResult } from "@/lib/note-storage";
 import { disableEncryption } from "@/lib/encryption-pin";
@@ -304,7 +305,7 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                 {/* Self-hosted: WebDAV only (see lib/build-flavor.ts). */}
                 {isSelfHosted ? null : googleDrive.isAvailable ? (
                   <SettingsRow
-                    icon={<GoogleDriveIcon />}
+                    icon={usesIosBranding() ? <Cloud /> : <GoogleDriveIcon />}
                     title={t("Sync with Google Drive")}
                     onClick={async () => {
                       showSuccess(t("Initiating Google Login..."));
@@ -335,8 +336,8 @@ const SyncDialog: React.FC<SyncDialogProps> = ({ isOpen, onClose }) => {
                 )}
                 {areOAuthSyncProvidersAvailable && (
                   <>
-                    <SettingsRow icon={<OneDriveIcon />} title={t("Sync with OneDrive")} onClick={() => oneDrive.login()} />
-                    <SettingsRow icon={<DropboxIcon />} title={t("Sync with Dropbox")} onClick={() => dropbox.login()} />
+                    <SettingsRow icon={usesIosBranding() ? <Cloud /> : <OneDriveIcon />} title={t("Sync with OneDrive")} onClick={() => oneDrive.login()} />
+                    <SettingsRow icon={usesIosBranding() ? <Cloud /> : <DropboxIcon />} title={t("Sync with Dropbox")} onClick={() => dropbox.login()} />
                   </>
                 )}
                 <SettingsRow icon={<Server />} title={t("Sync with WebDAV (Nextcloud, etc.)")} onClick={() => setShowWebDavForm(true)} />

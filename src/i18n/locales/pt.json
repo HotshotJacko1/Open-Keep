@@ -828,6 +828,7 @@
   "Encryption": "Criptografia",
   "On": "Ativado",
   "Off": "Desativado",
+  ".zip, Markdown or JSON": ".zip, Markdown ou JSON",
   "Google Keep, Markdown or JSON": "Google Keep, Markdown ou JSON",
   "{{provider}}, synced {{when}}": "{{provider}}, sincronizado {{when}}",
   "Version {{version}}": "Versão {{version}}",

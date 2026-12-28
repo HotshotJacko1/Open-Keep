@@ -273,6 +273,23 @@ write `logs/open-keep.log` in the app's data folder.
 To test on a real desktop: lock the login keyring, start the app with a fresh
 data folder, and leave the prompt alone, then again answering it late.
 
+**The same user, still stuck on 6.7.0** (2026-12-25, GitHub issue 8, Zorin OS
+18.2, Wayland). The log ended at "Notes database found: false", with no keyring
+warning, so the wait was inside `ns_initialize` and before the database file
+existed, not in the keyring. Likely cause, from the code:
+- `ltc_config.h` set `LTC_NO_FILE` and not `LTC_DEVRANDOM`, so on Linux
+  LibTomCrypt couldn't read `/dev/urandom` and made its random bytes by timing
+  `clock()` (`_rng_ansic`). That loop never ends when each `clock()` call takes a
+  microsecond or more. SQLCipher runs it before it opens any file.
+- Shown with the real `rng_get_bytes.c`, our config and a simulated clock: it
+  finishes below 1 microsecond a call and never at or above it. Not reproduced
+  on a Linux computer, and not yet confirmed by the user.
+
+Changed: Linux builds read `/dev/urandom`; `sqlcipher/rng_check.c` stops the
+build if that's lost; `ns_initialize` logs each step. It also replaces a weak
+random source: the database's salt and page IVs came from it (not the master
+key, which comes from Rust's `rand`). Existing databases open as before.
+
 ## ARM64 (2026-12-21)
 
 Asked for by a Fedora Asahi Remix user (MacBook Air M1): the x86_64 `.rpm` fails

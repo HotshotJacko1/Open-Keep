@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hebrew for values/widget_preview_strings.xml. Android's code for Hebrew is iw. -->
+<resources>
+    <!-- Sample notes for the widget picker's previews (the launcher draws those in the phone's language)
+         and the moment before a widget is first drawn. Checked items are struck through, as in the app:
+         a layout can only do that through a styled string. -->
+    <string name="widget_preview_note_count">3 הערות</string>
+    <string name="widget_preview_meeting_notes">סיכום פגישה</string>
+    <string name="widget_preview_meeting_text">דיון בלוח הזמנים של הפרויקט</string>
+    <string name="widget_preview_groceries">מצרכים</string>
+    <string name="widget_preview_milk">חלב</string>
+    <string name="widget_preview_eggs">ביצים</string>
+    <string name="widget_preview_checked_bread"><strike>לחם</strike></string>
+    <string name="widget_preview_books">המלצות לספרים</string>
+    <string name="widget_preview_books_text">התנ״ך, הרגלים אטומיים</string>
+    <string name="widget_preview_shopping_list">רשימת קניות</string>
+    <string name="widget_preview_oat_milk">משקה שיבולת שועל</string>
+    <string name="widget_preview_sourdough">לחם מחמצת</string>
+    <string name="widget_preview_checked_coffee"><strike>פולי קפה</strike></string>
+    <string name="widget_preview_checked_olive_oil"><strike>שמן זית</strike></string>
+    <string name="widget_preview_remember">לזכור</string>
+    <string name="widget_preview_call_mum">להתקשר לאמא</string>
+    <string name="widget_preview_this_is_a_preview">זו תצוגה מקדימה</string>
+    <string name="widget_initial_note_title">הערה לדוגמה</string>
+    <string name="widget_initial_note_text">- [ ] משימה 1\n- [x] משימה 2</string>
+    <string name="widget_initial_collection_text">סיכום פגישה\nדיון בלוח הזמנים של הפרויקט\n\nמצרכים\n- [ ] חלב\n- [ ] ביצים\n- [x] לחם</string>
+</resources>

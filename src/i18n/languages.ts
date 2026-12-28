@@ -10,13 +10,20 @@ export const LANGUAGES = {
   de: "Deutsch",
   es: "Español",
   fr: "Français",
+  he: "עברית",
   pt: "Português (Brasil)",
 } as const;
 
 export type Language = keyof typeof LANGUAGES;
 
 /** Written from right to left. */
-export const isRightToLeft = (language: string): boolean => language === "ar";
+export const isRightToLeft = (language: string): boolean => language === "ar" || language === "he";
+
+/** A language tag without its region: "de" for "de-AT". Older Android calls Hebrew "iw". */
+export function baseLanguage(tag: string): string {
+  const base = tag.toLowerCase().split(/[-_]/)[0];
+  return base === "iw" ? "he" : base;
+}
 
 /** The stored setting: a language, or whatever the device uses. */
 export type LanguageSetting = Language | "system";
@@ -30,7 +37,7 @@ export const isLanguage = (value: string): value is Language => Object.keys(LANG
 export function resolveLanguage(setting: string, deviceTags: readonly string[]): Language {
   if (isLanguage(setting)) return setting;
   for (const tag of deviceTags) {
-    const base = tag.toLowerCase().split(/[-_]/)[0];
+    const base = baseLanguage(tag);
     if (isLanguage(base)) return base;
   }
   return "en";

@@ -1,13 +1,14 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
-import { Archive, Lightbulb, Search, Tag } from "lucide-react";
+import { Archive, Lightbulb, Search, StickyNote, Tag } from "lucide-react";
 import { t } from "@/i18n";
+import { usesIosBranding } from "@/lib/ios-branding";
 
 export type EmptyNotesView = "notes" | "archive" | "search" | "label";
 
 /** Shown in place of the notes when a view has none. Only once they've loaded: a failed read is not an empty app. */
 const EmptyNotes = ({ view }: { view: EmptyNotesView }) => {
   const [Icon, title, text] = {
-    notes: [Lightbulb, t("No notes yet"), t("Tap + to write your first one.")] as const,
+    notes: [usesIosBranding() ? StickyNote : Lightbulb, t("No notes yet"), t("Tap + to write your first one.")] as const,
     archive: [Archive, t("Nothing archived"), t("Notes you archive are kept here.")] as const,
     search: [Search, t("No matching notes"), t("Try a different word.")] as const,
     label: [Tag, t("No notes with this label"), null] as const,

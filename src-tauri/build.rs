@@ -24,6 +24,9 @@ fn build_sqlcipher() {
     let tomcrypt_include = src.join(sqlcipher_src::LIBTOMCRYPT_INCLUDE_DIR);
     let config = Path::new(env!("CARGO_MANIFEST_DIR")).join("sqlcipher").join("ltc_config.h");
     println!("cargo:rerun-if-changed={}", config.display());
+    // Fails to compile if LibTomCrypt has no system random source.
+    let rng_check = config.with_file_name("rng_check.c");
+    println!("cargo:rerun-if-changed={}", rng_check.display());
     let config = config.as_path();
 
     let force_include = |build: &mut cc::Build| {
@@ -56,6 +59,7 @@ fn build_sqlcipher() {
     ltc.include(&tomcrypt_include)
         .define("LTC_SOURCE", None)
         .files(sqlcipher_src::LIBTOMCRYPT_SOURCES.iter().map(|s| src.join(s)))
+        .file(&rng_check)
         .warnings(false);
     force_include(&mut ltc);
     ltc.compile("sqlcipher_ltc");

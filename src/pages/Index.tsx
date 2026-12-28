@@ -41,6 +41,7 @@ import { useFlipLayout, useViewFade } from "@/hooks/use-flip-layout";
 import { NoteContainerTransform } from "@/lib/container-transform";
 import TopBar from "@/components/TopBar";
 import { BulbIcon } from "@/components/BulbIcon";
+import { usesIosBranding } from "@/lib/ios-branding";
 
 import { showSuccess, showError } from "@/utils/toast";
 import { SelectionActionBar } from "@/components/SelectionActionBar";
@@ -50,7 +51,7 @@ import { syncWidgetOptions } from "@/lib/widget-options";
 import { rescheduleAllReminders, syncReminderWithBin } from "@/utils/reminder";
 import { App as CapacitorApp } from "@capacitor/app";
 import { useWidgetDeepLink } from "@/hooks/use-widget-deep-link";
-import { subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
+import { finishSharedNote, subscribeSharedNote, takeSharedNote, type SharedNote } from "@/lib/share-intent";
 import { useMcpBridge } from "@/hooks/use-mcp-bridge";
 import { hasBackToClose } from "@/hooks/use-back-to-close";
 import { binnedNoteTombstoneTime, recordTagChange, recordTombstone } from "@/lib/tombstones";
@@ -91,6 +92,9 @@ const BIN_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 // (use-note-reorder.ts), so dnd-kit mustn't also shift the cards.
 const noSortingTransforms: SortingStrategy = () => null;
 const noop = () => {};
+// Every note's grid slot has padding above and below (SortableNoteCard); this keeps the
+// first row, and whatever follows the grid, where they'd be without it.
+const NOTE_GRID_OFFSET = "-mt-[5px] -mb-[3px] md:-my-2";
 
 /** How often a connected sync folder is checked while the app is on screen. */
 const FOLDER_CHECK_MS = 30_000;
@@ -1134,11 +1138,17 @@ const Index = () => {
 
   // Text shared from another app (lib/share-intent.ts). It's saved straight
   // away, as the editor only saves a note that was changed, and then opened so
-  // it can be added to. A note already open stays open.
+  // it can be added to. A note already open stays open, and so does the list on
+  // iOS, where the text was shared before the app was opened.
   const handleSharedNote = async (shared: SharedNote) => {
-    const now = Date.now();
+    // Saved before, but the app was closed before the waiting share was deleted.
+    if (shared.id && notes.some((n) => n.id === shared.id)) {
+      await finishSharedNote(shared, true);
+      return;
+    }
+    const now = shared.createdAt ?? Date.now();
     const note: Note = {
-      id: safeRandomUUID(),
+      id: shared.id ?? safeRandomUUID(),
       title: shared.title,
       content: shared.content,
       type: "text",
@@ -1148,11 +1158,20 @@ const Index = () => {
       createdAt: now,
       updatedAt: now
     };
-    await handleSaveNote(note);
+    try {
+      await handleSaveNote(note);
+    } catch (error) {
+      // Out of the list again: it isn't stored, and left there the next try
+      // would take it for saved and delete the waiting share.
+      if (shared.id) setNotes((prev) => prev.filter((n) => n.id !== shared.id));
+      await finishSharedNote(shared, false);
+      throw error;
+    }
+    await finishSharedNote(shared, true);
     // Coming back to the app reloads the notes, and that read can finish after
     // this write and leave the new note out of the list. Read again after it.
     if (Capacitor.isNativePlatform()) void refreshNotesFromDb();
-    if (isEditorOpen) {
+    if (isEditorOpen || shared.id) {
       showSuccess(t("Shared text saved as a new note"));
       return;
     }
@@ -1169,8 +1188,12 @@ const Index = () => {
   useEffect(() => {
     if (isLoading) return;
     const shared = takeSharedNote();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- takes shared text from outside React (Android share sheet / share target) once the notes have loaded
-    if (shared) void handleSharedNote(shared);
+    if (!shared) return;
+    // One at a time: the next is taken after a render, so it sees this one in the list.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- takes shared text from outside React (share sheet / share target) once the notes have loaded
+    void handleSharedNote(shared)
+      .catch((error) => console.error("Could not save the shared text:", error))
+      .finally(() => setShareSignal((n) => n + 1));
   }, [shareSignal, isLoading]);
 
   // Selection Handlers
@@ -1794,6 +1817,7 @@ const Index = () => {
                   ref={pinnedGridRef}
                   className={cn(
                     "w-full",
+                    NOTE_GRID_OFFSET,
                     viewMode === "grid"
                       ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
                       : "flex flex-col"
@@ -1835,6 +1859,7 @@ const Index = () => {
                   ref={otherGridRef}
                   className={cn(
                     "w-full",
+                    NOTE_GRID_OFFSET,
                     viewMode === "grid"
                       ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
                       : "flex flex-col"
@@ -1873,6 +1898,7 @@ const Index = () => {
             ref={allGridRef}
             className={cn(
               "pt-4 w-full",
+              NOTE_GRID_OFFSET,
               viewMode === "grid"
                 ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
                 : "flex flex-col"
@@ -2009,8 +2035,8 @@ const Index = () => {
           <SheetContent side={readsRightToLeft() ? "right" : "left"} className="w-64 p-0 bg-sidebar dark:bg-sidebar text-sidebar-foreground border-sidebar-border pt-[var(--safe-area-inset-top,env(safe-area-inset-top,0px))] flex flex-col" aria-describedby={undefined}>
             <SheetTitle className="sr-only">{t("Navigation menu")}</SheetTitle>
             <div className="p-4 text-2xl font-bold text-sidebar-primary flex items-center shrink-0">
-              <Lightbulb className="me-2 h-6 w-6 text-highlight" fill="currentColor" />
-              <span className="text-header-foreground">Keep</span>
+              {!usesIosBranding() && <Lightbulb className="me-2 h-6 w-6 text-highlight" fill="currentColor" />}
+              <span className="text-header-foreground">{usesIosBranding() ? "Open Keep" : "Keep"}</span>
             </div>
             <SidebarNav
               uniqueTags={uniqueTags}

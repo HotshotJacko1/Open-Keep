@@ -945,6 +945,7 @@
   "Encryption": "التشفير",
   "On": "مفعّل",
   "Off": "متوقف",
+  ".zip, Markdown or JSON": "ملف ‎.zip أو Markdown أو JSON",
   "Google Keep, Markdown or JSON": "Google Keep أو Markdown أو JSON",
   "{{provider}}, synced {{when}}": "{{provider}}، تمت المزامنة {{when}}",
   "Version {{version}}": "الإصدار {{version}}",

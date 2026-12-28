@@ -11,7 +11,7 @@ type Point = { x: number; y: number };
 /**
  * Animates layout changes inside `containerRef` (M3 "items glide into place").
  *
- * Children opt in with a `data-flip-id` attribute. Whenever `layoutKey`
+ * Children (one level down, inside their grid slot) opt in with a `data-flip-id` attribute. Whenever `layoutKey`
  * changes -- a note removed, added, reordered, or the view mode switched --
  * each child that moved slides from where it was to where it now is, and new
  * children fade in. This is the FLIP technique: the DOM has already jumped to
@@ -223,8 +223,10 @@ function isTransparent(color: string): boolean {
   );
 }
 
+// Each card is inside its grid slot (SortableNoteCard). Only that deep: the
+// checklist rows inside a card have ids of their own.
 function items(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>(":scope > [data-flip-id]"));
+  return Array.from(container.querySelectorAll<HTMLElement>(":scope > * > [data-flip-id]"));
 }
 
 // Positions are relative to the container, so the whole grid shifting (the
