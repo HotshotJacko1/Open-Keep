@@ -303,7 +303,7 @@ jobs:
             ca-certificates curl git unzip xz-utils zstd \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
             librsvg2-dev libdbus-1-dev libxdo-dev libssl-dev \
-            build-essential pkg-config file patchelf rpm gnome-keyring dbus-x11
+            build-essential pkg-config file patchelf rpm zsync gnome-keyring dbus-x11
 
       - uses: actions/checkout@v4
         with:
@@ -335,6 +335,11 @@ jobs:
           VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+          # Written into the AppImage so AppImage managers (AppManager,
+          # AppImageUpdate) can find new releases: the .zsync made below, on the
+          # newest release. Read by linuxdeploy-plugin-appimage, which Tauri
+          # runs. It has to be there before the signature is made.
+          LDAI_UPDATE_INFORMATION: "gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|OpenKeep-linux-${{ matrix.arch }}.AppImage.zsync"
         run: |
           CONFIG='{}'
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
@@ -342,6 +347,9 @@ jobs:
           else
             echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: no update signatures, so installed apps won't be offered this release."
           fi
+          # X-AppImage-Version in the AppImage's desktop entry.
+          LDAI_VERSION="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
+          export LDAI_VERSION
           pnpm desktop:build --config "$CONFIG"
 
       # Fixed names, as on Windows, so .../releases/latest/download/<name>
@@ -362,6 +370,12 @@ jobs:
             cp $B/deb/*.deb.sig "packages/OpenKeep-linux-$DEB_ARCH.deb.sig"
             cp $B/rpm/*.rpm.sig "packages/OpenKeep-linux-$ARCH.rpm.sig"
           fi
+          # For AppImage managers: which parts of the AppImage changed, so they
+          # download only those. Made after the rename because it holds the
+          # file's name. The app's own updater doesn't use it, so failing to make
+          # it only warns.
+          (cd packages && zsyncmake -u "OpenKeep-linux-$ARCH.AppImage" -o "OpenKeep-linux-$ARCH.AppImage.zsync" "OpenKeep-linux-$ARCH.AppImage") ||
+            echo "::warning::No .zsync for $ARCH: AppImage managers won't find this release."
           ls -l packages
 
       - uses: actions/upload-artifact@v4
@@ -397,7 +411,7 @@ jobs:
       - name: Attach the packages to the GitHub Release
         run: |
           shopt -s nullglob
-          FILES=(packages/*.AppImage packages/*.deb packages/*.rpm)
+          FILES=(packages/*.AppImage packages/*.deb packages/*.rpm packages/*.AppImage.zsync)
           if [ ${#FILES[@]} -eq 0 ]; then
             echo "::error::No Linux packages were built."
             exit 1

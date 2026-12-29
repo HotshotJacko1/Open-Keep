@@ -329,6 +329,28 @@ it needs a real machine, for:
 - Then the same checks as on Mint and Ubuntu: encryption on and a restart, the
   keyring, tray or minimise, sign-in links, an update.
 
+### AppImage managers (2026-12-29)
+
+Asked for in https://github.com/HotshotJacko1/Open-Keep/issues/15: apps such as
+AppManager and AppImageUpdate update AppImages for people who don't want to use
+Open Keep's own update offer. Up to 6.7.0 our AppImages said nothing about where
+new versions are.
+
+- Both workflows set `LDAI_UPDATE_INFORMATION`, which Tauri's linuxdeploy AppImage
+  plugin writes into the file:
+  `gh-releases-zsync|HotshotJacko1|Open-Keep|latest|OpenKeep-linux-<arch>.AppImage.zsync`.
+  That happens before Tauri signs the file, so our own updater is unaffected.
+- `LDAI_VERSION` puts `X-AppImage-Version` in the desktop entry.
+- `release.yml` makes `OpenKeep-linux-<arch>.AppImage.zsync` after renaming the
+  AppImage, because the `.zsync` holds the file's name, and attaches it to the release.
+- Renaming the AppImages or moving the repository breaks this for copies people
+  already have: the address is inside the file.
+- The other `X-AppImage-*` keys in the issue are left out. AppManager doesn't read
+  `Name` or `Arch`, and uses the update information above in place of `UpdateURL`.
+
+`linux-desktop.yml` checks the label, the version and the `.zsync`. **Not run
+yet.** A real update through a manager needs two releases that have the label.
+
 ### Build container (2026-12-21)
 
 GitHub removes its `ubuntu-22.04` and `ubuntu-22.04-arm` runners on 2027-04-17,
