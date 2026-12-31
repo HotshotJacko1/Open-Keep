@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 - Linux: AppImage manager apps can now update Open Keep.
 - Importing Markdown files now keeps bold, headings, lists and links.
 - Labels now show their archived notes at the bottom.
+- iPhone and iPad: share text and links into Open Keep.
 
 ### Fixed
 - Exported notes are now real Markdown, without HTML code.

@@ -11,6 +11,7 @@ const names = (file: string, pattern: RegExp) => [...read(file).matchAll(pattern
 describe.each([
     ["NoteStoragePlugin", "setWidgetOptions"],
     ["FolderSyncPlugin", "forget"],
+    ["ShareIntentPlugin", "finishShare"],
 ])("%s on iOS", (plugin, method) => {
     it("lists the same methods in Objective-C and Swift", () => {
         const swift = names(`${plugin}.swift`, /CAPPluginMethod\(name: "(\w+)"/g);
@@ -25,5 +26,16 @@ describe.each([
             // Build file (twice on one line's comment and reference), file reference, group, and Sources.
             expect(project.split("\n").filter((line) => line.includes(`/* ${file}`))).toHaveLength(4);
         }
+    });
+});
+
+// Capacitor's own example opens CAPBridgeViewController, which has neither of the plugins above, so
+// notes wouldn't load.
+describe("The iOS window", () => {
+    it("opens BridgeViewController from the scene delegate", () => {
+        expect(read("SceneDelegate.swift")).toContain("rootViewController = BridgeViewController()");
+        expect(read("Info.plist")).toContain("<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>");
+        const project = readFileSync("ios/App/App.xcodeproj/project.pbxproj", "utf8");
+        expect(project.split("\n").filter((line) => line.includes("/* SceneDelegate.swift"))).toHaveLength(4);
     });
 });

@@ -47,6 +47,10 @@ Your notes. Your storage. Your control.
 
 Open Keep is an independent app and isn't affiliated with any other company.
 
+## What's New in 6.9.0
+
+• Share text and links from other apps into Open Keep.
+
 ## What's New in 6.8.0
 
 • New app icon and launch screen.
