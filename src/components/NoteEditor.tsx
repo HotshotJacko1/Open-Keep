@@ -319,7 +319,9 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
                 // Body text stays 16px on mobile so text notes match list notes
                 // (which inherit 16px) and Google Keep's 16sp. No xl step — it
                 // pushed body text above the 20px title on wide screens.
-                class: 'auto-dir prose lg:prose-lg dark:prose-invert max-w-none focus:outline-none min-h-[40px] text-foreground',
+                // prose-p:my-0: imported and pasted lines are a <p> each, while
+                // Enter adds a <br>; without it they look double spaced (#13).
+                class: 'auto-dir prose lg:prose-lg dark:prose-invert prose-p:my-0 max-w-none focus:outline-none min-h-[40px] text-foreground',
             },
             // A pasted image becomes an attachment (see clipboard-images.ts).
             handlePaste: (_view, event) => handleImagePaste(event, (pasted) => pastedImagesRef.current(pasted)),
@@ -847,7 +849,14 @@ const NoteEditor: React.FC<NoteEditorProps> = ({
 
         // Export the same self-describing format the bulk exports use, so a
         // re-import restores tags, pin/archive state and timestamps.
-        const exportData = serializeNoteToMarkdown(buildNoteFromState());
+        let exportData: string;
+        try {
+            exportData = await serializeNoteToMarkdown(buildNoteFromState());
+        } catch (error) {
+            console.error("Error exporting note:", error);
+            toast.error(t("Failed to export note"));
+            return;
+        }
 
         if (Capacitor.isNativePlatform()) {
             try {

@@ -14,9 +14,9 @@ import { LANGUAGES } from "./languages";
  * lib/language-setting.ts).
  */
 
-/** Arabic counts in six forms, Hebrew in three. The others need two: "many" in Spanish, French and Portuguese is for millions. */
+/** Arabic counts in six forms, Hebrew in three, Indonesian in one. The others need two: "many" in Spanish, French and Portuguese is for millions. */
 const FORMS = (language: string) =>
-  language === "ar" ? ["zero", "one", "two", "few", "many", "other"] : language === "he" ? ["one", "two", "other"] : ["one", "other"];
+  ({ ar: ["zero", "one", "two", "few", "many", "other"], he: ["one", "two", "other"], id: ["other"] })[language] ?? ["one", "other"];
 const ALL = Object.keys(LANGUAGES);
 const translated = ALL.filter((language) => language !== "en");
 const read = (path: string) => readFileSync(path, "utf8");
@@ -31,8 +31,8 @@ function filesUnder(folder: string, extension: string): string[] {
 /** %1$d, %s, %lld … in the order a translation may not change unless numbered. */
 const placeholders = (text: string) => (text.match(/%(?:\d+\$)?(?:lld|[ds@])/g) ?? []).sort();
 
-/** Android's resource folder for a language. It knows Hebrew only by its old code, iw. */
-const valuesFor = (language: string) => `values-${language === "he" ? "iw" : language}`;
+/** Android's resource folder for a language. It knows Hebrew and Indonesian only by their old codes, iw and in. */
+const valuesFor = (language: string) => `values-${{ he: "iw", id: "in" }[language] ?? language}`;
 
 const RES = "android/app/src/main/res";
 const ANDROID_FILES = ["widget_strings.xml", "widget_preview_strings.xml"];
@@ -68,7 +68,7 @@ describe("Android text", () => {
   it.each(translated)("is all there in %s, with the same placeholders", (language) => {
     const texts = androidTexts(valuesFor(language));
     const names = (map: Map<string, string>) =>
-      [...new Set([...map.keys()].map((k) => k.replace(/\/(?:zero|two|few|many)$/, "/other")))].sort();
+      [...new Set([...map.keys()].map((k) => k.replace(/\/(?:zero|one|two|few|many)$/, "/other")))].sort();
     expect(names(texts)).toEqual(names(english));
     for (const [name, text] of texts) {
       expect(text.trim(), name).not.toBe("");

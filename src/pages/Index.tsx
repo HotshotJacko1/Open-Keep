@@ -96,6 +96,11 @@ const noop = () => {};
 // first row, and whatever follows the grid, where they'd be without it.
 const NOTE_GRID_OFFSET = "-mt-[5px] -mb-[3px] md:-my-2";
 
+const matchesNoteSearch = (note: Note, lowerCaseSearchTerm: string) =>
+  note.title.toLowerCase().includes(lowerCaseSearchTerm) ||
+  note.tags.some((tag) => tag.toLowerCase().includes(lowerCaseSearchTerm)) ||
+  note.content.toLowerCase().includes(lowerCaseSearchTerm);
+
 /** How often a connected sync folder is checked while the app is on screen. */
 const FOLDER_CHECK_MS = 30_000;
 
@@ -126,7 +131,9 @@ const Index = () => {
     const stored = localStorage.getItem("sort-mode");
     return isSortMode(stored) ? stored : "recent";
   });
-  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [viewMode, setViewMode] = useState<"grid" | "list">(
+    () => (localStorage.getItem("view-mode") === "list" ? "list" : "grid")
+  );
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isEditLabelsOpen, setIsEditLabelsOpen] = useState(false);
@@ -147,6 +154,10 @@ const Index = () => {
     localStorage.setItem("sort-mode", sortMode);
     syncWidgetOptions();
   }, [sortMode]);
+
+  useEffect(() => {
+    localStorage.setItem("view-mode", viewMode);
+  }, [viewMode]);
 
   // Derive selection mode from selected count
     const isSelectionMode = selectedNoteIds.size > 0;
@@ -985,17 +996,14 @@ const Index = () => {
         // Hide deleted notes in other views
         if (note.isDeleted) return false;
 
-        const matchesSearch =
-          note.title.toLowerCase().includes(lowerCaseSearchTerm) ||
-          note.tags.some((tag) => tag.toLowerCase().includes(lowerCaseSearchTerm)) ||
-          note.content.toLowerCase().includes(lowerCaseSearchTerm);
+        const matchesSearch = matchesNoteSearch(note, lowerCaseSearchTerm);
 
         if (isArchiveView) {
           return note.isArchived && matchesSearch;
         }
 
         const matchesTag = selectedTag ? note.tags.includes(selectedTag) : true;
-        // Hide archived notes in main view and tag views
+        // Archived notes are left out of the main view, and listed last in tag views (labelArchivedNotes)
         return !note.isArchived && matchesSearch && matchesTag;
       })
       .sort((a, b) => {
@@ -1003,6 +1011,18 @@ const Index = () => {
         if (!a.isPinned && b.isPinned) return 1;
         return compare(a, b);
       });
+  }, [notes, searchTerm, selectedTag, sortMode]);
+
+  // A label also lists its archived notes, in a section after all the others,
+  // pinned or not, as Google Keep does.
+  const labelArchivedNotes = useMemo(() => {
+    if (!selectedTag || selectedTag === "archive" || selectedTag === "bin") return [];
+    const lowerCaseSearchTerm = searchTerm.toLowerCase();
+    return notes
+      .filter((note) =>
+        note.isArchived && !note.isDeleted &&
+        note.tags.includes(selectedTag) && matchesNoteSearch(note, lowerCaseSearchTerm))
+      .sort(compareNotes(sortMode));
   }, [notes, searchTerm, selectedTag, sortMode]);
 
   const { pinnedNotes, otherNotes } = useMemo(() => {
@@ -1081,11 +1101,13 @@ const Index = () => {
   const pinnedGridRef = useRef<HTMLDivElement>(null);
   const otherGridRef = useRef<HTMLDivElement>(null);
   const allGridRef = useRef<HTMLDivElement>(null);
+  const archivedGridRef = useRef<HTMLDivElement>(null);
   const layoutKey = (list: Note[]) => viewMode + "|" + list.map((n) => n.id).join(",");
   const viewKey = selectedTag ?? "";
   useFlipLayout(pinnedGridRef, layoutKey(pinnedOrdered), viewKey);
   useFlipLayout(otherGridRef, layoutKey(otherOrdered), viewKey);
   useFlipLayout(allGridRef, layoutKey(allOrdered), viewKey);
+  useFlipLayout(archivedGridRef, layoutKey(labelArchivedNotes), viewKey);
   useViewFade(scrollContainerRef, viewKey);
 
   const handleNewTextNote = () => {
@@ -1194,6 +1216,12 @@ const Index = () => {
     setSelectedNoteIds(new Set());
   };
 
+  // Archived notes are in Archive and at the end of a label.
+  const onlyArchivedSelected = selectedTag === "archive" || (
+    selectedTag !== "bin" && selectedNoteIds.size > 0 &&
+    notes.every(n => !selectedNoteIds.has(n.id) || n.isArchived)
+  );
+
   const handleBulkPin = async () => {
     // Logic: if any selected is unpinned, pin all. Else unpin all.
     const selectedNotes = notes.filter(n => selectedNoteIds.has(n.id));
@@ -1221,10 +1249,12 @@ const Index = () => {
   };
 
   const handleBulkArchive = async () => {
-    const selectedNotes = notes.filter(n => selectedNoteIds.has(n.id));
+    // A label can have archived notes selected too: leave those alone, so Undo
+    // doesn't take them out of the archive.
+    const selectedNotes = notes.filter(n => selectedNoteIds.has(n.id) && !n.isArchived);
     if (selectedNotes.length === 0) return;
 
-    const ids = Array.from(selectedNoteIds);
+    const ids = selectedNotes.map(n => n.id);
     const archivedSnapshot = [...selectedNotes];
     setExitingNoteIds(prev => {
       const next = new Set(prev);
@@ -1236,7 +1266,7 @@ const Index = () => {
     const updates: Note[] = [];
 
     const newNotes = notes.map(note => {
-      if (selectedNoteIds.has(note.id)) {
+      if (selectedNoteIds.has(note.id) && !note.isArchived) {
         const updated = { ...note, isArchived: true, updatedAt: now };
         updates.push(updated);
         return updated;
@@ -1785,7 +1815,7 @@ const Index = () => {
             ))}
           </div>
         )}
-        {!isLoading && !dbUnavailable && filteredNotes.length === 0 && emptyView && <EmptyNotes view={emptyView} />}
+        {!isLoading && !dbUnavailable && filteredNotes.length === 0 && labelArchivedNotes.length === 0 && emptyView && <EmptyNotes view={emptyView} />}
         <DndContext {...reorder.contextProps}>
         {!isLoading && showPinnedSections ? (
           <div className="pt-4 space-y-6 w-full">
@@ -1910,6 +1940,47 @@ const Index = () => {
             ))}
             </SortableContext>
           </div>
+        )}
+        {!isLoading && labelArchivedNotes.length > 0 && (
+          <section aria-label={t("Archived notes")} className="pt-6 w-full">
+            <h2 className="text-label-sm uppercase text-muted-foreground px-2 mb-2 select-none">
+              {t("ARCHIVED")}
+            </h2>
+            <div
+              ref={archivedGridRef}
+              className={cn(
+                "w-full",
+                NOTE_GRID_OFFSET,
+                viewMode === "grid"
+                  ? "columns-2 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5"
+                  : "flex flex-col"
+              )}
+              style={viewMode === "grid" ? {
+                columnGap: isMobile ? "0.5rem" : "1rem",
+              } : undefined}
+            >
+              <SortableContext items={labelArchivedNotes.map((n) => n.id)} strategy={noSortingTransforms}>
+              {labelArchivedNotes.map((note) => (
+                <SortableNoteCard
+                  key={note.id}
+                  listId="archived"
+                  disabled
+                  note={note}
+                  onEdit={handleEditNote}
+                  onPinToggle={handlePinToggle}
+                  onArchiveToggle={handleArchiveToggle}
+                  onDelete={handleDeleteNote}
+                  onRestore={handleRestoreNote}
+                  onToggleListItem={handleToggleListItem}
+                  isSelected={selectedNoteIds.has(note.id)}
+                  isSelectionMode={isSelectionMode}
+                  onSelect={handleSelectNote}
+                  isExiting={exitingNoteIds.has(note.id)}
+                />
+              ))}
+              </SortableContext>
+            </div>
+          </section>
         )}
         {/* The lifted copy that follows the pointer; the card's own slot stays in the grid.
             In a portal: the notes area is transformed (pull to refresh), which would
@@ -2063,9 +2134,9 @@ const Index = () => {
           onRestore={handleBulkRestore}
           showRestore={selectedTag === "bin"}
           onUnarchive={handleBulkUnarchive}
-          showUnarchive={selectedTag === "archive"}
-          hideArchive={selectedTag === "archive" || selectedTag === "bin"}
-          hidePin={selectedTag === "archive" || selectedTag === "bin"}
+          showUnarchive={onlyArchivedSelected}
+          hideArchive={onlyArchivedSelected || selectedTag === "bin"}
+          hidePin={onlyArchivedSelected || selectedTag === "bin"}
           onExport={handleBulkExport}
           onFileInfo={selectedNoteIds.size === 1 ? () => setIsFileInfoOpen(true) : undefined}
           availableTags={uniqueTags}

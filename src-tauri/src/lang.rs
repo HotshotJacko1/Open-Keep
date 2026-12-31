@@ -13,7 +13,7 @@ use tauri::menu::MenuItem;
 use tauri::{AppHandle, Manager, Wry};
 
 /// The languages of src/i18n/languages.ts.
-pub const LANGUAGES: [&str; 7] = ["en", "ar", "de", "es", "fr", "he", "pt"];
+pub const LANGUAGES: [&str; 8] = ["en", "ar", "de", "es", "fr", "he", "id", "pt"];
 
 /// File in the app's local data folder holding the last language the web app set.
 const LANGUAGE_FILE: &str = "language";
@@ -75,6 +75,14 @@ pub fn text(language: &str, key: Key) -> &'static str {
     }
     ("he", StillRunningMinimisedBody) => "הוא נשאר פתוח וממוזער כדי שהתזכורות יגיעו. כדי לצאת, יש להקיש Ctrl+Q.",
 
+    ("id", OpenApp) => "Buka Open Keep",
+    ("id", QuitApp) => "Keluar dari Open Keep",
+    ("id", StillRunningTitle) => "Open Keep masih berjalan",
+    ("id", StillRunningBody) => {
+      "Open Keep tetap berjalan di baki sistem agar pengingat tetap muncul. Klik kanan ikonnya di sana untuk keluar."
+    }
+    ("id", StillRunningMinimisedBody) => "Open Keep tetap terbuka dan diminimalkan agar pengingat tetap muncul. Tekan Ctrl+Q untuk keluar.",
+
     ("pt", OpenApp) => "Abrir o Open Keep",
     ("pt", QuitApp) => "Sair do Open Keep",
     ("pt", StillRunningTitle) => "O Open Keep continua em execução",
@@ -103,9 +111,13 @@ fn starting_language(dir: &Path) -> &'static str {
     .unwrap_or("en")
 }
 
-/// `language` if the app has it. Old Linux locales call Hebrew "iw".
+/// `language` if the app has it. Old Linux locales call Hebrew "iw" and Indonesian "in".
 fn known(language: &str) -> Option<&'static str> {
-  let language = if language == "iw" { "he" } else { language };
+  let language = match language {
+    "iw" => "he",
+    "in" => "id",
+    other => other,
+  };
   LANGUAGES.iter().copied().find(|l| *l == language)
 }
 
@@ -148,6 +160,7 @@ fn from_lang_id(id: u16) -> Option<&'static str> {
     0x0a => Some("es"),
     0x0c => Some("fr"),
     0x0d => Some("he"),
+    0x21 => Some("id"),
     0x16 => Some("pt"),
     _ => None,
   }
@@ -236,6 +249,8 @@ mod tests {
     assert_eq!(from_locale("ar_EG.utf8@latin"), Some("ar"));
     assert_eq!(from_locale("he_IL.UTF-8"), Some("he"));
     assert_eq!(from_locale("iw_IL"), Some("he"));
+    assert_eq!(from_locale("id_ID.UTF-8"), Some("id"));
+    assert_eq!(from_locale("in_ID"), Some("id"));
     assert_eq!(from_locale("C.UTF-8"), None);
     assert_eq!(from_locale("POSIX"), None);
   }
@@ -281,6 +296,7 @@ mod tests {
     assert_eq!(from_lang_id(0x0816), Some("pt")); // pt-PT
     assert_eq!(from_lang_id(0x0c01), Some("ar")); // ar-EG
     assert_eq!(from_lang_id(0x040d), Some("he")); // he-IL
+    assert_eq!(from_lang_id(0x0421), Some("id")); // id-ID
     assert_eq!(from_lang_id(0x0809), Some("en")); // en-GB
     assert_eq!(from_lang_id(0x0410), None); // it-IT
   }

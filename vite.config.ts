@@ -61,6 +61,15 @@ export default defineConfig(({ mode }) => {
     server: {
       host: "::",
       port: 8080,
+      // The native builds leave tens of thousands of files in src-tauri and
+      // android, and watching them makes the dev server stop answering.
+      // Matched from this folder, so the server also works inside a worktree.
+      watch: {
+        ignored: (file: string) =>
+          /^(\.claude|android|ios|src-tauri|dist)(\/|$)/.test(
+            path.relative(root, file).split(path.sep).join("/")
+          ),
+      },
     },
     define: {
       __APP_VERSION__: JSON.stringify(appVersion)

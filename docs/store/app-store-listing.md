@@ -21,22 +21,27 @@ markdown,checklist,encrypted,private,notepad,memo,todo,list,secure,offline,widge
 
 ## Description
 
-Open Keep is a simple, privacy-focused note-taking app for people who want full control over their data. No account required, no personal data collection: just your notes, stored how and where you choose.
+Open Keep is a simple, private notes app for people who want full control over their data. No account needed and no personal data collection: just your notes, stored how and where you choose.
 
-Write notes in clean, powerful Markdown (.md), protect them with a passcode or biometrics, and keep everything in sync across your devices using your own cloud storage or server.
+Write notes and checklists, lock them with a PIN or your fingerprint, and keep them in sync across your devices with the storage you already use.
 
-Key features:
+Features:
 
-- Privacy-focused: no account required, no vendor lock-in
-- Cloud sync: use your own cloud storage, a WebDAV server or a folder on your device
-- Home Screen widgets: add, read and tick off notes
-- Markdown files (.md): write and edit notes in a standard, portable format
-- App Lock: secure your notes with a passcode or biometrics
-- Import and export: move your notes in or out at any time
-- Encrypted: 256-bit AES encryption
-- Open source: anyone can check how it works
+• Notes and checklists with labels, colours, images and pinning
+• Reminders, once or repeating
+• Home Screen widgets: add, read and tick off notes
+• App Lock with a PIN, fingerprint or face
+• 256-bit AES encryption
+• Optional sync with your own cloud storage, a WebDAV server or a folder on your device
+• Import your notes from Markdown files
+• Export everything at any time, in standard Markdown (.md) files
+• Open source: anyone can check how it works
 
-Open Keep is ideal if you value privacy, data ownership and open formats, whether you're taking quick notes, writing documentation or managing personal knowledge.
+Privacy:
+
+• We can't see your notes
+• They stay on your device unless you turn on sync
+• No ads
 
 Your notes. Your storage. Your control.
 

@@ -1,0 +1,6 @@
+/* Indonesian for the permission prompts in Info.plist. iOS shows them in the phone's language. */
+
+"NSCameraUsageDescription" = "Aplikasi ini menggunakan kamera agar Anda dapat mengambil foto untuk catatan Anda.";
+"NSFaceIDUsageDescription" = "Gunakan Face ID untuk membuka kunci aplikasi";
+"NSLocalNetworkUsageDescription" = "Open Keep terhubung ke jaringan lokal Anda untuk menyinkronkan dengan server WebDAV yang Anda jalankan di rumah.";
+"NSPhotoLibraryUsageDescription" = "Aplikasi ini memerlukan akses ke perpustakaan foto agar Anda dapat melampirkan dan mengelola gambar di catatan Anda.";

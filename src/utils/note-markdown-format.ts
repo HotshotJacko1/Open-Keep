@@ -1,5 +1,6 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { Note } from "@/types/note";
+import { isChecklist } from "@/utils/markdown";
 
 /**
  * Open Keep's .md interchange format.
@@ -54,9 +55,8 @@ const escapeHtml = (value: string): string =>
  * Wrapping each line in <p> mirrors what handleToggleMode already does in
  * NoteEditor ("wrap lines in <p> for Tiptap to respect newlines").
  *
- * Note this preserves structure only. Markdown syntax (**bold**, headings,
- * links) is NOT converted -- the app has no markdown renderer, so that would
- * be a separate feature.
+ * Note this preserves structure only: Markdown syntax (**bold**, headings,
+ * links) is NOT converted. Imported .md files are, in note-html-markdown.ts.
  */
 export const plainTextToHtml = (text: string): string =>
   text
@@ -87,7 +87,12 @@ export const htmlToPlainText = (html: string): string => {
  */
 const headingForTitle = (title: string): string => title.replace(/\s*\r?\n\s*/g, ' ').trim();
 
-export const serializeNoteToMarkdown = (note: Note): string => {
+export const serializeNoteToMarkdown = async (note: Note): Promise<string> => {
+  // A checklist is stored as Markdown; a text note is stored as HTML.
+  const body = isChecklist(note.content)
+    ? note.content
+    : (await import("@/utils/note-html-markdown")).noteContentToMarkdown(note.content || '');
+
   const frontmatter = [
     '---',
     `title: ${JSON.stringify(note.title || '')}`,
@@ -104,7 +109,7 @@ export const serializeNoteToMarkdown = (note: Note): string => {
 
   // The '# title' heading is kept for readability in other markdown apps, and
   // so files exported before frontmatter existed keep importing identically.
-  return `${frontmatter}# ${headingForTitle(note.title || '')}\n\n${note.content}`;
+  return `${frontmatter}# ${headingForTitle(note.title || '')}\n\n${body}`;
 };
 
 export const parseNoteMarkdown = (raw: string, fallbackTitle: string): ParsedNoteMarkdown => {
@@ -167,8 +172,8 @@ export const parseNoteMarkdown = (raw: string, fallbackTitle: string): ParsedNot
   // that title goes: a hand-written file's own first heading is content (C3-36).
   const lines = body.split('\n');
   const firstContentIndex = lines.findIndex((line) => line.trim().length > 0);
-  if (firstContentIndex !== -1 && lines[firstContentIndex].startsWith('# ')) {
-    const heading = lines[firstContentIndex].substring(2).trim();
+  if (firstContentIndex !== -1 && /^#(\s|$)/.test(lines[firstContentIndex])) {
+    const heading = lines[firstContentIndex].substring(1).trim();
     let headingLines = 1;
     if (!title) {
       title = heading;

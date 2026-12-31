@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian for values/widget_strings.xml. Android's code for Indonesian is in. -->
+<resources>
+    <!-- The system's widget picker shows these in the phone's language, whatever the app's Language setting. -->
+    <string name="widget_new_note_name">Catatan Baru</string>
+    <string name="widget_new_note_description">Buat catatan teks atau daftar baru dengan cepat</string>
+    <string name="widget_single_note_name">Satu Catatan</string>
+    <string name="widget_single_note_description">Sematkan catatan atau daftar tertentu ke layar utama</string>
+    <string name="widget_note_collection_name">Kumpulan Catatan</string>
+    <string name="widget_note_collection_description">Lihat sekumpulan catatan</string>
+
+    <!-- On the widgets, in the app's language (AppLanguage.localized). -->
+    <string name="widget_new_note">Catatan Baru</string>
+    <string name="widget_new_list">Daftar Baru</string>
+    <string name="widget_new_text_note">Catatan teks baru</string>
+    <string name="widget_new_list_note">Catatan daftar baru</string>
+    <string name="widget_new_note_button">Catatan baru</string>
+    <string name="widget_all_notes">Semua Catatan</string>
+    <string name="widget_pinned_notes">Catatan yang Disematkan</string>
+    <string name="widget_label_filter">Label: %1$s</string>
+    <!-- Indonesian has one form for every number. -->
+    <plurals name="widget_note_count">
+        <item quantity="other">%1$d catatan</item>
+    </plurals>
+    <plurals name="widget_more_items">
+        <item quantity="other">+%1$d item lagi</item>
+    </plurals>
+    <string name="widget_tap_to_configure">Ketuk untuk menyiapkan</string>
+    <string name="widget_open_to_unlock">Buka Open Keep untuk membuka kunci</string>
+    <string name="widget_no_notes_found">Tidak ada catatan</string>
+    <string name="widget_untitled">Tanpa judul</string>
+    <string name="widget_not_configured">Belum Disiapkan</string>
+    <string name="widget_note_unavailable">Catatan Tidak Tersedia</string>
+    <string name="widget_tap_to_open">Ketuk untuk membuka Open Keep</string>
+    <string name="widget_checkbox">Kotak centang</string>
+
+    <!-- The widgets' setup screens. -->
+    <string name="widget_config_choose_notes">Pilih catatan yang ditampilkan</string>
+    <string name="widget_config_choose_filter">Pilih filter untuk widget ini:</string>
+    <string name="widget_config_all_notes_description">Tampilkan semua catatan yang tidak diarsipkan</string>
+    <string name="widget_config_pinned_notes_description">Hanya tampilkan catatan yang disematkan</string>
+    <string name="widget_config_by_label">Menurut Label</string>
+    <string name="widget_config_save">Simpan</string>
+    <string name="widget_config_unlock_for_labels">Buka aplikasi Open Keep sekali untuk membuka kunci catatan Anda, lalu tambahkan widget ini lagi untuk memfilter menurut label.</string>
+    <string name="widget_config_labels_failed">Tidak dapat memuat label: %1$s</string>
+    <string name="widget_config_choose_note">Pilih catatan yang ditampilkan</string>
+    <string name="widget_config_loading_notes">Memuat catatan…</string>
+    <string name="widget_config_unlock_first">Buka Open Keep terlebih dahulu untuk membuka kunci database</string>
+    <string name="widget_config_no_notes">Belum ada catatan. Buat dulu!</string>
+    <string name="widget_config_notes_failed">Gagal memuat catatan. Coba lagi.</string>
+    <string name="widget_config_error">Kesalahan: %1$s</string>
+</resources>

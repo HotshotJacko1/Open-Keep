@@ -22,6 +22,7 @@ import en from "./locales/en.json";
 import es from "./locales/es.json";
 import fr from "./locales/fr.json";
 import he from "./locales/he.json";
+import id from "./locales/id.json";
 import pt from "./locales/pt.json";
 
 /** Writes numbers the way the language does: 1,234 or 1.234. */
@@ -59,6 +60,7 @@ void i18n.init({
     es: { translation: es },
     fr: { translation: fr },
     he: { translation: withOldPlurals(he) },
+    id: { translation: id },
     pt: { translation: pt },
   },
   // The keys are sentences, so "." and ":" in them are just punctuation.

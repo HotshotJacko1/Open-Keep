@@ -23,7 +23,8 @@ const NOTE_HTML_CONFIG = {
     "ul", "ol", "li",
     "a",
   ],
-  ALLOWED_ATTR: ["href", "target", "rel", "dir"],
+  // start: the number an ordered list begins at.
+  ALLOWED_ATTR: ["href", "target", "rel", "dir", "start"],
   ALLOW_DATA_ATTR: false,
 };
 

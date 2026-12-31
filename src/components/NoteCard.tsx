@@ -289,9 +289,9 @@ const NoteCard: React.FC<NoteCardProps> = ({
             const item = row.item;
             if (row.kind === 'parent') {
               return (
-                <li key={`parent-${item.id}`} data-flip-id={`parent-${item.id}`} dir={getTextDirection(item.content)} className="flex items-start touch:min-h-8 touch:items-center gap-2 text-sm text-foreground w-full overflow-hidden opacity-50" aria-hidden="true">
+                <li key={`parent-${item.id}`} data-flip-id={`parent-${item.id}`} dir={getTextDirection(item.content)} className="flex items-start touch:min-h-8 gap-2 text-sm text-foreground w-full overflow-hidden opacity-50" aria-hidden="true">
                   <div className="h-6 w-6 shrink-0" />
-                  <span className={cn(item.checked && "line-through", "flex-1 min-w-0 break-words overflow-hidden [overflow-wrap:anywhere] leading-tight mt-0.5")}>
+                  <span className={cn(item.checked && "line-through", "flex-1 min-w-0 break-words overflow-hidden [overflow-wrap:anywhere] leading-tight mt-0.5 touch:mt-[7px]")}>
                     {item.content}
                   </span>
                 </li>
@@ -300,7 +300,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
             const indentLevel = row.indented ? Math.max(1, Math.floor((item.indentation?.length ?? 0) / 2)) : 0;
             // A right-to-left item is mirrored: checkbox on the right, indented from the right.
             return (
-              <li key={item.id} data-flip-id={item.id} dir={getTextDirection(item.content)} className="flex min-h-6 touch:min-h-8 items-start touch:items-center gap-2 text-sm text-foreground w-full overflow-hidden" style={{ paddingInlineStart: `${indentLevel * 1}rem` }}>
+              <li key={item.id} data-flip-id={item.id} dir={getTextDirection(item.content)} className="flex min-h-6 touch:min-h-8 items-start gap-2 text-sm text-foreground w-full overflow-hidden" style={{ paddingInlineStart: `${indentLevel * 1}rem` }}>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -313,7 +313,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   // where it was.
                   // before:hidden drops the icon button's generic 48px halo,
                   // which would spill onto neighbouring rows.
-                  className="-ms-1 -me-1 h-auto w-8 self-stretch shrink-0 items-start rounded-md p-0 pt-1.5 hover:bg-transparent before:hidden touch:-mx-1.5 touch:w-9 touch:items-center touch:pt-0 [&_svg]:size-4"
+                  className="-ms-1 -me-1 h-auto w-8 self-stretch shrink-0 items-start rounded-md p-0 hover:bg-transparent before:hidden touch:-mx-1.5 touch:w-9 [&_svg]:size-4"
                   onClick={(e) => {
                     e.stopPropagation();
                     captureChecklist();
@@ -321,13 +321,17 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   }}
                   disabled={isSelectionMode}
                 >
-                  {item.checked ? (
-                    <Check className="h-4 w-4 text-success" />
-                  ) : (
-                    <Square className="h-4 w-4 text-muted-foreground" />
-                  )}
+                  {/* One line of the item's text high (the zero-width space gives it that
+                      line, at any font size), so the box lines up with the first line. */}
+                  <span className="mt-0.5 flex items-center text-sm leading-tight before:content-['\200b'] touch:mt-[7px]">
+                    {item.checked ? (
+                      <Check className="h-4 w-4 text-success" />
+                    ) : (
+                      <Square className="h-4 w-4 text-muted-foreground" />
+                    )}
+                  </span>
                 </Button>
-                <span className={cn(item.checked && "line-through opacity-70", "flex-1 min-w-0 break-words overflow-hidden [overflow-wrap:anywhere] leading-tight mt-0.5")}>
+                <span className={cn(item.checked && "line-through opacity-70", "flex-1 min-w-0 break-words overflow-hidden [overflow-wrap:anywhere] leading-tight mt-0.5 touch:mt-[7px]")}>
                   {item.content}
                 </span>
               </li>
@@ -373,7 +377,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
           );
         })() : (
           <div
-            className="auto-dir text-sm text-secondary-foreground max-h-[300px] overflow-hidden text-ellipsis prose prose-sm max-w-none min-w-0 w-full dark:prose-invert prose-p:my-0 prose-headings:my-1 [overflow-wrap:anywhere] [word-break:break-word] [&_*]:[overflow-wrap:anywhere] [&_*]:[word-break:break-word] pointer-events-none [&_a]:no-underline [&_a]:text-inherit [&_a]:cursor-default"
+            className="auto-dir keep-blank-lines text-sm text-secondary-foreground max-h-[300px] overflow-hidden text-ellipsis prose prose-sm max-w-none min-w-0 w-full dark:prose-invert prose-p:my-0 prose-headings:my-1 [overflow-wrap:anywhere] [word-break:break-word] [&_*]:[overflow-wrap:anywhere] [&_*]:[word-break:break-word] pointer-events-none [&_a]:no-underline [&_a]:text-inherit [&_a]:cursor-default"
             dangerouslySetInnerHTML={{ __html: sanitizeNoteHtml(note.content) }}
           />
         )}
@@ -442,7 +446,7 @@ const NoteCard: React.FC<NoteCardProps> = ({
                   e.stopPropagation();
                   onArchiveToggle(note.id);
                 }}
-                title={t("Archive")}
+                title={note.isArchived ? t("Unarchive") : t("Archive")}
               >
                 <Archive className="h-4 w-4 text-muted-foreground" />
               </Button>

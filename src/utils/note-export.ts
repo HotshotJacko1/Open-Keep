@@ -26,7 +26,7 @@ export const addNotesToZip = async (zip: JSZip, notes: Note[]): Promise<void> =>
 
   await Promise.all(notes.map(async (note, index) => {
     const stem = stems[index];
-    zip.file(`${stem}.md`, serializeNoteToMarkdown(note));
+    zip.file(`${stem}.md`, await serializeNoteToMarkdown(note));
 
     if (note.images && note.images.length > 0) {
       const imgFolder = zip.folder(`${stem}_images`);

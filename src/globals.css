@@ -78,6 +78,10 @@
        exceptions are the status colours (success green, info blue, error red)
        and the black scrim, whose meaning depends on staying recognisable. */
     :root {
+      /* Scrollbars, the date picker and other parts the browser draws follow the
+         app's theme, not white in dark mode. */
+      color-scheme: light;
+
       /* Surfaces */
       --background: 24 83% 93%;
       /* M3 on-surface: a warm near-black, never pure #000 */
@@ -218,6 +222,8 @@
     }
 
     .dark {
+      color-scheme: dark;
+
       /* Surfaces */
       --background: 26 32% 10%;
       /* A warm near-white: pure #fff on dark surfaces glares */
@@ -421,6 +427,14 @@
     .auto-dir :where(p, li, h1, h2, h3, h4, h5, h6, blockquote, pre) {
       unicode-bidi: plaintext;
       text-align: start;
+    }
+
+    /* A blank line in an imported or pasted note is an empty <p>, which has no
+       height outside the editor (TipTap puts a <br> in it). The zero-width
+       space gives it one line. Not the last one, so a card doesn't end in a
+       gap and a note with no text stays empty. */
+    .keep-blank-lines p:empty:not(:last-child)::before {
+      content: "\200b";
     }
   }
 

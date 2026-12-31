@@ -1,7 +1,7 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
 import { Importer, ImportInput, ImportInputFile, ImportNote } from "../../types/import";
 import { isChecklist } from "../markdown";
-import { looksLikeHtml, parseNoteMarkdown, plainTextToHtml } from "../note-markdown-format";
+import { parseNoteMarkdown } from "../note-markdown-format";
 import { normalizeNoteColor } from "../../lib/note-colors";
 import { sanitizeNoteHtml } from "../../lib/note-html-sanitizer";
 
@@ -38,12 +38,13 @@ export class MarkdownImporter implements Importer {
         ? (parsed.type ?? 'text')
         : (isChecklist(content) ? 'list' : 'text');
 
-      // Text notes are rendered as HTML, so plain markdown must be converted
-      // or every newline collapses. Content that is already HTML (our own
-      // exports of text notes) is kept, but sanitised before it is stored, as
-      // the MCP bridge does: an imported file is untrusted (C3-31).
+      // Text notes are stored as HTML, so Markdown is converted. A body that is
+      // already HTML (text notes exported before 6.9.0) is kept. Both are
+      // sanitised before they are stored, as the MCP bridge does: an imported
+      // file is untrusted (C3-31).
       if (type === 'text' && content.trim().length > 0) {
-        content = looksLikeHtml(content) ? sanitizeNoteHtml(content) : plainTextToHtml(content);
+        const { markdownToNoteHtml, startsWithHtmlBlock } = await import("../note-html-markdown");
+        content = sanitizeNoteHtml(startsWithHtmlBlock(content) ? content : markdownToNoteHtml(content));
       }
 
       const now = Date.now();

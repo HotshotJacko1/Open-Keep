@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), but this project does not adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) because there is no public API.
 
+## [6.9.0] - 2026-12-31
+
+### Added
+- Indonesian translation.
+- Linux: AppImage manager apps can now update Open Keep.
+- Importing Markdown files now keeps bold, headings, lists and links.
+- Labels now show their archived notes at the bottom.
+
+### Fixed
+- Exported notes are now real Markdown, without HTML code.
+- Hidden completed items now stay hidden on note cards.
+- Imported and pasted notes are no longer double spaced.
+- Blank lines now show on note cards.
+- Grid or list view is now remembered.
+- Scrollbars are no longer white in dark mode.
+- Note card tickboxes now line up with the first line.
+- Numbered lists on note cards now keep their starting number.
+- Archive button on archived notes now says "Unarchive".
+
 ## [6.8.0] - 2026-12-28
 
 ### Added

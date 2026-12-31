@@ -23,6 +23,8 @@ describe("which language", () => {
     expect(resolveLanguage("system", ["fr_CA"])).toBe("fr");
     expect(resolveLanguage("system", ["he-IL"])).toBe("he");
     expect(resolveLanguage("system", ["iw-IL"])).toBe("he"); // older Android
+    expect(resolveLanguage("system", ["id-ID"])).toBe("id");
+    expect(resolveLanguage("system", ["in-ID"])).toBe("id"); // older Android
   });
 
   it("takes the first device language the app has, else English", () => {
@@ -102,6 +104,20 @@ describe("right to left", () => {
       setLanguage(language);
       expect(readsRightToLeft()).toBe(language === "ar" || language === "he");
     }
+  });
+});
+
+describe("Indonesian", () => {
+  it("has one form for every number", () => {
+    setLanguage("id");
+    expect(t("{{count}} notes moved to Bin", { count: 1 })).toBe("1 catatan dipindahkan ke Sampah");
+    expect(t("{{count}} notes moved to Bin", { count: 1234 })).toBe("1.234 catatan dipindahkan ke Sampah");
+  });
+
+  it("tells the archive from archiving", () => {
+    setLanguage("id");
+    expect(t("Archive")).toBe("Arsipkan");
+    expect(t("Archive", { context: "section" })).toBe("Arsip");
   });
 });
 

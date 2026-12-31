@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian for values/widget_preview_strings.xml. Android's code for Indonesian is in. -->
+<resources>
+    <string name="widget_preview_note_count">3 catatan</string>
+    <string name="widget_preview_meeting_notes">Catatan rapat</string>
+    <string name="widget_preview_meeting_text">Bahas jadwal proyek</string>
+    <string name="widget_preview_groceries">Belanjaan</string>
+    <string name="widget_preview_milk">Susu</string>
+    <string name="widget_preview_eggs">Telur</string>
+    <string name="widget_preview_checked_bread"><strike>Roti</strike></string>
+    <string name="widget_preview_books">Rekomendasi buku</string>
+    <string name="widget_preview_books_text">Alkitab, Atomic Habits</string>
+    <string name="widget_preview_shopping_list">Daftar belanja</string>
+    <string name="widget_preview_oat_milk">Susu oat</string>
+    <string name="widget_preview_sourdough">Roti sourdough</string>
+    <string name="widget_preview_checked_coffee"><strike>Biji kopi</strike></string>
+    <string name="widget_preview_checked_olive_oil"><strike>Minyak zaitun</strike></string>
+    <string name="widget_preview_remember">Ingat</string>
+    <string name="widget_preview_call_mum">Telepon Ibu</string>
+    <string name="widget_preview_this_is_a_preview">Ini pratinjau</string>
+    <string name="widget_initial_note_title">Pratinjau Catatan</string>
+    <string name="widget_initial_note_text">- [ ] Tugas 1\n- [x] Tugas 2</string>
+    <string name="widget_initial_collection_text">Catatan rapat\nBahas jadwal proyek\n\nBelanjaan\n- [ ] Susu\n- [ ] Telur\n- [x] Roti</string>
+</resources>

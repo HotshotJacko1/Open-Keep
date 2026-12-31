@@ -11,7 +11,7 @@ import SwiftUI
 /// texts up in the same files, in the phone's language.
 struct AppText {
     /// The languages of src/i18n/languages.ts, each with an .lproj folder.
-    static let languages = ["en", "ar", "de", "es", "fr", "he", "pt"]
+    static let languages = ["en", "ar", "de", "es", "fr", "he", "id", "pt"]
 
     /// Text in the language the app is set to, read now.
     static var current: AppText { AppText(setting: AppGroupHelper.widgetLanguage) }
@@ -44,7 +44,7 @@ struct AppText {
     private func look(_ key: String) -> String { bundle.localizedString(forKey: key, value: key, table: nil) }
 
     /// A text about `count` things. Its forms are under "<english>_one", "<english>_other" and, in
-    /// Hebrew, "_two", or in Arabic, four more. Numbers are written 0-9 in every language, as in the app.
+    /// Hebrew, "_two", or in Arabic, four more. Indonesian has only "_other". Numbers are written 0-9 in every language, as in the app.
     func plural(_ english: String, count: Int) -> String {
         String(format: look(english + "_" + Self.pluralForm(language, count)), locale: Locale(identifier: "en_US_POSIX"), count)
     }
@@ -63,6 +63,7 @@ struct AppText {
             default: return "other"
             }
         case "he": return count == 1 ? "one" : count == 2 ? "two" : "other"
+        case "id": return "other"
         case "fr", "pt": return count == 0 || count == 1 ? "one" : "other"
         default: return count == 1 ? "one" : "other"
         }

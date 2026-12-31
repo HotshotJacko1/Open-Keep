@@ -1,4 +1,5 @@
 // Copyright (c) 2026. Licensed under AGPLv3.
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import JSZip from "jszip";
 import type { Note } from "@/types/note";
@@ -51,11 +52,11 @@ describe("addNotesToZip (C3-33)", () => {
 });
 
 describe("markdown title round-trip (C3-36)", () => {
-  it("keeps a multi-line title out of the body", () => {
-    const md = serializeNoteToMarkdown(note({ title: "Line one\nLine two" }));
+  it("keeps a multi-line title out of the body", async () => {
+    const md = await serializeNoteToMarkdown(note({ title: "Line one\nLine two" }));
     const parsed = parseNoteMarkdown(md, "fallback");
     expect(parsed.title).toBe("Line one\nLine two");
-    expect(parsed.content).toBe("<p>body</p>");
+    expect(parsed.content).toBe("body");
   });
 
   it("still reads a multi-line title from an older export", () => {

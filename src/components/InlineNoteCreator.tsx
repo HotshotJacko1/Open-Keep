@@ -179,7 +179,7 @@ export const InlineNoteCreator: React.FC<InlineNoteCreatorProps> = ({
     editorProps: {
       attributes: {
         class:
-          "auto-dir prose lg:prose-lg dark:prose-invert max-w-none focus:outline-none min-h-[40px] text-foreground",
+          "auto-dir prose lg:prose-lg dark:prose-invert prose-p:my-0 max-w-none focus:outline-none min-h-[40px] text-foreground",
       },
       // A pasted image becomes an attachment (see clipboard-images.ts).
       handlePaste: (_view, event) =>

@@ -47,6 +47,9 @@ jobs:
       env:
         DEBIAN_FRONTEND: noninteractive
         LANG: C.UTF-8
+    env:
+      # Tells AppImage managers where new releases are (see release.yml).
+      LDAI_UPDATE_INFORMATION: "gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|OpenKeep-linux-${{ matrix.arch }}.AppImage.zsync"
     defaults:
       run:
         # In a container the default is sh.
@@ -64,7 +67,7 @@ jobs:
             ca-certificates curl git unzip xz-utils zstd \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
             librsvg2-dev libdbus-1-dev libxdo-dev libssl-dev \
-            build-essential pkg-config file patchelf rpm
+            build-essential pkg-config file patchelf rpm zsync
 
       - uses: actions/checkout@v4
 
@@ -99,7 +102,10 @@ jobs:
 
       # tauri.linux.conf.json sets the targets (AppImage, .deb, .rpm).
       - name: Build AppImage, .deb and .rpm
-        run: pnpm desktop:build
+        run: |
+          LDAI_VERSION="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
+          export LDAI_VERSION
+          pnpm desktop:build
 
       - uses: actions/upload-artifact@v4
         with:
@@ -109,3 +115,26 @@ jobs:
             src-tauri/target/release/bundle/deb/*.deb
             src-tauri/target/release/bundle/rpm/*.rpm
           if-no-files-found: error
+
+      # After the upload, so a failure here still leaves the packages to look at.
+      # The same rename and zsyncmake as release.yml.
+      - name: Check what AppImage managers read
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          NAME="OpenKeep-linux-$ARCH.AppImage"
+          VERSION="$(node -p 'require("./src-tauri/tauri.conf.json").version')"
+          mkdir appimage-check
+          cp src-tauri/target/release/bundle/appimage/*.AppImage "appimage-check/$NAME"
+          cd appimage-check
+          FOUND="$("./$NAME" --appimage-updateinformation)"
+          echo "Update information: $FOUND"
+          [ "$FOUND" = "$LDAI_UPDATE_INFORMATION" ] || { echo "::error::The AppImage's update information is wrong or missing."; exit 1; }
+          # The one at the top can be a link to the one in usr/share.
+          "./$NAME" --appimage-extract '*.desktop' >/dev/null
+          "./$NAME" --appimage-extract 'usr/share/applications/*.desktop' >/dev/null
+          cat squashfs-root/*.desktop
+          grep -Fxq "X-AppImage-Version=$VERSION" squashfs-root/*.desktop || { echo "::error::The desktop entry doesn't have version $VERSION."; exit 1; }
+          zsyncmake -u "$NAME" -o "$NAME.zsync" "$NAME"
+          ls -l
+          grep -aFxq "URL: $NAME" "$NAME.zsync" || { echo "::error::The .zsync doesn't point to $NAME."; exit 1; }
